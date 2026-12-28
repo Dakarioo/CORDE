@@ -20,6 +20,7 @@ FOLDER = ROOT.parent / ".github" / "workflows"
 WORKFLOWS = {path.stem: yaml.safe_load(path.read_text(encoding="utf-8")) for path in FOLDER.glob("*.yml")}
 CALLERS = {"data-daily", "data-race-weekend", "data-maintenance", "data-manual"}
 PIPELINE = WORKFLOWS["data-pipeline"]
+RIGHTS = "steps.rights.outputs.public == 'true'"
 
 
 def triggers(workflow):
@@ -87,7 +88,25 @@ def test_la_mise_en_ligne_reste_inactive_sans_variable_de_depot():
     assert "vars.CORDE_PAGES == 'true'" in PIPELINE["jobs"]["deploy"]["if"]
     for step in PIPELINE["jobs"]["update"]["steps"]:
         if "site" in str(step):
-            assert step["if"] == "vars.CORDE_PAGES == 'true'"
+            assert step["if"] == f"vars.CORDE_PAGES == 'true' && {RIGHTS}"
+
+
+def test_aucune_donnee_ne_sort_sans_droits_etablis():
+    """Le dépôt est public : une Release, une page ou un artefact y sont lisibles par tous."""
+    update = PIPELINE["jobs"]["update"]
+    steps = update["steps"]
+    assert update["outputs"]["public"] == "${{ steps.rights.outputs.public }}"
+    assert "needs.update.outputs.public == 'true'" in PIPELINE["jobs"]["deploy"]["if"]
+    checked = next(index for index, step in enumerate(steps) if step.get("id") == "rights")
+    leaving = [index for index, step in enumerate(steps) if "gh release" in step.get("run", "") or "pages" in str(step)]
+    assert leaving and min(leaving) > checked
+    for index in leaving:
+        assert RIGHTS in steps[index]["if"], steps[index]["name"]
+    for step in steps:
+        if "upload-artifact" in step.get("uses", ""):
+            paths = step["with"]["path"].split()
+            assert not [path for path in paths if re.search(r"publication|bronze|silver|gold", path)], step["name"]
+            assert "!data-engine/data/journal/changes-*" in paths
 
 
 def test_les_declenchements_programmes_restent_inactifs_sans_variable_de_depot():
@@ -194,7 +213,8 @@ def test_les_autres_commandes_des_workflows_existent():
     for name, job in jobs():
         for step in job.get("steps", []):
             for command in re.findall(r"corde ([a-z]+)", step.get("run", "")):
-                assert command in ("due", "freshness", "contracts"), name
+                assert command in ("due", "freshness", "contracts", "rights"), name
     _parser().parse_args(["due"])
     _parser().parse_args(["freshness"])
+    _parser().parse_args(["rights"])
     _parser().parse_args(["contracts", "--check"])

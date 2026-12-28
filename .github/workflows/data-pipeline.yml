@@ -40,6 +40,8 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write # archives de la Release « data-publication »
+    outputs:
+      public: ${{ steps.rights.outputs.public }}
     defaults:
       run:
         shell: bash # active pipefail
@@ -51,17 +53,25 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --locked --no-dev
 
-      # Bronze n'est ici qu'un cache : il évite de redemander aux fournisseurs ce qui a déjà été collecté.
+      # Le dépôt est public : sans droit établi pour chaque source, aucune donnée ne sort dans une Release ni sur Pages.
+      - name: Vérifier les droits de mise en ligne
+        id: rights
+        run: uv run --no-dev corde rights
+
+      # Bronze n'est ici qu'un cache : il évite de redemander aux fournisseurs ce qui a déjà été collecté. Tant que les
+      # données sont bloquées, la dernière publication valide n'est conservée que là, hors de portée du public.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             data-engine/data/bronze
             data-engine/data/journal
+            data-engine/publication
           key: data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: data-
 
       # Échoue si la publication précédente existe mais ne peut pas être reprise.
       - name: Reprendre la dernière publication
+        if: steps.rights.outputs.public == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -102,7 +112,7 @@ jobs:
           exit "$code"
 
       - name: Conserver la nouvelle publication
-        if: steps.execute.outputs.changed == 'true'
+        if: steps.execute.outputs.changed == 'true' && steps.rights.outputs.public == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -114,27 +124,30 @@ jobs:
           path: |
             data-engine/data/bronze
             data-engine/data/journal
+            data-engine/publication
           key: data-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: bilan-${{ github.run_id }}-${{ github.run_attempt }}
+          # Sans `changes-*` : ce journal contient des valeurs des fournisseurs, et un bilan se télécharge librement.
           path: |
             data-engine/data/journal
+            !data-engine/data/journal/changes-*
             data-engine/data/quality
             data-engine/data/reports
           retention-days: 30
 
-      # Inactif tant que la variable de dépôt CORDE_PAGES ne vaut pas « true ».
+      # Inactif tant que la variable de dépôt CORDE_PAGES ne vaut pas « true » et que les droits ne sont pas établis.
       - name: Préparer les fichiers du site
-        if: vars.CORDE_PAGES == 'true'
+        if: vars.CORDE_PAGES == 'true' && steps.rights.outputs.public == 'true'
         run: |
           id=$(uv run --no-dev python -c "import json; print(json.load(open('publication/current.json'))['publication_id'], end='')")
           mkdir -p "$RUNNER_TEMP/site/data"
           cp -R "publication/releases/$id/v1" "$RUNNER_TEMP/site/data/v1"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: vars.CORDE_PAGES == 'true'
+        if: vars.CORDE_PAGES == 'true' && steps.rights.outputs.public == 'true'
         with:
           path: ${{ runner.temp }}/site
 
@@ -152,7 +165,7 @@ jobs:
   deploy:
     needs: update
     # Se fait même si un Grand Prix a échoué : la publication reprise est toujours une publication validée.
-    if: ${{ !cancelled() && vars.CORDE_PAGES == 'true' }}
+    if: ${{ !cancelled() && vars.CORDE_PAGES == 'true' && needs.update.outputs.public == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
