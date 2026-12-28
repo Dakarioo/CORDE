@@ -215,6 +215,11 @@ def _event_of(row: Row) -> str:
     return event_id(race_start({"date": row["race_date"], "time": row["race_time"]}))
 
 
+def _finish(row: Row) -> str:
+    """Rang officiel ou lettre. Jolpica laisse parfois son rang à un disqualifié (Belgique 2024) : le statut prime."""
+    return "D" if row["status"] == "Disqualified" else row["positionText"]
+
+
 def _result(row: Row, identity: IdentityMap) -> Row:
     total = (row.get("Time") or {}).get("millis")
     return {
@@ -222,7 +227,7 @@ def _result(row: Row, identity: IdentityMap) -> Row:
         "driver_id": identity.internal("driver", row["Driver"]["driverId"]),
         "constructor_id": identity.internal("constructor", row["Constructor"]["constructorId"]),
         "position": int(row["position"]),
-        "position_text": row["positionText"],
+        "position_text": _finish(row),
         "grid": int(row["grid"]),
         "laps": int(row["laps"]),
         "status": row["status"],
@@ -389,14 +394,14 @@ class EventBuilder:
     def _race_result(self, session: SessionRef, row: Row) -> None:
         fastest, laps = row.get("FastestLap") or {}, int(row["laps"])
         total = (row.get("Time") or {}).get("millis")
-        retired = not row["positionText"].isdigit()
+        retired = not _finish(row).isdigit()
         motives = {}
         if retired:
             motives["total_time_ms"] = (Missing.NOT_APPLICABLE, "pilote_non_classe")
         if laps == 0:
             # Jolpica annonce aussi 0 tour pour certains disqualifiés arrivés au bout (Chine 2025).
             reason = (Missing.NOT_APPLICABLE, "aucun_tour_termine")
-            if row["positionText"] == "D":
+            if _finish(row) == "D":
                 reason = (Missing.NOT_PROVIDED, "disqualifie_sans_detail")
             motives["fastest_lap_number"] = motives["fastest_lap_ms"] = reason
         self._add(
@@ -406,7 +411,7 @@ class EventBuilder:
                 "driver_id": self.identity.internal("driver", row["Driver"]["driverId"]),
                 "constructor_id": self._constructor(row),
                 "position": int(row["position"]),
-                "position_text": row["positionText"],
+                "position_text": _finish(row),
                 "grid": int(row["grid"]),
                 "laps": laps,
                 "status": row["status"],

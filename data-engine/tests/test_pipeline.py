@@ -273,16 +273,36 @@ def test_une_telemetrie_vide_ne_bloque_pas_le_reste(workshop, name):
     assert any("télémétrie" in text for text in load(workshop, EventFile, "event.json").quality.warnings)
 
 
+def disqualify_last(workshop, **changes):
+    """Disqualifie le dernier d'Abu Dhabi, dans les résultats du Grand Prix et dans ceux de la saison."""
+
+    def alter(payload):
+        # Une page de résultats peut couper une course en deux : la fin du classement est dans le dernier morceau.
+        *_, race = (race for race in payload["MRData"]["RaceTable"]["Races"] if race["date"] == RACE_DATE.isoformat())
+        race["Results"][-1] |= {"status": "Disqualified", **changes}
+        return payload
+
+    workshop.providers.alter |= {"jolpica-results": alter, "jolpica-season_results": alter}
+
+
+def test_un_disqualifie_garde_ce_statut_meme_si_la_source_lui_laisse_un_rang(workshop):
+    """Belgique 2024 : Jolpica classe Russell 20e, avec le statut « Disqualified »."""
+
+    disqualify_last(workshop)
+    engine = workshop.engine()
+    engine.ingest(RACE_DATE, ["R"], force=["R"])
+    engine.build()
+    last = "SELECT driver_id, position_text FROM fact_race_result ORDER BY position DESC LIMIT 1"
+    ((driver, text),) = query(workshop, last)
+    assert text == "D"
+    outcome = f"SELECT outcome FROM mart_driver_event WHERE event_id = '{EVENT}' AND driver_id = '{driver}'"
+    assert query(workshop, outcome) == [("disqualified",)]
+
+
 def test_un_disqualifie_annonce_a_zero_tour_ne_passe_pas_pour_un_abandon_au_depart(workshop):
     """Chine 2025 : Jolpica annonce 0 tour pour trois disqualifiés, mais liste leurs 56 tours."""
 
-    def disqualify(payload):
-        result = payload["MRData"]["RaceTable"]["Races"][0]["Results"][-1]
-        result |= {"status": "Disqualified", "positionText": "D", "laps": "0"}
-        result.pop("FastestLap", None)
-        return payload
-
-    workshop.providers.alter |= {"jolpica-results": disqualify, "jolpica-season_results": disqualify}
+    disqualify_last(workshop, positionText="D", laps="0", FastestLap={})
     engine = workshop.engine()
     engine.ingest(RACE_DATE, ["R"], force=["R"])
     engine.build()
