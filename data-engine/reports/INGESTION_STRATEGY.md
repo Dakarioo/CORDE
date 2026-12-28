@@ -15,7 +15,16 @@
 
 La détection des corrections ne coûte presque rien : une seule lecture des résultats de la saison surveille toutes ses courses.
 
-Une course ancienne n'est pas chargée d'elle-même. `corde refresh --backfill --max-events 2` remonte le calendrier par petits lots.
+Une course ancienne n'est pas chargée d'elle-même. `corde refresh --backfill --season 2025 --max-events 10` remonte le calendrier par lots.
+
+## Reprise d'historique
+
+1. `corde coverage` liste les Grands Prix chargés et manquants, avec les requêtes, la durée et la place estimées d'après ceux déjà chargés.
+2. Un lot collecte tous ses Grands Prix, reconstruit Gold une seule fois, puis publie une seule fois.
+3. Un Grand Prix en échec ou refusé par les contrôles est écarté du lot. Les autres sont publiés.
+4. Une interruption ne perd rien : relancer la commande ne redemande que ce qui manque.
+
+La télémétrie se limite au meilleur tour des dix premiers des qualifications. Un autre tour se demande avec `corde telemetry`, au prix de deux requêtes par tour. Couverture et débits mesurés : [02_HISTORICAL_COVERAGE.md](phase_03/02_HISTORICAL_COVERAGE.md).
 
 ## Durée de vie des réponses
 

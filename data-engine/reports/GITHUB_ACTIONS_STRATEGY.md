@@ -1,6 +1,6 @@
 # Stratégie GitHub Actions
 
-**Aucun workflow de données n'a été exécuté sur GitHub.** Ils sont écrits, analysés et partiellement joués sur le poste de travail. L'actualisation distante ne peut donc pas être déclarée opérationnelle.
+**Le traitement ciblé a été exécuté deux fois sur GitHub le 28 décembre 2026, avec succès.** Il a collecté un Grand Prix depuis une machine neuve, puis l'a retrouvé en cache sans une seule requête. Les trois rythmes programmés, le retour arrière à distance et le déploiement sur Pages n'ont jamais tourné.
 
 ## Déclencheurs
 
@@ -19,12 +19,13 @@ Les trois rythmes programmés restent inactifs tant que la variable de dépôt `
 ## Déroulé commun
 
 1. Reprise du cache Bronze et du journal.
-2. Reprise de la dernière publication, conservée dans la Release `data-publication`. Si elle existe mais ne peut pas être lue, l'exécution s'arrête : repartir de zéro remplacerait le site par un jeu amputé.
-3. Commande `corde` demandée.
-4. Conservation de la nouvelle publication, seulement si elle a changé.
-5. Bilan dans le résumé de l'exécution, journal et contrôles en artefact pendant 30 jours.
-6. Déploiement sur GitHub Pages, inactif tant que la variable de dépôt `CORDE_PAGES` ne vaut pas `true`.
-7. Échec si la commande a échoué ou si la dernière course manque depuis plus de 36 h. GitHub envoie alors un courriel.
+2. Lecture des droits avec `corde rights`. Tant qu'une source n'autorise pas clairement la redistribution, aucune étape publique ne s'exécute.
+3. Reprise de la dernière publication : depuis la Release `data-publication` si les droits le permettent, sinon depuis le cache. Si la Release existe mais ne peut pas être lue, l'exécution s'arrête : repartir de zéro remplacerait le site par un jeu amputé.
+4. Commande `corde` demandée.
+5. Conservation de la nouvelle publication dans le cache, et dans la Release si les droits le permettent.
+6. Bilan dans le résumé de l'exécution ; journal et contrôles en artefact pendant 30 jours, sans le journal des valeurs modifiées.
+7. Déploiement sur GitHub Pages, soumis aux droits et à la variable de dépôt `CORDE_PAGES`.
+8. Échec si la commande a échoué ou si la dernière course manque depuis plus de 36 h. GitHub envoie alors un courriel.
 
 ## Économie de requêtes
 
@@ -37,6 +38,7 @@ Une actualisation quotidienne sans nouveauté relit la saison en cours, soit 20 
 | Mesure | Détail |
 | --- | --- |
 | Permissions | Lecture seule par défaut ; `contents: write` pour la seule Release, `pages: write` et `id-token: write` pour le seul déploiement |
+| Droits sur les données | Release et Pages exigent `corde rights` positif ; la réponse est négative aujourd'hui |
 | Secrets | Aucun. Le jeton fourni par GitHub suffit |
 | Actions externes | Figées par empreinte de 40 caractères |
 | Saisies manuelles | Transmises par variables d'environnement, jamais insérées dans un script |
@@ -53,7 +55,12 @@ Une actualisation quotidienne sans nouveauté relit la saison en cours, soit 20 
 | Commandes appelées | Comparées à celles que la ligne de commande accepte |
 | Conservation dans une Release | Testée avec un faux `gh` : pannes, envoi raté, purge |
 
-Reste à vérifier sur GitHub : le cache entre deux exécutions, les droits réels du jeton, l'appel d'un workflow réutilisable avec verrou, le déploiement Pages et l'heure effective des déclenchements.
+| Exécution réelle, machine neuve | [Exécution 52308143965](https://github.com/Dakarioo/CORDE/actions/runs/52308143965) : Abu Dhabi 2026, 5 min 17 s, 122 requêtes dont 4 relancées, 99 contrôles réussis, 2 alertes, aucun échec |
+| Exécution réelle, reprise du cache | [Exécution 52309289827](https://github.com/Dakarioo/CORDE/actions/runs/52309289827) : même demande, 46 s, aucune requête, publication inchangée |
+| Étapes publiques | Release et Pages sautées dans les deux cas, faute de droits établis |
+| Artefact | Téléchargé et relu : journal, contrôles et bilan, sans temps au tour ni télémétrie |
+
+Reste à vérifier sur GitHub : le retour arrière, l'écriture d'une Release, le déploiement Pages et l'heure effective des déclenchements programmés.
 
 ## Coûts et limites
 
@@ -71,12 +78,10 @@ Le cache n'est pas une archive. S'il expire, `corde refresh` redemande les résu
 
 ## Mise en service
 
-Ces étapes demandent l'accord du propriétaire du dépôt et n'ont pas été faites.
+Ces étapes demandent l'accord du propriétaire du dépôt et n'ont pas été faites. L'envoi du code et les deux exécutions manuelles sont acquis.
 
-1. Obtenir la réponse d'OpenF1 sur l'usage dans un site public.
-2. Pousser `CORDE` sur la branche `main`.
-3. Lancer `Traitement ciblé` avec `refresh`, puis lire le bilan.
-4. Relancer la même action : la publication doit rester inchangée.
-5. Lancer `rollback`, puis revenir à la dernière version.
-6. Créer la variable `CORDE_SCHEDULE` avec la valeur `true` pour lancer les actualisations programmées.
-7. Créer la variable `CORDE_PAGES`, choisir « GitHub Actions » comme source de Pages et vérifier une page publiée.
+1. Créer la variable `CORDE_SCHEDULE` avec la valeur `true` pour lancer les actualisations programmées. Elles ne mettent rien en ligne.
+2. Obtenir la réponse d'OpenF1 et de Jolpica sur la mise en ligne de fichiers dérivés.
+3. Si elle est positive, passer `public_redistribution` à `true` dans `config/sources.toml`, pour chaque source concernée.
+4. Lancer `rollback`, puis revenir à la dernière version.
+5. Créer la variable `CORDE_PAGES`, choisir « GitHub Actions » comme source de Pages et vérifier une page publiée.

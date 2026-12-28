@@ -36,6 +36,17 @@ Pour rejouer la démonstration sans réseau après une première collecte :
 uv run corde demo --offline
 ```
 
+## Comparer des performances
+
+```powershell
+uv run corde analyze drivers season=2026 driver_a=ANT driver_b=RUS
+uv run corde analyze laps event=2026-12-06 session=Q driver_a=ANT driver_b=RUS
+uv run corde analyze race-pace event=2026-12-06
+uv run corde analyze driver-seasons driver=RUS seasons=2023,2024,2025,2026
+```
+
+Chaque réponse est un JSON qui porte ses unités, sa méthode, ses exclusions, ses avertissements et ses sources. `uv run corde analyze --help` liste les onze analyses ; [07_ANALYTICS_CONTRACTS.md](reports/phase_03/07_ANALYTICS_CONTRACTS.md) décrit la réponse.
+
 ## Commandes
 
 | Commande | Effet |
@@ -44,7 +55,11 @@ uv run corde demo --offline
 | `uv run corde run --race-date 2026-07-05 --no-publish` | Même chose, sans publier |
 | `uv run corde refresh --dry-run` | Affiche ce qui serait actualisé |
 | `uv run corde refresh` | Actualise les Grands Prix récents, manquants, provisoires ou corrigés, et le catalogue |
-| `uv run corde refresh --backfill --max-events 2` | Ajoute aussi des Grands Prix anciens |
+| `uv run corde refresh --backfill --season 2025 --max-events 10` | Ajoute un lot de Grands Prix anciens, avec une seule publication |
+| `uv run corde coverage` | Grands Prix chargés, manquants et coût de ce qui reste |
+| `uv run corde telemetry --race-date 2026-12-06 --session R --laps ANT:40,RUS:40` | Charge la télémétrie de tours choisis |
+| `uv run corde analyze <analyse> clé=valeur` | Analyse de performance, en JSON |
+| `uv run corde rights` | Indique si les données peuvent être mises en ligne |
 | `uv run corde maintain` | Relit toutes les saisons, reprend les corrections, vérifie Bronze et rejoue les contrôles |
 | `uv run corde export` | Recalcule Gold et tous les exports, sans requête |
 | `uv run corde export --from-bronze` | Refait aussi Silver, après une évolution du code |
@@ -67,22 +82,26 @@ uv run pytest -n auto
 uv run ruff check .
 uv run pytest -m network
 uv run python scripts/demonstrate.py --into <dossier vide>
+uv run python scripts/demonstrate_performance.py
 ```
 
-La première commande fonctionne sans réseau, sur des réponses réelles réduites. La troisième envoie deux vraies requêtes. La dernière refait toute la chaîne sur un vrai Grand Prix dans un dossier isolé : collecte, seconde exécution, panne des fournisseurs, rejeu.
+La première commande fonctionne sans réseau, sur des réponses réelles réduites. La troisième envoie deux vraies requêtes. La quatrième refait toute la chaîne sur un vrai Grand Prix dans un dossier isolé : collecte, seconde exécution, panne des fournisseurs, rejeu. La dernière exécute les quatre démonstrations de la phase 03 sur les données locales, recalcule les résultats par un second chemin et s'arrête en erreur au moindre écart.
+
+`scripts/measure_alignment.py` et `scripts/measure_intervals.py` mesurent la précision de l'écart progressif et des intervalles.
 
 ## Où trouver quoi
 
 | Dossier | Contenu |
 | --- | --- |
 | `src/corde/` | Code du moteur |
+| `src/corde/performance/` | Analyses de performance, sans logique d'affichage |
 | `src/corde/web_exports/` | Module qui produit les fichiers du site, indépendant de la collecte |
 | `config/` | Quotas, seuils, règles d'autorité, définition des indicateurs |
 | `data/` | Bronze, Silver, Gold, journal, bilans (hors Git) |
 | `publication/` | Fichiers destinés au web (hors Git) |
 | `contracts/v1/` | JSON Schema des fichiers publiés |
-| `scripts/` | Fixtures, documentation générée, démonstration, conservation de la publication |
-| `reports/` | Rapports ; commencer par [PHASE_02_FINAL_REPORT.md](reports/PHASE_02_FINAL_REPORT.md) |
+| `scripts/` | Fixtures, documentation générée, démonstrations, mesures de précision, conservation de la publication |
+| `reports/` | Rapports ; commencer par [PHASE_03_FINAL_REPORT.md](reports/phase_03/PHASE_03_FINAL_REPORT.md) |
 
 | Question | Rapport |
 | --- | --- |
@@ -91,13 +110,18 @@ La première commande fonctionne sans réseau, sur des réponses réelles rédui
 | Que doit lire le futur site ? | [WEB_EXPORT_SPECIFICATION.md](reports/WEB_EXPORT_SPECIFICATION.md) |
 | Que vaut chaque donnée ? | [DATA_QUALITY_REPORT.md](reports/DATA_QUALITY_REPORT.md) |
 | Que signifie chaque indicateur ? | [05_ANALYTICS_CATALOG.md](reports/05_ANALYTICS_CATALOG.md) |
+| Quels Grands Prix sont chargés ? | [02_HISTORICAL_COVERAGE.md](reports/phase_03/02_HISTORICAL_COVERAGE.md) |
+| Que vaut l'écart entre deux tours ? | [03_TELEMETRY_INTELLIGENCE.md](reports/phase_03/03_TELEMETRY_INTELLIGENCE.md) |
+| Comment lire un rythme, un relais, une stratégie ? | [04_RACE_PACE_AND_STRATEGY.md](reports/phase_03/04_RACE_PACE_AND_STRATEGY.md) |
+| Comment comparer deux pilotes ? | [05_DRIVER_COMPARISON.md](reports/phase_03/05_DRIVER_COMPARISON.md) |
+| Que valent les intervalles ? | [06_STATISTICAL_METHODS.md](reports/phase_03/06_STATISTICAL_METHODS.md) |
 | Quelles colonnes en Silver ? | [03_DATA_MODEL.md](reports/03_DATA_MODEL.md) |
 
 `data/gold/corde.duckdb` s'ouvre avec n'importe quel client DuckDB.
 
 ## Automatisation
 
-Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour le déploiement sur GitHub Pages. Aucune actualisation n'a encore été exécutée sur GitHub. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md).
+Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour le déploiement sur GitHub Pages. Aucune des deux n'existe : seules des exécutions manuelles ont eu lieu, sans mise en ligne. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md).
 
 ## Sources et licence des données
 
@@ -106,4 +130,4 @@ Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` e
 | [jolpica-f1](https://github.com/jolpica/jolpica-f1) | Calendrier, résultats, classements | CC BY-NC-SA 4.0 |
 | [OpenF1](https://openf1.org) | Tours, pneus, météo, télémétrie | CC BY-NC-SA 4.0 |
 
-Les fichiers publiés héritent de ces conditions : attribution, usage non commercial, partage à l'identique.
+Les fichiers produits héritent de ces conditions : attribution, usage non commercial, partage à l'identique. Leur mise en ligne reste bloquée tant que les fournisseurs n'ont pas confirmé qu'elle est permise : voir [les droits sur les données](reports/phase_03/07_ANALYTICS_CONTRACTS.md#droits-sur-les-données).

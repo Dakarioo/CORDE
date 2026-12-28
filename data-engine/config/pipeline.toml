@@ -50,7 +50,7 @@ trace_speed_tolerance_kmh = 3.0
 # Sous ce nombre de tours échantillonnés dans un Grand Prix, aucun consensus ne permet de vérifier leurs horloges.
 clock_min_laps = 3
 # Au-delà de cet écart à la longueur médiane d'un secteur, la distance estimée d'un tour n'est pas crédible : 3 secteurs
-# sur 1 764, dont les tours où l'écart progressif se trompe le plus. Les autres restent sous 1 %, sauf treize.
+# sur 2 760, dont les tours où l'écart progressif se trompe le plus. Les autres restent sous 1 %, sauf treize.
 max_sector_length_gap_pct = 2
 
 [driving]

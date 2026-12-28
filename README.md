@@ -27,7 +27,7 @@ Le dossier identite est à conserver entier. Le laboratoire importe les dossiers
 
 ## Moteur de données
 
-Le moteur Python de [data-engine](data-engine/README.md) collecte, contrôle et publie les données de Formule 1 sous forme de fichiers JSON. Il est indépendant du laboratoire d’identité. État et limites : [bilan de la phase 02](data-engine/reports/PHASE_02_FINAL_REPORT.md).
+Le moteur Python de [data-engine](data-engine/README.md) collecte, contrôle et publie les données de Formule 1 sous forme de fichiers JSON. Il est indépendant du laboratoire d’identité. Il compare aussi des pilotes, des tours, des rythmes de course et des stratégies, avec leurs incertitudes. État et limites : [bilan de la phase 03](data-engine/reports/phase_03/PHASE_03_FINAL_REPORT.md).
 
 ## Repères
 

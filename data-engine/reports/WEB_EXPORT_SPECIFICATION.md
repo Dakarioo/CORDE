@@ -1,6 +1,6 @@
 # Spécification des exports web
 
-Contrat des fichiers que le futur site React devra lire. Version du schéma : 1.1.0. Les JSON Schema se trouvent dans `contracts/v1`.
+Contrat des fichiers que le futur site React devra lire. Version du schéma : 1.2.0. Les JSON Schema se trouvent dans `contracts/v1`. Les fichiers de comparaison ajoutés en phase 03 sont décrits dans [07_ANALYTICS_CONTRACTS.md](phase_03/07_ANALYTICS_CONTRACTS.md).
 
 ## Arborescence
 
@@ -15,18 +15,25 @@ publication/
     seasons/2026/drivers.json                    statistiques des pilotes, duels de coéquipiers
     seasons/2026/constructors.json               statistiques des écuries
     seasons/2026/results.json                    résultats de chaque course et sprint
+    seasons/2026/performance.json                écarts et rythme de chaque pilote, course par course
+    seasons/2026/teammates.json                  duels de coéquipiers et leurs intervalles
+    seasons/2026/strategies.json                 bilan par nombre d'arrêts
     seasons/2026/evt_20261206/event.json         séances, météo, week-end, coéquipiers, qualité
     seasons/2026/evt_20261206/Q/results.json     qualifications par phase
     seasons/2026/evt_20261206/Q/laps.json        tours, secteurs, gommes
     seasons/2026/evt_20261206/Q/sectors.json     meilleurs secteurs, tour théorique
     seasons/2026/evt_20261206/Q/telemetry.json   comparaison de deux tours, 300 points communs
+    seasons/2026/evt_20261206/Q/telemetry/index.json      tours comparables, incertitude, freinages, profils
     seasons/2026/evt_20261206/Q/telemetry/<pilote>.json   un tour par pilote
     seasons/2026/evt_20261206/R/…                results, laps, sectors
     seasons/2026/evt_20261206/R/strategy.json    relais, arrêts, groupes de stratégies
+    seasons/2026/evt_20261206/R/pace.json        rythme relatif, tour par tour
+    seasons/2026/evt_20261206/R/stints.json      évolution des relais, gommes
     drivers/index.json                           totaux des saisons chargées
     constructors/index.json                      historique par saison
     circuits/index.json
-    circuits/<circuit>.json                      éditions, pilotes, écuries
+    circuits/<circuit>.json                      éditions, profils, pilotes, écuries
+    history/trends.json                          pilotes et écuries d'une saison à l'autre
 ```
 
 Un Grand Prix sans détail collecté figure au calendrier avec une liste de séances vide. Le site doit donc lire `sessions` avant de proposer un lien.
@@ -35,13 +42,16 @@ Un Grand Prix sans détail collecté figure au calendrier avec une liste de séa
 
 | Page | Fichiers |
 | --- | --- |
-| Accueil | `manifest.json`, `seasons/index.json` |
+| Accueil | `seasons/index.json` |
 | Saison | `season.json`, puis `drivers.json`, `constructors.json` ou `results.json` à l'ouverture de l'onglet |
 | Grand Prix | `event.json`, puis les fichiers de la séance choisie |
-| Télémétrie | `telemetry.json`, ou un fichier par pilote sélectionné |
+| Télémétrie | `telemetry/index.json`, puis un fichier par tour sélectionné ; `telemetry.json` pour la comparaison mise en avant |
+| Rythme et stratégie | `R/pace.json`, `R/stints.json`, `R/strategy.json` |
+| Duel de pilotes | `performance.json` de la saison, `teammates.json` pour les intervalles |
+| Évolution | `history/trends.json` |
 | Circuit | `circuits/index.json`, puis `circuits/<circuit>.json` |
 
-Le manifeste donne le chemin relatif de chaque fichier. Ajouter `?v=<version>` à l'adresse évite de relire une ancienne copie, car GitHub Pages impose un cache de 10 minutes. Seul `manifest.json` se demande sans version.
+Le manifeste donne le chemin relatif de chaque fichier. Ajouter `?v=<version>` à l'adresse évite de relire une ancienne copie, car GitHub Pages impose un cache de 10 minutes. Aujourd'hui, seul `manifest.json` porte cette version. Avec 130 ko compressés, il est trop lourd pour un premier chargement : un petit fichier de version est à prévoir en phase 04.
 
 Tous les chemins sont relatifs. Un test sert la publication sous `/CORDE/data/v1/`, parcourt le manifeste et vérifie chaque empreinte.
 
@@ -60,7 +70,7 @@ Chaque identifiant cité dans un fichier existe dans l'un des trois index. Un te
 
 ## Télémétrie
 
-La télémétrie brute ne sort jamais. Deux formes sont publiées pour les qualifications.
+La télémétrie brute ne sort jamais. Deux formes sont publiées pour les qualifications. Un tour de course chargé à la demande sort sous la seconde forme.
 
 | Forme | Usage | Contenu |
 | --- | --- | --- |
@@ -92,24 +102,28 @@ Avant la dernière étape, une erreur laisse la version précédente intacte. Le
 
 ## Volumes mesurés
 
-Publication du 28 décembre 2026 : 6 Grands Prix détaillés, 4 saisons, 162 fichiers avec le manifeste, 2,6 Mo, 0,6 Mo compressés.
+Publication locale du 28 décembre 2026 : 91 Grands Prix détaillés, 4 saisons, 2 049 fichiers avec le manifeste, 35,4 Mo, 8,7 Mo compressés.
 
 | Fichier | Taille compressée, au plus |
 | --- | ---: |
+| Manifeste | 130 ko |
 | Tours d'une course | 21 ko |
-| Manifeste | 11 ko |
-| Comparaison de deux tours | 9 ko |
-| Définition des indicateurs | 5 ko |
-| Tracé d'un tour | 5 ko |
+| Comparaison de deux tours | 10 ko |
+| Définition des indicateurs | 9 ko |
+| Rythme d'une course | 8 ko |
+| Performance d'une saison | 7 ko |
+| Index de télémétrie, tracé d'un tour, relais, évolution entre saisons | 5 à 6 ko chacun |
 | Résultats d'une saison, calendrier, résultats d'une course | 4 ko chacun |
-| Fiche d'un circuit, index | 2 ko chacun |
+| Fiche d'un circuit, index, stratégies | 2 ko chacun |
 
 | Ensemble | Taille | Compressée |
 | --- | ---: | ---: |
-| Un Grand Prix, 19 fichiers | 304 ko | 82 ko |
-| Une saison entière de 24 Grands Prix (extrapolation) | 7,4 Mo | 2,0 Mo |
+| Un Grand Prix, 22 fichiers, médiane | 369 ko | 93 ko |
+| Une saison entière, 22 à 24 Grands Prix | 8,4 à 9,1 Mo | 2,1 à 2,2 Mo |
 
-À ce rythme, plus de 90 saisons détaillées tiendraient dans la limite interne de 700 Mo, elle-même sous le gigaoctet admis par GitHub Pages. Le trafic comptera avant la place : la page d'un Grand Prix ouverte en entier pèse 82 ko.
+À ce rythme, plus de 70 saisons détaillées tiendraient dans la limite interne de 700 Mo, elle-même sous le gigaoctet admis par GitHub Pages. Le trafic comptera avant la place : la page d'un Grand Prix ouverte en entier pèse 93 ko.
+
+Le manifeste grossit avec chaque Grand Prix. Il sert à contrôler une publication, pas à ouvrir une page : l'accueil n'a besoin que de `seasons/index.json`, qui pèse 1 ko.
 
 ## Évolution du contrat
 
@@ -118,5 +132,5 @@ Publication du 28 décembre 2026 : 6 Grands Prix détaillés, 4 saisons, 162 fic
 | Champ facultatif ou nouveau type de fichier | Version mineure, même dossier `v1` |
 | Tout autre changement | Nouveau dossier `v2`, l'ancien restant en ligne le temps de la migration |
 
-La version 1.1.0 ajoute 12 types de fichiers et cinq champs facultatifs à la 1.0.0. Les fichiers publiés en phase 01 restent lisibles et peuvent cohabiter avec les nouveaux. Un test le vérifie.
+La version 1.1.0 ajoute 12 types de fichiers et cinq champs facultatifs à la 1.0.0. La version 1.2.0 en ajoute sept, consacrés aux comparaisons. Les fichiers des versions précédentes restent lisibles et peuvent cohabiter avec les nouveaux. Un test le vérifie.
 

@@ -69,3 +69,7 @@ Entre Grands Prix, le niveau annoncé est tenu. À l'intérieur d'une course, l'
 | Correction du carburant | Masse embarquée inconnue. La comparaison au même numéro de tour en neutralise l'essentiel |
 | Modèle de dégradation des gommes | Usure, carburant, piste et gestion varient ensemble |
 | Prévision de résultat | Hors du périmètre de la phase |
+
+## Références
+
+Hesterberg, T. C. (2015). What Teachers Should Know About the Bootstrap: Resampling in the Undergraduate Statistics Curriculum. *The American Statistician*, 69(4), 371-386. https://doi.org/10.1080/00031305.2015.1089789
