@@ -24,7 +24,7 @@ const files = (folder) =>
 /** Poids en Ko, gzip compris pour le texte. Un dépassement fait échouer l'intégration. */
 const BUDGETS = {
   'JavaScript du premier écran': 145,
-  'JavaScript de la 3D et de l’animation, chargé après': 330,
+  'JavaScript de la 3D et de l’animation, chargé après': 270,
   'Plus gros morceau d’une page de données': 20,
   'Feuilles de style': 20,
   'Modèle 3D': 600,
@@ -39,7 +39,7 @@ function sizes() {
   const sum = (list) => list.reduce((total, file) => total + file.bytes, 0)
   const scripts = all.filter(({ path }) => path.endsWith('.js'))
   // Premier écran : ce que la page d'accueil importe sans attendre, d'après le manifeste écrit par Vite.
-  const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'))
+  const manifest = JSON.parse(readFileSync(join(ROOT, '.cache/build-manifest.json'), 'utf8'))
   const reach = (key, seen = new Set()) => {
     if (seen.has(key)) return seen
     seen.add(key)
@@ -94,7 +94,12 @@ async function load(browser, path, { cpu, mbps, latency, viewport }) {
   let bytes = 0
   session.on('Network.loadingFinished', (event) => (bytes += event.encodedDataLength))
   await page.addInitScript(() => {
-    window.seen = { lcp: 0, cls: 0, blocking: 0 }
+    window.seen = { lcp: 0, cls: 0, blocking: 0, scene: 0 }
+    // Instant où la voiture remplace l'attente : modèle lu, matières compilées, première image dessinée.
+    new MutationObserver(() => {
+      if (!window.seen.scene && document.querySelector('.story[data-status="live"]'))
+        window.seen.scene = performance.now()
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-status'] })
     const watch = (type, read) =>
       new PerformanceObserver((list) => list.getEntries().forEach(read)).observe({ type, buffered: true })
     watch('largest-contentful-paint', (entry) => (window.seen.lcp = entry.startTime))
@@ -223,6 +228,7 @@ if (!process.argv.includes('--sizes')) {
           blocage_ms: Math.round(middle('blocking')),
           cls: Math.round(middle('cls') * 1000) / 1000,
           recu_kb: kb(middle('bytes')),
+          ...(path === '' && { voiture_ms: Math.round(middle('scene')) }),
         }
       }
     report.memoire_mo_apres_chaque_visite = await memory(browser)

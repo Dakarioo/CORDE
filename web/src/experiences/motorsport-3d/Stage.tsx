@@ -1,18 +1,20 @@
-import { Environment, Lightformer, useGLTF } from '@react-three/drei'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { createRoot, extend, useFrame, useThree, type ReconcilerRoot } from '@react-three/fiber'
 import gsap from 'gsap'
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
-  ACESFilmicToneMapping, Box3, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3,
-  type DirectionalLight,
+  ACESFilmicToneMapping, Box3, CanvasTexture, DirectionalLight, Group, Mesh, MeshBasicMaterial, PerspectiveCamera,
+  PlaneGeometry, Vector3,
 } from 'three' // prettier-ignore
 import { cameraPose, FOV, framing, LIFT, noteAnchor, noteOpacity, NOTES, pieceOffset, roll, spread, veil, wheelAside, WHEEL_RADIUS, phase, type Region } from './choreography' // prettier-ignore
 import { createLivery, type PieceMaterial } from './livery'
+import { loadCar } from './model'
 import type { Progress } from './progress'
+import { startRatio, watchResolution } from './resolution'
+import { photographStudio } from './studio'
 
-const MODEL = `${import.meta.env.BASE_URL}assets/models/c01.glb`
 const MIST = '#eceff4'
-useGLTF.preload(MODEL, false, true)
+// Seules ces classes servent en JSX. Le composant `Canvas` de Fiber embarquerait tout Three.js.
+extend({ DirectionalLight, Group, Mesh, MeshBasicMaterial, PlaneGeometry })
 
 interface Piece {
   readonly name: string
@@ -41,16 +43,18 @@ function useShadowTexture() {
 }
 
 interface CarProps {
+  source: Group
   progress: Progress
   region: RefObject<Region>
+  ratio: RefObject<number>
   notes: RefObject<HTMLElement | null>
   still: boolean
   onReady: () => void
 }
 
-function Car({ progress, region, notes, still, onReady }: CarProps) {
-  const { scene: source } = useGLTF(MODEL, false, true)
-  const { invalidate, camera, scene, gl } = useThree()
+function Car({ source, progress, region, ratio, notes, still, onReady }: CarProps) {
+  const { invalidate, camera, scene, gl, setDpr } = useThree()
+  const lower = useRef(watchResolution(ratio.current))
   const shadow = useShadowTexture()
   const body = useRef<Group>(null)
   const ground = useRef<Group>(null)
@@ -107,6 +111,9 @@ function Car({ progress, region, notes, still, onReady }: CarProps) {
 
   const point = useMemo(() => new Vector3(), [])
   useFrame(({ size }, delta) => {
+    const next = lower.current(delta)
+    if (next) setDpr((ratio.current = next))
+
     const p = progress.get()
     const opened = spread(p)
     const advance = roll(p)
@@ -210,61 +217,83 @@ function Car({ progress, region, notes, still, onReady }: CarProps) {
   ) // prettier-ignore
 }
 
-/** Studio de la direction Ligne Pure : grand plafonnier blanc et réglettes qui dessinent les arêtes. */
-const Studio = () => (
-  <Environment resolution={256} frames={1}>
-    <color attach="background" args={['#737a84']} />
-    <Lightformer form="rect" intensity={4.2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[9, 3.2, 1]} />
-    <Lightformer form="rect" intensity={2.6} position={[-6, 2.4, 3]} target={[0, 0.4, 0]} scale={[1.2, 5, 1]} />
-    <Lightformer form="rect" intensity={2.2} position={[0, 1.6, 7]} target={[0, 0.4, 0]} scale={[12, 0.7, 1]} />
-    <Lightformer form="rect" intensity={3} color="#dce8fb" position={[2, 2.6, -7]} target={[0, 0.4, 0]} scale={[12, 1.4, 1]} />
-    <Lightformer form="rect" intensity={1.4} position={[7, 2, 1]} target={[0, 0.4, 0]} scale={[1.6, 4, 1]} />
-    <mesh rotation-x={-Math.PI / 2} position={[0, -1.4, 0]}>
-      <planeGeometry args={[40, 40]} />
-      <meshBasicMaterial color="#c9ced6" />
-    </mesh>
-  </Environment>
-) // prettier-ignore
+/** La lumière du studio, réfléchie par la carrosserie. */
+function Studio() {
+  const { gl, scene } = useThree()
+  useLayoutEffect(() => {
+    const target = photographStudio(gl)
+    scene.environment = target.texture
+    return () => {
+      scene.environment = null
+      target.dispose()
+    }
+  }, [gl, scene])
+  return null
+}
 
-export interface StageProps extends Omit<CarProps, 'region'> {
+export interface StageProps extends Omit<CarProps, 'source' | 'region' | 'ratio'> {
   zone: RefObject<HTMLElement | null>
   onLost: () => void
 }
 
 export default function Stage({ zone, onLost, ...car }: StageProps) {
+  const host = useRef<HTMLDivElement>(null)
   const region = useRef<Region>({ x: 0, y: 0, width: 1, height: 1 })
-  const redraw = useRef<() => void>(() => undefined)
+  const root = useRef<ReconcilerRoot<HTMLCanvasElement>>(null)
+  const ratio = useRef(startRatio(devicePixelRatio, innerWidth)) // gardée d'un redimensionnement à l'autre
+  const lost = useRef(onLost)
+  const [source, setSource] = useState<Group>()
   useLayoutEffect(() => {
-    const element = zone.current!
-    const read = () => {
-      const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = element
-      region.current = { x, y, width: width || 1, height: height || 1 }
-      redraw.current()
-    }
-    read()
-    const observer = new ResizeObserver(read)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [zone])
-  return (
-    <Canvas
-      frameloop="demand"
-      dpr={Math.min(Math.max(devicePixelRatio, 1.3), innerWidth < 700 ? 1.5 : 1.75)}
-      camera={{ fov: FOV, near: 0.2, far: 90 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping }}
-      onCreated={({ gl, scene, invalidate }) => {
-        gl.toneMappingExposure = 0.9
-        scene.background = null as Color | null
-        redraw.current = invalidate
-        gl.domElement.addEventListener('webglcontextlost', (event) => {
-          event.preventDefault()
-          onLost()
+    lost.current = onLost
+  })
+
+  useEffect(() => {
+    let isGone = false
+    const quit = () => !isGone && lost.current()
+    // Un canevas neuf à chaque montage : Fiber détruit le contexte graphique du précédent en partant.
+    const canvas = document.createElement('canvas')
+    host.current!.append(canvas)
+    canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault()
+      quit()
+    })
+    const scene = createRoot(canvas)
+    root.current = scene
+    const fit = () => {
+      const { offsetLeft: x, offsetTop: y, offsetWidth, offsetHeight } = zone.current!
+      region.current = { x, y, width: offsetWidth || 1, height: offsetHeight || 1 }
+      const { width, height } = host.current!.getBoundingClientRect()
+      scene
+        .configure({
+          frameloop: 'demand',
+          dpr: ratio.current,
+          size: { width, height, top: 0, left: 0 },
+          camera: { fov: FOV, near: 0.2, far: 90 },
+          gl: { antialias: true, alpha: true, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping },
+          onCreated: ({ gl }) => void (gl.toneMappingExposure = 0.9),
         })
-      }}
-      aria-hidden="true"
-    >
-      <Studio />
-      <Car region={region} {...car} />
-    </Canvas>
-  )
+        .catch(quit)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(host.current!)
+    loadCar().then((loaded) => !isGone && setSource(loaded), quit)
+    return () => {
+      isGone = true
+      observer.disconnect()
+      scene.unmount()
+      canvas.remove()
+    }
+  }, [zone])
+
+  useEffect(() => {
+    if (source)
+      root.current!.render(
+        <>
+          <Studio />
+          <Car source={source} region={region} ratio={ratio} {...car} />
+        </>,
+      )
+  })
+  return <div ref={host} className="scene-host" aria-hidden="true" />
 }

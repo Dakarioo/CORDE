@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Dotted, Eyeline } from '../../components/ui'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { chapterAt, CHAPTERS, NOTES } from './choreography'
+import { modelFile } from './modelFile'
 import { createProgress } from './progress'
 import { canRender3D } from './support'
 import { storyRange, useStoryScroll } from './useStoryScroll'
@@ -36,6 +37,9 @@ export function Experience() {
   const hasScene = status === 'loading' || status === 'live'
   const scrolls = hasScene && !still
   useStoryScroll(track, progress, scrolls)
+  useEffect(() => {
+    if (status === 'loading') modelFile().catch(() => setStatus('lost'))
+  }, [status])
 
   useEffect(() => {
     const show = (p: number) => {
