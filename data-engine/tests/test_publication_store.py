@@ -17,6 +17,7 @@ class FakeGh:
     def __init__(self, release: Path) -> None:
         self.release = release
         self.broken: str | None = None
+        self.tags: set[str] = set()
 
     def __call__(self, *arguments: str) -> str:
         action = arguments[0] if arguments[0] == "api" else arguments[1]
@@ -26,6 +27,7 @@ class FakeGh:
             if not self.release.exists():
                 raise store.GhError("gh: Not Found (HTTP 404)")
         elif action == "create":
+            self.tags.add(arguments[2])
             self.release.mkdir()
         elif action == "view":
             return "\n".join(path.name for path in self.release.iterdir())
@@ -55,7 +57,7 @@ def test_la_publication_revient_identique(built, tmp_path, gh):
 def test_la_plus_recente_est_reprise_et_les_anciennes_sont_retirees(built, tmp_path, gh):
     for day in range(7):
         store.save(built.settings.publication_dir, gh, lambda day=day: NOW + timedelta(days=day))
-    assert len(list(gh.release.iterdir())) == store.KEEP
+    assert len(list(gh.release.iterdir())) == store.COMPLETE.keep
     assert "20270103" in store.restore(tmp_path / "copie", gh)
 
 
@@ -73,3 +75,14 @@ def test_un_envoi_rate_garde_l_archive_precedente(built, gh):
     with pytest.raises(store.GhError):
         store.save(built.settings.publication_dir, gh, lambda: NOW + timedelta(days=1))
     assert [path.name for path in gh.release.iterdir()] == ["publication-20261228T120000Z.tar.gz"]
+
+
+def test_les_exports_autorises_ont_leur_propre_release_et_n_y_laissent_aucun_reste(built, tmp_path, gh):
+    folder = built.settings.publication_dir
+    for day in range(3):
+        store.save(folder, gh, lambda day=day: NOW + timedelta(days=day), store.PUBLIC)
+    assert [path.name for path in gh.release.iterdir()] == ["publication-20261230T120000Z.tar.gz"]
+    assert {store.PUBLIC.tag, store.COMPLETE.tag} == {"data-public", "data-publication"}
+    assert gh.tags == {"data-public"}
+    assert "20261230" in store.restore(tmp_path / "copie", gh, store.PUBLIC)
+    assert "Licence" in store.PUBLIC.notes

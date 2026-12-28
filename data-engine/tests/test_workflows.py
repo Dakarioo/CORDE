@@ -20,7 +20,9 @@ FOLDER = ROOT.parent / ".github" / "workflows"
 WORKFLOWS = {path.stem: yaml.safe_load(path.read_text(encoding="utf-8")) for path in FOLDER.glob("*.yml")}
 CALLERS = {"data-daily", "data-race-weekend", "data-maintenance", "data-manual"}
 PIPELINE = WORKFLOWS["data-pipeline"]
-RIGHTS = "steps.rights.outputs.public == 'true'"
+PAGES = WORKFLOWS["web-pages"]
+COMPLETE = "steps.rights.outputs.public == 'true'"
+AUTHORIZED = "steps.rights.outputs.authorized == 'true'"
 
 
 def triggers(workflow):
@@ -43,7 +45,8 @@ def test_les_permissions_sont_en_lecture_seule_par_defaut():
         assert workflow["permissions"] == {"contents": "read"}, name
     allowed = {"contents": "write", "pages": "write", "id-token": "write"}
     for name, job in jobs():
-        assert job.get("permissions", {}).items() <= allowed.items(), name
+        asked = {key: value for key, value in job.get("permissions", {}).items() if value != "read"}
+        assert asked.items() <= allowed.items(), name
         assert "secrets" not in job, name
 
 
@@ -84,45 +87,92 @@ def test_les_parametres_transmis_existent():
     assert offered.keys() == accepted.keys()
 
 
+def _steps(job):
+    return job.get("steps", [])
+
+
 def test_la_mise_en_ligne_reste_inactive_sans_variable_de_depot():
-    assert "vars.CORDE_PAGES == 'true'" in PIPELINE["jobs"]["deploy"]["if"]
-    for step in PIPELINE["jobs"]["update"]["steps"]:
-        if "site" in str(step):
-            assert step["if"] == f"vars.CORDE_PAGES == 'true' && {RIGHTS}"
+    site = PIPELINE["jobs"]["site"]
+    assert "vars.CORDE_PAGES == 'true'" in site["if"]
+    assert "needs.update.outputs.site == 'true'" in site["if"]
+    assert site["uses"] == "./.github/workflows/web-pages.yml"
+
+
+def test_un_seul_workflow_ecrit_le_site():
+    """Un dépôt n'a qu'un site : deux façons de l'écrire finiraient par s'écraser."""
+    writers = {name for name, job in jobs() for step in _steps(job) if "deploy-pages" in step.get("uses", "")}
+    assert writers == {"web-pages.deploy"}
+    assert PAGES["concurrency"] == {"group": "corde-pages", "cancel-in-progress": False}
 
 
 def test_aucune_donnee_ne_sort_sans_droits_etablis():
     """Le dépôt est public : une Release, une page ou un artefact y sont lisibles par tous."""
     update = PIPELINE["jobs"]["update"]
     steps = update["steps"]
-    assert update["outputs"]["public"] == "${{ steps.rights.outputs.public }}"
-    assert "needs.update.outputs.public == 'true'" in PIPELINE["jobs"]["deploy"]["if"]
+    assert update["outputs"] == {"site": "${{ steps.sorted.outputs.site }}"}
     checked = next(index for index, step in enumerate(steps) if step.get("id") == "rights")
-    leaving = [index for index, step in enumerate(steps) if "gh release" in step.get("run", "") or "pages" in str(step)]
-    assert leaving and min(leaving) > checked
-    for index in leaving:
-        assert RIGHTS in steps[index]["if"], steps[index]["name"]
-    for step in steps:
-        if "upload-artifact" in step.get("uses", ""):
-            paths = step["with"]["path"].split()
-            assert not [path for path in paths if re.search(r"publication|bronze|silver|gold", path)], step["name"]
-            assert "!data-engine/data/journal/changes-*" in paths
+    leaving = {i: step for i, step in enumerate(steps) if "publication_store.py" in step.get("run", "")}
+    assert len(leaving) == 3 and min(leaving) > checked
+    for step in leaving.values():
+        assert (AUTHORIZED if "--public" in step["run"] else COMPLETE) in step["if"], step["name"]
+    # Une archive complète ne part jamais avec le droit partiel, et l'ensemble partiel est trié juste avant de partir.
+    [sorted_set] = [step for step in leaving.values() if "--public" in step["run"]]
+    assert re.findall(r"publication_store\.py (\w+.*)", sorted_set["run"]) == ["restore --public", "save --public"]
+    assert sorted_set["run"].index("corde public") < sorted_set["run"].index("save --public")
 
 
-def test_la_demonstration_part_seulement_de_main_apres_tous_les_controles():
-    """Elle ne touche jamais au moteur, et s'efface si la publication de données réelles est un jour activée."""
-    workflow = WORKFLOWS["web-pages"]
-    steps = {name: job.get("steps", []) for name, job in workflow["jobs"].items()}
-    assert triggers(workflow)["push"]["branches"] == ["main"]
-    assert workflow["jobs"]["source"]["if"] == "github.ref == 'refs/heads/main' && vars.CORDE_PAGES != 'true'"
-    assert workflow["concurrency"] == {"group": "corde-pages", "cancel-in-progress": False}
-    assert set(workflow["jobs"]["deploy"]["needs"]) == {"source", "tests", "build"}
-    assert workflow["jobs"]["verify"]["needs"] == ["source", "deploy"]
-    assert {name for name, job in workflow["jobs"].items() if "permissions" in job} == {"deploy"}
+def test_aucun_artefact_ne_contient_de_donnee_reelle():
+    for name, job in jobs():
+        for step in _steps(job):
+            if "actions/upload-artifact" in step.get("uses", ""):
+                paths = step["with"]["path"].split()
+                assert not [path for path in paths if re.search(r"publication|bronze|silver|gold", path)], name
+                assert name != "data-pipeline.update" or "!data-engine/data/journal/changes-*" in paths
+    [sent] = [step for name, job in jobs() for step in _steps(job) if "upload-pages-artifact" in step.get("uses", "")]
+    assert sent["with"]["path"] == "web/dist"
+
+
+def test_le_cache_garde_de_quoi_reprendre():
+    """GitHub ne retrouve un cache que si ses dossiers sont les mêmes. Sans Silver, le moteur refuse de publier."""
+    caches = [step for _, job in jobs() for step in _steps(job) if "actions/cache" in step.get("uses", "")]
+    assert len(caches) == 3
+    folders = {"bronze", "silver", "journal", "publication"}
+    assert {tuple(step["with"]["path"].split()) for step in caches} == {tuple(caches[0]["with"]["path"].split())}
+    assert {path.rsplit("/", 1)[-1] for path in caches[0]["with"]["path"].split()} == folders
+    # Le calendrier publié décide du week-end de course : il faut l'avoir repris avant de le lire.
+    plan = _steps(WORKFLOWS["data-race-weekend"]["jobs"]["plan"])
+    order = [next(i for i, step in enumerate(plan) if text in str(step)) for text in ("actions/cache", "corde due")]
+    assert order == sorted(order)
+
+
+def test_le_site_part_seulement_de_main_apres_tous_les_controles():
+    steps = {name: _steps(job) for name, job in PAGES["jobs"].items()}
+    assert triggers(PAGES)["push"]["branches"] == ["main"]
+    assert PAGES["jobs"]["source"]["if"] == "github.ref == 'refs/heads/main'"
+    assert set(PAGES["jobs"]["deploy"]["needs"]) == {"source", "tests", "build"}
+    assert PAGES["jobs"]["verify"]["needs"] == ["source", "deploy"]
+    assert {name for name, job in PAGES["jobs"].items() if "permissions" in job} == {"deploy"}
     sent = next(i for i, step in enumerate(steps["build"]) if "upload-pages-artifact" in step.get("uses", ""))
     assert any("npm run inspect" in step.get("run", "") for step in steps["build"][:sent])
+    # Construire le site ne relance jamais le moteur : ni collecte, ni recalcul.
     assert not [step for job in steps.values() for step in job if "uv run" in step.get("run", "")]
-    assert "web-pages" not in str([WORKFLOWS[name] for name in CALLERS | {"data-pipeline"}])
+
+
+def test_le_site_ne_prend_les_donnees_reelles_que_si_la_variable_le_demande():
+    """La variable choisit la règle ; le registre des droits, relu deux fois ensuite, garde le dernier mot."""
+    build = _steps(PAGES["jobs"]["build"])
+    [choose] = [step for step in _steps(PAGES["jobs"]["source"]) if step.get("id") == "choose"]
+    assert choose["env"]["PAGES"] == "${{ vars.CORDE_PAGES }}"
+    assert 'if [ "$PAGES" = "true" ]; then data=published; else data=demo; fi' in choose["run"]
+    [taken] = [step for step in build if "publication_store.py" in step.get("run", "")]
+    assert taken["if"] == "needs.source.outputs.data == 'published'"
+    assert taken["run"] == "python3 scripts/publication_store.py restore --public"
+    [built] = [step for step in build if "BUILD" in step.get("env", {})]
+    assert built["env"]["BUILD"].endswith("== 'published' && 'build:published' || 'build' }}")
+    [checked] = [step for step in build if "npm run inspect" in step.get("run", "")]
+    assert checked["env"]["RULE"].endswith("== 'published' && '--data published' || '' }}")
+    tried = {step["run"]: step.get("if") for step in _steps(PAGES["jobs"]["verify"]) if "npm run e2e" in str(step)}
+    assert [condition.split()[-1] for condition in tried.values()] == ["'demo'", "'published'"]
 
 
 def test_les_declenchements_programmes_restent_inactifs_sans_variable_de_depot():
@@ -197,7 +247,7 @@ def execute(tmp_path):
             ["run", "--race-date", "2026-12-06", "--sessions", "R", "--force"],
         ),
         ({"ACTION": "maintain"}, ["maintain"]),
-        ({"ACTION": "export"}, ["export", "--from-bronze"]),
+        ({"ACTION": "export"}, ["export", "--from-bronze", "--online"]),
         (
             {"ACTION": "rollback", "PUBLICATION_ID": "20261228T110948Z-4302a3d4"},
             ["rollback", "20261228T110948Z-4302a3d4"],
@@ -229,8 +279,56 @@ def test_les_autres_commandes_des_workflows_existent():
     for name, job in jobs():
         for step in job.get("steps", []):
             for command in re.findall(r"corde ([a-z]+)", step.get("run", "")):
-                assert command in ("due", "freshness", "contracts", "rights"), name
+                assert command in ("due", "freshness", "contracts", "rights", "public"), name
     _parser().parse_args(["due"])
     _parser().parse_args(["freshness"])
     _parser().parse_args(["rights"])
+    _parser().parse_args(["public"])
     _parser().parse_args(["contracts", "--check"])
+
+
+# --- Dépôt des exports autorisés, exécuté dans bash ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("online", "prepared", "sent"),
+    [("", "b", True), ("a", "b", True), ("b", "b", False)],
+    ids=["premier", "nouveau", "inchangé"],
+)
+def test_le_depot_compare_a_ce_qui_est_deja_en_ligne(tmp_path, online, prepared, sent):
+    """Le cache peut être en avance sur la Release : on repart toujours de ce qui est réellement déposé."""
+    done, commands, output = _deposit(tmp_path, online, f"echo {prepared} > publication/public/current.json")
+    assert done.returncode == 0, done.stderr
+    assert ("save --public" in commands[-1], "site=true" in output) == (sent, sent)
+    assert commands[0].endswith("restore --public")
+
+
+def test_un_tri_refuse_ne_depose_rien(tmp_path):
+    done, commands, output = _deposit(tmp_path, "a", "return 1")
+    assert done.returncode == 1
+    assert output == "" and not any("save" in command for command in commands)
+
+
+def _deposit(tmp_path, online, public):
+    bash = _bash()
+    if bash is None:
+        pytest.skip("bash introuvable")
+    [step] = [step for step in PIPELINE["jobs"]["update"]["steps"] if step.get("id") == "sorted"]
+    (tmp_path / "publication" / "public").mkdir(parents=True)
+    (tmp_path / "publication" / "public" / "current.json").write_text("cache\n", encoding="utf-8")
+    fake = f"""uv() {{ shift 2; echo "$*" >> commands
+      case "$*" in
+        *restore*) mkdir -p publication/public; [ -z "$ONLINE" ] || echo "$ONLINE" > publication/public/current.json ;;
+        "corde public") {public} ;;
+      esac; }}
+"""
+    script = tmp_path / "step.sh"
+    script.write_text(fake + step["run"], encoding="utf-8", newline="\n")
+    (tmp_path / "output").write_text("", encoding="utf-8")
+    environment = os.environ | {"GITHUB_OUTPUT": "output", "ONLINE": online}
+    done = subprocess.run(
+        [bash, "--noprofile", "--norc", "-eo", "pipefail", script.name],
+        cwd=tmp_path, env=environment, capture_output=True, text=True, encoding="utf-8", timeout=30,
+    )  # fmt: skip
+    commands = (tmp_path / "commands").read_text(encoding="utf-8").splitlines()
+    return done, commands, (tmp_path / "output").read_text(encoding="utf-8")

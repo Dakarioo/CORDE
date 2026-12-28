@@ -39,9 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: write # archives de la Release « data-publication »
+      contents: write # archives des Releases « data-publication » et « data-public »
     outputs:
-      public: ${{ steps.rights.outputs.public }}
+      site: ${{ steps.sorted.outputs.site }}
     defaults:
       run:
         shell: bash # active pipefail
@@ -53,17 +53,20 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --locked --no-dev
 
-      # Le dépôt est public : sans droit établi pour chaque source, aucune donnée ne sort dans une Release ni sur Pages.
+      # Le dépôt est public. `public` : toutes les sources autorisent tout, la publication entière peut sortir.
+      # `authorized` : au moins une partie est autorisée, et seule cette partie sortira. Aujourd'hui, les deux sont faux.
       - name: Vérifier les droits de mise en ligne
         id: rights
         run: uv run --no-dev corde rights
 
-      # Bronze n'est ici qu'un cache : il évite de redemander aux fournisseurs ce qui a déjà été collecté. Tant que les
-      # données sont bloquées, la dernière publication valide n'est conservée que là, hors de portée du public.
+      # Bronze évite de redemander aux fournisseurs ce qui a déjà été collecté. Silver est indispensable : sans lui, Gold
+      # ne connaîtrait que les derniers Grands Prix, et le moteur refuse alors de publier. Tant que les données sont
+      # bloquées, la dernière publication valide n'est conservée que dans ce cache.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             data-engine/data/bronze
+            data-engine/data/silver
             data-engine/data/journal
             data-engine/publication
           key: data-${{ github.run_id }}-${{ github.run_attempt }}
@@ -100,7 +103,7 @@ jobs:
               arguments=(run --race-date "$RACE_DATE" --sessions "$SESSIONS")
               if [ "$FORCE" = "true" ]; then arguments+=(--force); fi ;;
             maintain) arguments=(maintain) ;;
-            export) arguments=(export --from-bronze) ;;
+            export) arguments=(export --from-bronze --online) ;;
             rollback) arguments=(rollback "$PUBLICATION_ID") ;;
             *) echo "Action inconnue : $ACTION" >&2; exit 1 ;;
           esac
@@ -118,11 +121,30 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: uv run --no-dev python scripts/publication_store.py save
 
+      # Seul chemin des données réelles vers le public. `corde public` trie fichier par fichier selon le registre des droits
+      # et s'arrête au premier doute. On compare à ce qui est déjà déposé : sans changement, le site n'est pas refait.
+      - name: Déposer les exports autorisés
+        id: sorted
+        if: steps.rights.outputs.authorized == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          rm -rf publication/public
+          uv run --no-dev python scripts/publication_store.py restore --public
+          before=$(cat publication/public/current.json 2>/dev/null || true)
+          uv run --no-dev corde public
+          if [ "$before" != "$(cat publication/public/current.json)" ]; then
+            uv run --no-dev python scripts/publication_store.py save --public
+            echo "site=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always()
         with:
           path: |
             data-engine/data/bronze
+            data-engine/data/silver
             data-engine/data/journal
             data-engine/publication
           key: data-${{ github.run_id }}-${{ github.run_attempt }}
@@ -139,18 +161,6 @@ jobs:
             data-engine/data/reports
           retention-days: 30
 
-      # Inactif tant que la variable de dépôt CORDE_PAGES ne vaut pas « true » et que les droits ne sont pas établis.
-      - name: Préparer les fichiers du site
-        if: vars.CORDE_PAGES == 'true' && steps.rights.outputs.public == 'true'
-        run: |
-          id=$(uv run --no-dev python -c "import json; print(json.load(open('publication/current.json'))['publication_id'], end='')")
-          mkdir -p "$RUNNER_TEMP/site/data"
-          cp -R "publication/releases/$id/v1" "$RUNNER_TEMP/site/data/v1"
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: vars.CORDE_PAGES == 'true' && steps.rights.outputs.public == 'true'
-        with:
-          path: ${{ runner.temp }}/site
-
       # L'échec du workflow déclenche le courriel de GitHub : c'est l'alerte.
       - name: Vérifier l'issue et la fraîcheur
         if: always()
@@ -162,18 +172,13 @@ jobs:
           if [ "$OUTCOME" != "success" ]; then echo "Exécution en échec : voir le bilan"; code=1; fi
           exit "$code"
 
-  deploy:
+  # Inactif tant que la variable de dépôt CORDE_PAGES ne vaut pas « true » et que les droits ne sont pas établis.
+  # Se fait même si un Grand Prix a échoué : l'ensemble déposé est toujours un ensemble valide.
+  site:
     needs: update
-    # Se fait même si un Grand Prix a échoué : la publication reprise est toujours une publication validée.
-    if: ${{ !cancelled() && vars.CORDE_PAGES == 'true' && needs.update.outputs.public == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    if: ${{ !cancelled() && vars.CORDE_PAGES == 'true' && needs.update.outputs.site == 'true' }}
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    uses: ./.github/workflows/web-pages.yml

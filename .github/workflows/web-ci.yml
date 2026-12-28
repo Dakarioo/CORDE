@@ -1,6 +1,6 @@
 name: Vérifier le site
 
-# Vérification seulement : ce fichier ne publie rien. Sur `main`, « Publier la démonstration » l'appelle avant de publier.
+# Vérification seulement : ce fichier ne publie rien. Sur `main`, « Publier le site » l'appelle avant de publier.
 on:
   push:
     branches-ignore: [main]
@@ -10,6 +10,7 @@ on:
       - "!web/**/*.md"
       - "data-engine/contracts/**"
       - "data-engine/config/sources.toml"
+      - "data-engine/config/export_categories.json"
       - "identite/directions/D_ligne_pure/**"
       - ".github/workflows/web-ci.yml"
   pull_request:
@@ -19,6 +20,7 @@ on:
       - "!web/**/*.md"
       - "data-engine/contracts/**"
       - "data-engine/config/sources.toml"
+      - "data-engine/config/export_categories.json"
       - "identite/directions/D_ligne_pure/**"
       - ".github/workflows/web-ci.yml"
   workflow_call:
