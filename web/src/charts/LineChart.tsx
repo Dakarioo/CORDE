@@ -108,7 +108,67 @@ export function LineChart({
     }
   }, [lines, y, reference, margin, inner.width, inner.height])
 
-  const xTicks = x.ticks ?? toX.ticks(Math.max(2, Math.floor(inner.width / 58))).filter(Number.isInteger)
+  // Tout ce qui ne dépend pas du curseur. Le déplacer ne redessine donc qu'un trait, deux points et l'infobulle.
+  const still = useMemo(() => {
+    const xTicks = x.ticks ?? toX.ticks(Math.max(2, Math.floor(inner.width / 58))).filter(Number.isInteger)
+    return (
+      <>
+        {bands?.map((band) => (
+          <g key={`${band.from}${band.label}`}>
+            <rect
+              className="band"
+              x={toX(band.from - 0.5)}
+              width={Math.max(2, toX(band.to + 0.5) - toX(band.from - 0.5))}
+              height={inner.height}
+            />
+            <text className="band-label" x={toX(band.from - 0.5) + 5} y={11}>
+              {band.label}
+            </text>
+          </g>
+        ))}
+        {yTicks.map((tick) => (
+          <g key={tick} transform={`translate(0,${toY(tick)})`}>
+            <line className="rule" x2={inner.width} />
+            <text className="tick" x={-10} dy=".32em" textAnchor="end">
+              {y.format(tick)}
+            </text>
+          </g>
+        ))}
+        {xTicks.map((tick) => (
+          <text key={tick} className="tick" x={toX(tick)} y={inner.height + 20} textAnchor="middle">
+            {(x.short ?? x.format)(tick)}
+          </text>
+        ))}
+        {reference && (
+          <g transform={`translate(0,${toY(reference.value)})`}>
+            <line className="reference" x2={inner.width} />
+            <text className="reference-label" x={inner.width} y={-6} textAnchor="end">
+              {reference.label}
+            </text>
+          </g>
+        )}
+        {marks?.map((mark) => (
+          <g key={mark.label} transform={`translate(${toX(mark.x)},0)`}>
+            <line className="mark" y2={inner.height} />
+            <text className="band-label" x={-5} y={11} textAnchor="end">
+              {mark.label}
+            </text>
+          </g>
+        ))}
+        {shade && <path className="margin" d={shade} />}
+        {lines.map((series, index) => (
+          <g key={series.id} className={`series ${series.role}`}>
+            <path d={paths[index]} />
+            {series.dots &&
+              series.points.map(
+                (point) => point.y !== null && <circle key={point.x} cx={toX(point.x)} cy={toY(point.y)} r={4} />,
+              )}
+          </g>
+        ))}
+      </>
+    )
+  }, [lines, x, y, bands, reference, marks, toX, toY, yTicks, paths, shade, inner.width, inner.height])
+
   const compared = lines.filter((series) => series.role !== 'context')
   const at = active === null ? null : xs[Math.min(active, xs.length - 1)]
   const read = (series: Line) => series.points.find((point) => point.x === at)?.y ?? null
@@ -120,58 +180,7 @@ export function LineChart({
     <div className="plot" ref={box} style={{ height }}>
       <svg width={width} height={height} role="img" aria-label={label}>
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-          {bands?.map((band) => (
-            <g key={`${band.from}${band.label}`}>
-              <rect
-                className="band"
-                x={toX(band.from - 0.5)}
-                width={Math.max(2, toX(band.to + 0.5) - toX(band.from - 0.5))}
-                height={inner.height}
-              />
-              <text className="band-label" x={toX(band.from - 0.5) + 5} y={11}>
-                {band.label}
-              </text>
-            </g>
-          ))}
-          {yTicks.map((tick) => (
-            <g key={tick} transform={`translate(0,${toY(tick)})`}>
-              <line className="rule" x2={inner.width} />
-              <text className="tick" x={-10} dy=".32em" textAnchor="end">
-                {y.format(tick)}
-              </text>
-            </g>
-          ))}
-          {xTicks.map((tick) => (
-            <text key={tick} className="tick" x={toX(tick)} y={inner.height + 20} textAnchor="middle">
-              {(x.short ?? x.format)(tick)}
-            </text>
-          ))}
-          {reference && (
-            <g transform={`translate(0,${toY(reference.value)})`}>
-              <line className="reference" x2={inner.width} />
-              <text className="reference-label" x={inner.width} y={-6} textAnchor="end">
-                {reference.label}
-              </text>
-            </g>
-          )}
-          {marks?.map((mark) => (
-            <g key={mark.label} transform={`translate(${toX(mark.x)},0)`}>
-              <line className="mark" y2={inner.height} />
-              <text className="band-label" x={-5} y={11} textAnchor="end">
-                {mark.label}
-              </text>
-            </g>
-          ))}
-          {shade && <path className="margin" d={shade} />}
-          {lines.map((series, index) => (
-            <g key={series.id} className={`series ${series.role}`}>
-              <path d={paths[index]} />
-              {series.dots &&
-                series.points.map(
-                  (point) => point.y !== null && <circle key={point.x} cx={toX(point.x)} cy={toY(point.y)} r={4} />,
-                )}
-            </g>
-          ))}
+          {still}
           {at !== null && (
             <g className={cursor === undefined ? 'cursor free' : 'cursor'} transform={`translate(${toX(at)},0)`}>
               <line y2={inner.height} />

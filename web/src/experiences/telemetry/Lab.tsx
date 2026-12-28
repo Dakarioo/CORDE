@@ -1,5 +1,5 @@
 import { Pause, Play } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { Figure, type LegendItem } from '../../charts/Figure'
 import { LineChart, type Band, type Line } from '../../charts/LineChart'
 import { DataTable } from '../../components/DataTable'
@@ -27,6 +27,16 @@ const CHANNELS = [
   ticks: readonly number[] | undefined
 }[]
 type Channel = (typeof CHANNELS)[number]['id']
+
+// Réglages fixes, hors du composant : un objet recréé à chaque mouvement du curseur ferait redessiner chaque courbe.
+const AXES = Object.fromEntries(
+  CHANNELS.map(({ id, digits, domain, ticks }) => [
+    id,
+    { format: (y: number) => number(y, digits), domain: domain as [number, number] | undefined, ticks },
+  ]),
+) as Record<Channel, ComponentProps<typeof LineChart>['y']>
+const DELTA_AXIS = { format: (y: number) => gap(y, 2), zero: true }
+const ZERO = { value: 0, label: '' }
 
 /** Vitesse de relecture : un tour dure environ douze secondes. */
 const REPLAY = 7
@@ -134,10 +144,17 @@ export function Lab({ directory, index, entries, traces }: Props) {
     { swatch: 'b', label: `${nameB}, ${duration(b.lap_time_ms)}` },
     ...(bands.length ? [{ swatch: 'band' as const, label: 'Sans mesure' }] : []),
   ]
-  const x = { label: 'Distance', format: (metres: number) => `${number(metres)} m`, short: (metres: number) => `${number(metres / 1000, 0)} km`, ticks: Array.from({ length: Math.floor(length / 1000) }, (_, i) => (i + 1) * 1000) } // prettier-ignore
+  const x = useMemo(
+    () => ({
+      label: 'Distance',
+      format: (metres: number) => `${number(metres)} m`,
+      short: (metres: number) => `${number(metres / 1000, 0)} km`,
+      ticks: Array.from({ length: Math.floor(length / 1000) }, (_, i) => (i + 1) * 1000),
+    }),
+    [length],
+  )
   const scope = `${directory.event(index.event_id)} ${index.season}, ${index.session === 'Q' ? 'qualifications' : 'course'}, un tour par pilote.`
   const warnings = lapWarnings(entries, traces, directory.family)
-  const splits = sectorGaps(a, b)
   const samples = Array.from({ length: 21 }, (_, i) => Math.round((i * (GRID - 1)) / 20))
   const [delta, room] = [compared.delta[cursor], compared.uncertainty[cursor]]
   const isClear = delta !== null && room !== null && Math.abs(delta) > room
@@ -241,11 +258,7 @@ export function Lab({ directory, index, entries, traces }: Props) {
                 bands={channel.id === 'speed' ? bands : silent}
                 marks={channel.id === 'speed' ? marks : undefined}
                 x={x}
-                y={{
-                  format: (y) => number(y, channel.digits),
-                  domain: channel.domain as [number, number] | undefined,
-                  ticks: channel.ticks,
-                }}
+                y={AXES[channel.id]}
                 cursor={cursor}
                 onCursor={setCursor}
               />
@@ -295,9 +308,9 @@ export function Lab({ directory, index, entries, traces }: Props) {
               marks={marks}
               bands={bands}
               height={250}
-              reference={{ value: 0, label: '' }}
+              reference={ZERO}
               x={x}
-              y={{ format: (y) => gap(y, 2), zero: true }}
+              y={DELTA_AXIS}
               cursor={cursor}
               onCursor={setCursor}
             />
@@ -308,41 +321,56 @@ export function Lab({ directory, index, entries, traces }: Props) {
             eux, restent exacts.
           </Notice>
         )}
-        <div className="grid">
-          <div className="c6">
-            <Section title="Secteurs" lead="Temps chronométrés : ils sont exacts.">
-              <DataTable
-                caption="Temps par secteur"
-                hideCaption
-                rows={[
-                  ...splits,
-                  { sector: 0, a: a.lap_time_ms, b: b.lap_time_ms, delta: b.lap_time_ms - a.lap_time_ms },
-                ]}
-                rowKey={(row) => row.sector}
-                columns={[
-                  { label: 'Secteur', value: (row) => (row.sector ? `Secteur ${row.sector}` : 'Tour') },
-                  { label: nameA, numeric: true, value: (row) => (row.sector ? seconds(row.a) : duration(row.a)) },
-                  {
-                    label: `${nameB} `,
-                    numeric: true,
-                    value: (row) => (row.sector ? seconds(row.b) : duration(row.b)),
-                  },
-                  { label: 'Écart', numeric: true, value: (row) => gap(row.delta) },
-                ]}
-              />
-            </Section>
-          </div>
-          <div className="c6">
-            <Section title="Profil" lead="Part du tour et vitesses, sur les mesures reçues.">
-              <Profiles entries={entries} traces={traces} names={[nameA, nameB]} />
-            </Section>
-          </div>
-        </div>
-        <Braking entries={entries} names={[nameA, nameB]} />
+        <LapTables entries={entries} traces={traces} nameA={nameA} nameB={nameB} />
       </div>
     </div>
   )
 }
+
+interface LapTablesProps extends Pick<Props, 'entries' | 'traces'> {
+  nameA: string
+  nameB: string
+}
+/** Tableaux du bas de page. Ils ne dépendent pas du curseur : `memo` les laisse en place pendant qu'il bouge. */
+const LapTables = memo(function LapTables({ entries, traces, nameA, nameB }: LapTablesProps) {
+  const [a, b] = traces
+  const splits = sectorGaps(a, b)
+  return (
+    <>
+      <div className="grid">
+        <div className="c6">
+          <Section title="Secteurs" lead="Temps chronométrés : ils sont exacts.">
+            <DataTable
+              caption="Temps par secteur"
+              hideCaption
+              rows={[
+                ...splits,
+                { sector: 0, a: a.lap_time_ms, b: b.lap_time_ms, delta: b.lap_time_ms - a.lap_time_ms },
+              ]}
+              rowKey={(row) => row.sector}
+              columns={[
+                { label: 'Secteur', value: (row) => (row.sector ? `Secteur ${row.sector}` : 'Tour') },
+                { label: nameA, numeric: true, value: (row) => (row.sector ? seconds(row.a) : duration(row.a)) },
+                {
+                  label: `${nameB} `,
+                  numeric: true,
+                  value: (row) => (row.sector ? seconds(row.b) : duration(row.b)),
+                },
+                { label: 'Écart', numeric: true, value: (row) => gap(row.delta) },
+              ]}
+            />
+          </Section>
+        </div>
+        <div className="c6">
+          <Section title="Profil" lead="Part du tour et vitesses, sur les mesures reçues.">
+            <Profiles entries={entries} traces={traces} names={[nameA, nameB]} />
+          </Section>
+        </div>
+      </div>
+      <Braking entries={entries} names={[nameA, nameB]} />
+    </>
+  )
+})
 
 function Profiles({
   entries,
