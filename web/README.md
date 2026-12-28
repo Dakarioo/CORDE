@@ -2,17 +2,19 @@
 
 Application React et TypeScript qui raconte la course automobile par la donnée. Elle ouvre sur une monoplace 3D pilotée par le défilement et donne accès aux analyses du [moteur Python](../data-engine/README.md).
 
-La version publique affiche un championnat fictif. Les données réelles se lisent sur le poste qui les a produites, jamais en ligne tant que les fournisseurs n'ont pas donné leur accord.
+La [version publique](https://dakarioo.github.io/CORDE/) affiche un championnat fictif. Les données réelles se lisent sur le poste qui les a produites, jamais en ligne tant que les fournisseurs n'ont pas donné leur accord.
 
 ## Démarrer
 
+Node 22 ou plus récent est nécessaire. Depuis la racine du dépôt :
+
 ```powershell
-cd "C:\Users\anton\Desktop\Data_projets\CORDE\web"
+cd web
 npm install
 npm run dev
 ```
 
-Ouvrir http://127.0.0.1:5180/CORDE/. Node 22 ou plus récent est nécessaire.
+Ouvrir http://127.0.0.1:5180/CORDE/.
 
 ## Commandes
 
@@ -21,28 +23,34 @@ Ouvrir http://127.0.0.1:5180/CORDE/. Node 22 ou plus récent est nécessaire.
 | `npm run dev` | Site de démonstration, avec rechargement |
 | `npm run dev:local` | Même site avec les exports réels de `data-engine/publication` |
 | `npm run build` | Vérifie les types et construit `dist/` |
-| `npm test` | Tests unitaires, de pages et de concordance |
-| `npm run e2e` | Tests dans Chrome, après un build |
+| `npm run inspect` | Contrôle chaque fichier de `dist/` avant une mise en ligne |
+| `npm test` | Tests unitaires, de pages, de concordance et de publication |
+| `npm run e2e` | Tests dans Chrome, Firefox et WebKit, après un build |
 | `npm run measure` | Poids, chargement, fluidité et mémoire, après un build |
 | `npm run contracts` | Régénère les types depuis les contrats du moteur |
 | `npm run posters` | Régénère les images de repli, serveur ouvert |
+| `npm run share` | Régénère l'image de partage, après un build |
 
-Le jeu de démonstration se recrée avec l'environnement Python du moteur : `../data-engine/.venv/Scripts/python.exe demo/generate.py`.
+Pour tester le site en ligne au lieu du build local, définir `CORDE_SITE` avec son adresse avant `npm run e2e`. Firefox et WebKit s'installent une fois avec `npx playwright install firefox webkit`.
+
+Le jeu de démonstration se recrée avec l'environnement Python du moteur : `../data-engine/.venv/Scripts/python.exe demo/generate.py`. Après tout changement dans `public/`, `node scripts/inspect-dist.mjs --accept` enregistre les nouvelles ressources.
 
 ## Organisation
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/app` | Routes, en-tête, erreurs |
+| `src/app` | Routes, en-tête, erreurs, auteur et adresse du site |
 | `src/design-system` | Jetons de l'identité et styles communs |
 | `src/data` | Lecture, validation et cache des exports |
 | `src/experiences` | Récit 3D, télémétrie, comparaisons |
 | `src/charts` | Formes de graphique et leur cadre |
 | `src/pages` | Pages du site |
+| `vite-plugins` | Pages produites au build, données locales, contrôle de publication |
+| `scripts` | Mesures, images, serveur local, vérification du site en ligne |
 | `demo` | Simulation du championnat fictif |
 | `blender` | Script du modèle 3D |
-| `tests` | Tests unitaires et navigateur |
+| `tests` | Tests unitaires et navigateurs |
 
 ## En savoir plus
 
-[Bilan de la phase 04](reports/PHASE_04_FINAL_REPORT.md) · [Données et droits](reports/DATA_INTEGRATION_REPORT.md) · [Préparation à GitHub Pages](reports/GITHUB_PAGES_READINESS.md)
+[Mise en ligne et retour arrière](reports/phase_05/02_GITHUB_PAGES_DEPLOYMENT.md) · [Sécurité des données publiées](reports/phase_05/07_DATA_PUBLICATION_SECURITY.md) · [Bilan de la phase 05](reports/phase_05/PHASE_05_FINAL_REPORT.md) · [Bilan de la phase 04](reports/PHASE_04_FINAL_REPORT.md)

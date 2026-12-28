@@ -5,74 +5,74 @@
       "geste": "Curseur de télémétrie au clavier",
       "page": "/telemetrie",
       "essais": 12,
-      "mediane_ms": 48,
-      "pire_ms": 72
+      "mediane_ms": 40,
+      "pire_ms": 56
     },
     {
       "geste": "Recherche, une lettre",
       "page": "/pilotes",
       "essais": 8,
-      "mediane_ms": 32,
-      "pire_ms": 64
+      "mediane_ms": 24,
+      "pire_ms": 32
     },
     {
       "geste": "Changer de pilote",
       "page": "/pilotes/duel",
       "essais": 8,
-      "mediane_ms": 40,
+      "mediane_ms": 32,
       "pire_ms": 64
     },
     {
       "geste": "Changer de Grand Prix",
       "page": "/strategies",
       "essais": 8,
-      "mediane_ms": 32,
-      "pire_ms": 48
+      "mediane_ms": 24,
+      "pire_ms": 40
     },
     {
       "geste": "Changer d’onglet",
       "page": "/grands-prix/2043/evt_20430628",
       "essais": 8,
-      "mediane_ms": 40,
-      "pire_ms": 56
+      "mediane_ms": 24,
+      "pire_ms": 32
     }
   ],
   "curseur_souris_sur_cinq_canaux": {
     "images": 119,
-    "mediane_ms": 41.7,
-    "p95_ms": 58.4,
-    "pire_ms": 83.3
+    "mediane_ms": 25,
+    "p95_ms": 33.4,
+    "pire_ms": 50
   },
   "affichage": [
     {
       "page": "/paddock",
       "fichiers": 7,
-      "premier_graphique_ms": 1869,
-      "derniere_donnee_ms": 949
+      "premier_graphique_ms": 1375,
+      "derniere_donnee_ms": 573
     },
     {
       "page": "/telemetrie",
       "fichiers": 8,
-      "premier_graphique_ms": 2085,
-      "derniere_donnee_ms": 1267
+      "premier_graphique_ms": 1547,
+      "derniere_donnee_ms": 995
     },
     {
       "page": "/strategies",
       "fichiers": 11,
-      "premier_graphique_ms": 1808,
-      "derniere_donnee_ms": 1238
+      "premier_graphique_ms": 1277,
+      "derniere_donnee_ms": 632
     },
     {
       "page": "/histoire",
       "fichiers": 5,
-      "premier_graphique_ms": 1735,
-      "derniere_donnee_ms": 866
+      "premier_graphique_ms": 1119,
+      "derniere_donnee_ms": 633
     },
     {
       "page": "/grands-prix/2043/evt_20430628?vue=rythme",
       "fichiers": 10,
-      "premier_graphique_ms": 2166,
-      "derniere_donnee_ms": 1353
+      "premier_graphique_ms": 1469,
+      "derniere_donnee_ms": 956
     }
   ]
 }

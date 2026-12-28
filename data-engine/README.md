@@ -121,7 +121,7 @@ La première commande fonctionne sans réseau, sur des réponses réelles rédui
 
 ## Automatisation
 
-Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour le déploiement sur GitHub Pages. Aucune des deux n'existe : seules des exécutions manuelles ont eu lieu, sans mise en ligne. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md).
+Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour le déploiement sur GitHub Pages. Aucune des deux n'existe : seules des exécutions manuelles ont eu lieu, sans mise en ligne de données réelles. Le site de démonstration suit un autre workflow, `web-pages.yml`, qui ne lit aucune donnée du moteur. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md).
 
 ## Sources et licence des données
 
