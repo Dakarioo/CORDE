@@ -166,6 +166,15 @@
     padding: 6px 12px;
   }
 }
+/* 320 px : la largeur d'un écran agrandi quatre fois, seuil de lecture sans défilement horizontal. */
+@media (max-width: 360px) {
+  .top {
+    gap: 8px;
+  }
+  .mode {
+    padding-inline: 9px;
+  }
+}
 .page {
   padding: clamp(36px, 5vw, 84px) var(--edge) clamp(56px, 7vw, 120px);
   display: grid;
@@ -425,7 +434,7 @@ a.card:hover {
   align-items: center;
   gap: 10px;
   min-height: 46px;
-  padding: 0 18px;
+  padding: 6px 18px;
   border: 1px solid var(--blue-line);
   border-radius: 26px;
   background: #fff;
@@ -438,9 +447,7 @@ a.card:hover {
 .select > b {
   font-weight: 650;
   color: var(--blue);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; /* un libellé long passe à la ligne au lieu d'être coupé */
 }
 .select select {
   position: absolute;
@@ -696,6 +703,11 @@ a.card:hover {
 }
 .table small {
   color: var(--fog);
+}
+:is(p, dd) a:not([class]) {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .legend-list {
   display: grid;
