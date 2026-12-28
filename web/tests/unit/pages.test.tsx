@@ -211,6 +211,9 @@ describe('télémétrie', () => {
   it('n’affiche jamais un écart sans dire qu’il est estimé', async () => {
     await visit('/telemetrie')
     expect(screen.getByRole('main').textContent).toMatch(/Écart estimé/)
+    expect(screen.getByRole('main').textContent).toMatch(
+      /la courbe peut s’écarter de \d+ ms au plus, en plus de la bande/,
+    )
     expect(screen.getByRole('main').textContent).not.toMatch(/écart (exact|réel) le long/i)
   })
 })

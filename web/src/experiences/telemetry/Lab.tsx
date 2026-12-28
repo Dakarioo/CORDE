@@ -259,14 +259,21 @@ export function Lab({ directory, index, entries, traces }: Props) {
             scope={scope}
             source={a.provenance}
             metrics={['lap_comparison', 'telemetry_uncertainty']}
-            method={`Différence entre les instants de passage au même endroit. L’écart est mesuré aux fins de secteur et à l’arrivée ; partout ailleurs, il est estimé depuis la distance reconstruite. La bande donne l’incertitude de l’endroit${index.uncertainty?.coordinate_gap_p90_m ? ` : neuf positions sur dix sont justes à ${number(index.uncertainty.coordinate_gap_p90_m, 1)} m près, soit plus de temps là où la voiture roule lentement` : ''}. L’allègement des tracés ajoute au plus ${number(compared.reductionMs)} ms.`}
+            method={`Différence entre les instants de passage au même endroit. L’écart est mesuré aux fins de secteur et à l’arrivée ; partout ailleurs, il est estimé depuis la distance reconstruite. La bande donne l’incertitude de l’endroit${index.uncertainty?.coordinate_gap_p90_m ? ` : neuf positions sur dix sont justes à ${number(index.uncertainty.coordinate_gap_p90_m, 1)} m près, soit plus de temps là où la voiture roule lentement` : ''}.`}
             legend={[
               { swatch: 'a', label: `Au-dessus de zéro : ${nameA} devant` },
               ...(index.uncertainty?.coordinate_gap_p90_m
                 ? [{ swatch: 'soft' as const, label: 'Incertitude locale' }]
                 : []),
             ]}
-            warnings={notes(index.notes)}
+            warnings={[
+              ...notes(index.notes),
+              ...(compared.reductionMs >= 5
+                ? [
+                    `Les tracés sont allégés pour le site : par endroits, la courbe peut s’écarter de ${number(compared.reductionMs)} ms au plus, en plus de la bande.`,
+                  ]
+                : []),
+            ]}
             table={{
               rows: samples,
               columns: [
