@@ -2,14 +2,32 @@
 
 from __future__ import annotations
 
+import json
 import os
 import tomllib
+from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import date
 from functools import cached_property
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+OWN_WORK = "definitions"  # catégorie des textes de CORDE : aucun fournisseur n'a à l'autoriser
+
+
+class Authorization(BaseModel):
+    """Preuve d'un droit de mise en ligne, telle que le propriétaire du dépôt l'a lue et acceptée."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    categories: Annotated[tuple[str, ...], Field(min_length=1)]  # clés de config/export_categories.json
+    basis: Literal["reply", "licence"]  # réponse du fournisseur, ou clause de licence jugée suffisante
+    reference: Annotated[str, Field(min_length=10)]  # adresse publique ou document où la preuve se relit
+    obtained_on: date
+    verified_by: Annotated[str, Field(min_length=3)]
+    conditions: Annotated[str, Field(min_length=10)]
 
 
 class SourceConfig(BaseModel):
@@ -24,6 +42,19 @@ class SourceConfig(BaseModel):
     attribution: str
     public_redistribution: bool
     redistribution: str
+    authorization: Authorization | None = None
+
+    @model_validator(mode="after")
+    def _is_documented(self) -> Self:
+        if self.public_redistribution and self.authorization is None:
+            raise ValueError("`public_redistribution = true` demande une table `authorization` complète")
+        return self
+
+    def allows(self, category: str) -> bool:
+        """Deux clés : l'interrupteur est à `true`, et la preuve consignée couvre cette catégorie."""
+        return (
+            self.public_redistribution and self.authorization is not None and category in self.authorization.categories
+        )
 
 
 @dataclass(frozen=True)
@@ -54,12 +85,43 @@ class Settings:
 
     @cached_property
     def sources(self) -> dict[str, SourceConfig]:
-        return {name: SourceConfig(**values) for name, values in self._toml("sources.toml").items()}
+        sources = {name: SourceConfig(**values) for name, values in self._toml("sources.toml").items()}
+        for name, source in sources.items():
+            granted = set(source.authorization.categories) if source.authorization else set()
+            if unknown := granted - (self.categories.keys() - {OWN_WORK}):
+                raise ValueError(f"sources.toml, {name} : catégories inconnues {sorted(unknown)}")
+        return sources
+
+    @cached_property
+    def categories(self) -> dict[str, dict[str, Any]]:
+        """Types de fichiers publiés, regroupés par ce qu'ils redistribuent. Le site lit la même liste."""
+        return json.loads((self.root / "config" / "export_categories.json").read_text(encoding="utf-8"))
+
+    def category_of(self, kind: str) -> str | None:
+        return next((name for name, category in self.categories.items() if kind in category["kinds"]), None)
+
+    @property
+    def authorized_sources(self) -> list[str]:
+        """Sources autorisées pour une catégorie au moins."""
+        return [name for name, source in self.sources.items() if any(source.allows(item) for item in self.categories)]
 
     @property
     def can_publish_data(self) -> bool:
-        """Droits établis pour toutes les sources : condition de toute mise en ligne de données."""
-        return all(source.public_redistribution for source in self.sources.values())
+        """Droits établis pour toutes les sources et catégories : la publication entière peut quitter le poste."""
+        return all(
+            source.allows(category)
+            for source in self.sources.values()
+            for category in self.categories.keys() - {OWN_WORK}
+        )
+
+    def may_publish(self, kind: str, providers: Collection[str]) -> bool:
+        """Un fichier est publiable si chacune de ses sources l'autorise pour sa catégorie. Dans le doute, non."""
+        category = self.category_of(kind)
+        if category is None or not providers:
+            return False
+        if category == OWN_WORK:
+            return True
+        return all(name in self.sources and self.sources[name].allows(category) for name in providers)
 
     @cached_property
     def pipeline(self) -> dict[str, Any]:

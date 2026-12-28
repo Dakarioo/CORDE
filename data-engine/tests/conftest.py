@@ -153,6 +153,10 @@ def _settings(folder: Path) -> Settings:
     settings = Settings(root=ROOT, data_dir=folder / "data", publication_dir=folder / "publication")
     settings.pipeline["history"]["first_season"] = 2025  # seule saison passée dont l'extrait existe
     settings.pipeline["refresh"]["window_days"] = 5  # seul Abu Dhabi a un détail : le Qatar resterait introuvable
+    # Chaque test part d'un registre fermé, même le jour où un accord réel sera consigné, et ouvre ce dont il a besoin.
+    closed = {"public_redistribution": False, "authorization": None}
+    for name, source in settings.sources.items():
+        settings.sources[name] = source.model_copy(update=closed)
     return settings
 
 

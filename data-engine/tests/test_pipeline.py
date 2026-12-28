@@ -120,9 +120,12 @@ def test_une_correction_officielle_ne_change_que_les_fichiers_concernes(workshop
     after = {item.path: item.sha256 for item in result.manifest.files}
     changed = {path.removeprefix(f"seasons/2026/{EVENT}/") for path in after if after[path] != before[path]}
     assert result.is_new
-    # Les tours et les relais n'ont pas bougé ; seule leur provenance, datée par séance, change.
+    # Les tours et les relais n'ont pas bougé ; seule leur provenance, datée par séance, change. Les fichiers de saison
+    # et le circuit qui se servent de ce Grand Prix le datent aussi.
     names = ("results", "laps", "sectors", "strategy", "pace", "stints")
-    assert changed == {"event.json", *(f"R/{name}.json" for name in names)}
+    season = {f"seasons/2026/{name}.json" for name in ("performance", "teammates", "strategies")}
+    using = season | {"history/trends.json", "circuits/cir_yas_marina.json"}
+    assert changed == {"event.json", *(f"R/{name}.json" for name in names)} | using
 
 
 def test_les_qualifications_seules_sont_publiables_puis_completees(tmp_path, built):

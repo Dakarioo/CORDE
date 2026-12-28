@@ -1,20 +1,37 @@
-# `public_redistribution` : droit établi, par écrit, de mettre en ligne des données tirées de cette source. Tant qu'une
-# seule valeur est à `false`, aucun workflow ne dépose de données dans une Release ni sur GitHub Pages. Passer une valeur
-# à `true` demande une réponse du fournisseur, à citer dans `redistribution`. L'accès gratuit à l'API n'en est pas une.
+# Registre des droits et des fournisseurs. Lu par le moteur et, séparément, par la construction du site.
+#
+# Aucune donnée réelle n'est publiable tant que rien n'est consigné ici. Il faut deux clés par source :
+#   1. `public_redistribution = true` ;
+#   2. la table `[<source>.authorization]`, qui cite la preuve et énumère les catégories couvertes.
+# L'une sans l'autre arrête le chargement ou ne donne aucun droit. L'accès gratuit à une API n'est pas une preuve.
+#
+# Modèle, à placer sous la source concernée une fois la réponse reçue et relue :
+#
+#   [jolpica.authorization]
+#   categories = ["results", "statistics"]        # noms de config/export_categories.json, rien de plus que l'accord
+#   basis = "reply"                               # « reply » : réponse écrite du fournisseur ; « licence » : texte applicable
+#   reference = "adresse publique ou objet et date du message conservé hors du dépôt"
+#   obtained_on = 2027-01-15
+#   verified_by = "nom de la personne qui a relu la réponse"
+#   conditions = "conditions posées par le fournisseur, telles quelles"
+#
+# Un fichier est publiable si chacune de ses sources autorise sa catégorie. Démarche complète, retrait compris :
+# web/reports/phase_05b/REAL_DATA_INTEGRATION.md. Droits relevés : web/reports/phase_05b/SOURCE_RIGHTS_MATRIX.md.
 
-# Fournisseurs. Les quotas sont volontairement sous les limites annoncées (limites relevées le 28/12/2026).
+# Fournisseurs. Les quotas sont volontairement sous les limites annoncées (relevées le 28/12/2026).
 
 [jolpica]
 base_url = "https://api.jolpi.ca/ergast/f1"
 documentation = "https://github.com/jolpica/jolpica-f1"
 # Annoncé : 4 requêtes/s et 500 requêtes/h sans authentification. À 2 requêtes/s, 4 réponses 429 sur 85 le 28/12/2026.
-rate_limits = [[1, 1.0], [400, 3600.0]]
+# Le mainteneur conseille « around 20 requests per minute » (discussion 453, 19/12/2026) : d'où la limite à 18.
+rate_limits = [[1, 1.0], [18, 60.0], [400, 3600.0]]
 timeout_s = 30.0
 licence = "CC BY-NC-SA 4.0"
 licence_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 attribution = "Données historiques et résultats : jolpica-f1 (https://github.com/jolpica/jolpica-f1)"
 public_redistribution = false
-redistribution = "CC BY-NC-SA 4.0 : usage non commercial, attribution, partage à l'identique. Mise en ligne d'un jeu dérivé non confirmée par le fournisseur (conditions relues le 28/12/2026)."
+redistribution = "La licence CC BY-NC-SA 4.0 permet un partage non commercial, mais le mainteneur demande de ne pas redistribuer les données (discussion 457, 19/12/2026). Accord écrit à obtenir."
 
 [openf1]
 base_url = "https://api.openf1.org/v1"
@@ -26,4 +43,4 @@ licence = "CC BY-NC-SA 4.0"
 licence_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 attribution = "Tours, pneumatiques, météo et télémétrie : OpenF1 (https://openf1.org)"
 public_redistribution = false
-redistribution = "Offre gratuite annoncée pour l'apprentissage, la recherche et les projets de fans non commerciaux ; tout autre usage demande de les contacter. Mise en ligne d'un jeu dérivé non confirmée (site relu le 28/12/2026)."
+redistribution = "Licence CC BY-NC-SA 4.0 ; offre gratuite annoncée pour l'apprentissage, la recherche et les projets de fans non commerciaux. Aucune page ne traite de la mise en ligne de fichiers dérivés. Accord écrit à obtenir."

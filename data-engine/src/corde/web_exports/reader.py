@@ -46,14 +46,28 @@ class GoldReader:
             )
         )
 
-    def season_origin(self, seasons: list[int]) -> dict[str, Any]:
-        """Sources d'un fichier de saison ou d'un index."""
+    def season_origin(self, seasons: list[int], events: list[str] | None = None) -> dict[str, Any]:
+        """Sources d'un fichier de saison ou d'un index. `events` : Grands Prix dont des mesures y entrent aussi.
+
+        Les séances d'OpenF1 lues avec chaque saison n'y figurent pas : elles ne servent qu'à relier les identifiants
+        des deux fournisseurs (table `xref`), et aucune valeur publiée n'en vient.
+        """
         return self._origin(
             self.rows(
                 """
-                SELECT provider, resource, max(collected_at) AS collected_at FROM silver.season_provenance
-                WHERE list_contains(?, season) GROUP BY ALL ORDER BY ALL
+                SELECT provider, resource, max(collected_at) AS collected_at FROM (
+                    SELECT provider, resource, collected_at FROM silver.season_provenance
+                    WHERE list_contains($1, season) AND (provider, resource) <> ('openf1', 'sessions')
+                    UNION ALL
+                    SELECT provider, resource, collected_at FROM silver.provenance WHERE list_contains($2, event_id))
+                GROUP BY ALL ORDER BY ALL
                 """,
                 seasons,
+                events or [],
             )
         )
+
+    def detailed_events(self, seasons: list[int]) -> list[str]:
+        """Grands Prix de ces saisons dont les tours sont chargés."""
+        rows = self.rows("SELECT DISTINCT event_id FROM dim_session WHERE list_contains(?, season) ORDER BY 1", seasons)
+        return [row["event_id"] for row in rows]

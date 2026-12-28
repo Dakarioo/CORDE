@@ -118,7 +118,7 @@ class PerformanceExporter(PerformanceEngine):
     # Saisons
 
     def season_files(self, season: int) -> dict[str, PublishedFile]:
-        origin = self.season_origin([season])
+        origin = self.season_origin([season], self.detailed_events([season]))
         try:
             analysis = self.analyze_season(season)
         except NoData:  # aucune course disputée
@@ -176,7 +176,7 @@ class PerformanceExporter(PerformanceEngine):
         analysis = self.analyze_history()
         seasons = analysis.scope["seasons"]
         return TrendsFile(
-            **self.season_origin(seasons), **_method(analysis), seasons=seasons,
+            **self.season_origin(seasons, self.detailed_events(seasons)), **_method(analysis), seasons=seasons,
             incomplete=[text for text in analysis.warnings if text.startswith("Saison")],
             **{
                 f"{name}s": self.rows(f"SELECT * FROM mart_{name}_trend ORDER BY season, {name}_id")

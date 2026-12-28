@@ -32,6 +32,7 @@ from corde.quality.checks import QualityReport, run_checks, run_season_checks
 from corde.storage.files import write_json
 from corde.web_exports.catalog import CatalogExporter
 from corde.web_exports.event import EventExporter
+from corde.web_exports.public import prepare_public
 from corde.web_exports.release import PublicationRejected, PublicationResult, ReleaseStore
 
 RESULT_TABLES = {"R": "season_result", "Q": "season_qualifying"}
@@ -173,6 +174,13 @@ class Engine:
             return self._publish(events)
 
     def _publish(self, events: list[str]) -> PublicationResult:
+        # Les fichiers de saison portent sur tous les Grands Prix en ligne : sans le détail de l'un d'eux dans Silver,
+        # ils seraient recalculés avec des trous, sans qu'aucun contrôle n'échoue.
+        if lost := self._partitions().keys() - set(self._local_events()):
+            raise PublicationRejected(
+                f"Détail absent de Silver pour {len(lost)} Grand(s) Prix en ligne, dont {min(lost)}. "
+                "Le reconstruire : corde export --from-bronze"
+            )
         with connect(self.settings.gold_path, read_only=True) as gold:
             seasons = CatalogExporter(gold, self.settings).seasons
         reports = {subject: self.check(subject) for subject in [*(f"season_{year}" for year in seasons), *events]}
@@ -196,6 +204,13 @@ class Engine:
             events=events,
         )
         return result
+
+    def publish_authorized(self) -> tuple[PublicationResult, dict[str, int]]:
+        """Trie la publication en cours selon les droits consignés. Refuse s'il n'y en a aucun."""
+        with self.journal.stage("public"):
+            result, withheld = prepare_public(self.settings, self.collector.now)
+        self.journal.write("public_prepared", publication_id=result.manifest.publication_id, withheld=withheld)
+        return result, withheld
 
     def refresh(self, data: SeasonData, due: list[Due]) -> Refreshed:
         """Le catalogue est publié même sans Grand Prix à traiter : calendrier et classements changent aussi."""
@@ -267,14 +282,14 @@ class Engine:
         """Recalcule tous les exports. `from_bronze` : refait aussi Silver, par exemple après une évolution du code."""
         online = self._partitions()
         if from_bronze:
-            for path in self.pipeline.lake.files("session"):
-                event = path.parent.name.removeprefix("event=")
+            local = {path.parent.name.removeprefix("event="): path for path in self.pipeline.lake.files("session")}
+            for event in sorted(local.keys() | online.keys()):
                 race_date, item = date.fromisoformat(event.removeprefix("evt_")), online.get(event)
                 self.load_history(race_date.year)
                 self.pipeline.load_event(
                     self.pipeline.load_season(race_date.year),
                     race_date,
-                    list(item.sessions) if item else pl.read_parquet(path)["code"].to_list(),
+                    list(item.sessions) if item else pl.read_parquet(local[event])["code"].to_list(),
                     self._featured(item),
                     is_published=bool(item),
                 )

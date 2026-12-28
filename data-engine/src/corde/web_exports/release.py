@@ -92,21 +92,11 @@ class ReleaseStore:
     ) -> PublicationResult:
         previous_folder, previous = self.current_folder(), self.current()
         target = staging / "v1"
-        if previous_folder:
-            shutil.copytree(previous_folder / "v1", target, ignore=shutil.ignore_patterns("manifest.json"))
-            for partition in partitions:  # un Grand Prix republié remplace tout son dossier
-                shutil.rmtree(target / "seasons" / str(partition.season) / partition.event_id, ignore_errors=True)
-            if CATALOG in files:
-                for path in target.rglob("*.json"):
-                    if not _event_folder(path.relative_to(target).as_posix()):
-                        path.unlink()
+        merged = self._carry_over(target, files, partitions)
         for path, content in files.items():
             write_atomic(target / path, content.model_dump_json().encode("utf-8"))
-        merged = {item.event_id: item for item in (previous.partitions if previous else [])}
-        merged |= {item.event_id: item for item in partitions}
         entries, contents = self._inspect(target)
-        self._check_links(entries, merged)
-        seasons = self._check_catalog(contents, merged, previous)
+        seasons = self._check(entries, contents, merged)
         now = self._now().astimezone(UTC)
         fingerprint = hashlib.sha256("".join(f"{item.path}{item.sha256}" for item in entries).encode()).hexdigest()
         manifest = Manifest(
@@ -117,7 +107,7 @@ class ReleaseStore:
             seasons=seasons,
             licence=self._sources["jolpica"].licence,
             licence_url=self._sources["jolpica"].licence_url,
-            attribution=[source.attribution for source in self._sources.values()],
+            attribution=[source.attribution for name, source in self._sources.items() if name in _providers(contents)],
             disclaimer=DISCLAIMER,
             partitions=sorted(merged.values(), key=lambda item: item.event_id),
             files=entries,
@@ -131,6 +121,29 @@ class ReleaseStore:
         write_json(self.pointer, {"publication_id": manifest.publication_id, "published_at": now.isoformat()})
         self._prune()
         return PublicationResult(manifest, folder, is_new=True)
+
+    def _carry_over(
+        self, target: Path, files: dict[str, PublishedFile], partitions: list[Partition]
+    ) -> dict[str, Partition]:
+        """Reprend ce que cette publication ne remplace pas. Renvoie tous les Grands Prix à annoncer."""
+        folder, previous = self.current_folder(), self.current()
+        if folder is None or previous is None:
+            return {item.event_id: item for item in partitions}
+        shutil.copytree(folder / "v1", target, ignore=shutil.ignore_patterns("manifest.json"))
+        for partition in partitions:  # un Grand Prix republié remplace tout son dossier
+            shutil.rmtree(target / "seasons" / str(partition.season) / partition.event_id, ignore_errors=True)
+        if CATALOG in files:
+            for path in target.rglob("*.json"):
+                if not _event_folder(path.relative_to(target).as_posix()):
+                    path.unlink()
+        return {item.event_id: item for item in [*previous.partitions, *partitions]}
+
+    def _check(
+        self, entries: list[FileEntry], contents: dict[str, PublishedFile], partitions: dict[str, Partition]
+    ) -> list[int]:
+        """Refuse un ensemble incohérent ou incomplet. Renvoie les saisons couvertes."""
+        self._check_links(entries, partitions)
+        return self._check_catalog(contents, partitions, self.current())
 
     def _inspect(self, target: Path) -> tuple[list[FileEntry], dict[str, PublishedFile]]:
         """Relit chaque fichier depuis le disque, y compris ceux repris, et vérifie son contrat et son poids."""
@@ -245,6 +258,10 @@ def _event_folder(path: str) -> str | None:
     """Dossier du Grand Prix auquel appartient un fichier ; vide pour un fichier du catalogue."""
     parts = path.split("/")
     return "/".join(parts[:3]) if len(parts) > 3 else None
+
+
+def _providers(contents: dict[str, PublishedFile]) -> set[str]:
+    return {source.provider for content in contents.values() for source in content.provenance.sources}
 
 
 def _kind(body: bytes) -> str:

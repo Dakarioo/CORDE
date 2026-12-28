@@ -1,0 +1,40 @@
+{
+  "results": {
+    "label": "Résultats officiels, calendrier, engagés et classements",
+    "kinds": [
+      "seasons_index",
+      "season",
+      "season_results",
+      "circuits_index",
+      "event",
+      "qualifying_results",
+      "race_results"
+    ]
+  },
+  "statistics": {
+    "label": "Statistiques calculées par CORDE sur une saison ou plus",
+    "kinds": [
+      "drivers_index",
+      "constructors_index",
+      "season_drivers",
+      "season_constructors",
+      "season_performance",
+      "season_teammates",
+      "season_strategies",
+      "trends",
+      "circuit"
+    ]
+  },
+  "laps": {
+    "label": "Mesures tour par tour : temps, secteurs, relais, arrêts",
+    "kinds": ["laps", "sectors", "strategy", "race_pace", "stint_evolution"]
+  },
+  "telemetry": {
+    "label": "Télémétrie échantillonnée et tracés",
+    "kinds": ["telemetry_index", "telemetry_comparison", "lap_trace"]
+  },
+  "definitions": {
+    "label": "Définitions rédigées par CORDE, sans donnée de fournisseur",
+    "kinds": ["metrics"]
+  }
+}

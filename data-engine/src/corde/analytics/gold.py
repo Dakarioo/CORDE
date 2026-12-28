@@ -63,14 +63,15 @@ def connect(path: Path, *, read_only: bool = False) -> duckdb.DuckDBPyConnection
     return connection
 
 
-def build_gold(settings: Settings) -> Path:
-    target = settings.gold_path
+def build_gold(settings: Settings, *, target: Path | None = None, without_openf1: bool = False) -> Path:
+    """`without_openf1` : ne lire que les tables de saison, qui viennent toutes de Jolpica."""
+    target = target or settings.gold_path
     target.parent.mkdir(parents=True, exist_ok=True)
     draft = target.with_name(f"{target.stem}.{os.getpid()}.building.duckdb")
     draft.unlink(missing_ok=True)
     try:
         with connect(draft) as gold:
-            _load_silver(gold, Lake(settings.silver_dir))
+            _load_silver(gold, Lake(settings.silver_dir), without_openf1=without_openf1)
             options = settings.pipeline
             gold.execute(
                 f"CREATE TABLE setting AS SELECT {', '.join(f'?::{kind} AS {n}' for n, (_, kind) in SETTINGS.items())}",
@@ -91,19 +92,23 @@ def _sql(name: str) -> str:
     return resources.files("corde.analytics.sql").joinpath(name).read_text(encoding="utf-8")
 
 
-def _load_silver(gold: duckdb.DuckDBPyConnection, lake: Lake) -> None:
+def _load_silver(gold: duckdb.DuckDBPyConnection, lake: Lake, *, without_openf1: bool) -> None:
     gold.execute("CREATE SCHEMA silver")
     for name, table in TABLES.items():
         columns = ", ".join(
             f'"{column}" {SQL_TYPES.get(spec.dtype, "TIMESTAMPTZ")}' for column, spec in table.columns.items()
         )
         gold.execute(f"CREATE TABLE silver.{name} ({columns})")
+        if without_openf1 and table.scope == "event":
+            continue
         if files := [str(path) for path in lake.files(name)]:
             gold.execute(
                 f"INSERT INTO silver.{name} BY NAME SELECT * FROM "
                 "read_parquet($files, hive_partitioning = false, union_by_name = true)",
                 {"files": files},
             )
+            if without_openf1 and "provider" in table.columns:
+                gold.execute(f"DELETE FROM silver.{name} WHERE provider = 'openf1'")
 
 
 @dataclass(frozen=True)

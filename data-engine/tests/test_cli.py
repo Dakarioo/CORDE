@@ -11,7 +11,7 @@ import pytest
 from conftest import EVENT, FakeProviders, Workshop, _settings
 
 from corde import cli
-from corde.config import Settings
+from corde.config import Authorization, Settings
 from corde.storage.lock import exclusive
 
 
@@ -170,12 +170,33 @@ def test_les_droits_non_etablis_bloquent_la_mise_en_ligne(corde, tmp_path, monke
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     code, text = corde("rights")
     assert code == 0 and text.count("BLOQUÉE") == 2
-    assert output.read_text(encoding="utf-8") == "public=false\n"
-    # Une seule source autorisée ne suffit pas : les exports mêlent les deux.
-    for name, expected in (("jolpica", False), ("openf1", True)):
-        source = corde.workshop.settings.sources[name]
-        corde.workshop.settings.sources[name] = source.model_copy(update={"public_redistribution": True})
-        assert corde.workshop.settings.can_publish_data is expected
+    assert output.read_text(encoding="utf-8") == "public=false\nauthorized=false\n"
+    assert "bloquée, droits non établis" in text
+    assert corde("public")[0] == 1
+
+
+def test_un_accord_partiel_ne_libere_pas_la_publication_entiere(corde, tmp_path, monkeypatch):
+    """Les exports mêlent les deux sources : `public` reste faux tant qu'une seule est autorisée."""
+    output = tmp_path / "output.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    proof = {
+        "categories": ("results", "statistics", "laps", "telemetry"), "basis": "reply", "obtained_on": "2026-12-28",
+        "reference": "accord fictif, propre à ce test", "verified_by": "test", "conditions": "usage non commercial",
+    }  # fmt: skip
+    sources = corde.workshop.settings.sources
+    for name, expected in (
+        ("jolpica", "public=false\nauthorized=true\n"),
+        ("openf1", "public=true\nauthorized=true\n"),
+    ):
+        output.write_text("", encoding="utf-8")
+        update = {"public_redistribution": True, "authorization": Authorization(**proof)}
+        sources[name] = sources[name].model_copy(update=update)
+        code, text = corde("rights")
+        assert (code, output.read_text(encoding="utf-8")) == (0, expected)
+        assert "accord fictif" in text
+        code, text = corde("public")
+        assert code == 0
+        assert ("retenu" in text) is (name == "jolpica")
 
 
 def test_une_analyse_sort_en_json_a_l_ecran_ou_dans_un_fichier(corde, tmp_path):

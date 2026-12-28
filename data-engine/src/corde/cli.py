@@ -134,6 +134,7 @@ def _parser() -> argparse.ArgumentParser:
     network(telemetry)
 
     command("rights", _rights, "Droits de mise en ligne des données de chaque source")
+    command("public", _recorded(_public), "Prépare les seuls exports que les droits permettent de mettre en ligne")
     command("coverage", _coverage, "Couverture par saison : chargé, publié, manquant, coût estimé du reste (JSON)")
 
     analyze = command("analyze", _analyze, "Analyse de performance, en JSON")
@@ -145,7 +146,9 @@ def _parser() -> argparse.ArgumentParser:
 
     export = command("export", _recorded(_export), "Recalcule Gold et tous les exports, sans aucune requête")
     export.add_argument("--from-bronze", action="store_true", help="refaire aussi Silver, après une évolution du code")
-    export.set_defaults(offline=True)
+    export.add_argument(
+        "--online", dest="offline", action="store_false", help="redemander aux fournisseurs ce qui manque en Bronze"
+    )
 
     again = command("replay", _replay, "Refait un calcul passé avec les réponses connues à une date donnée")
     race(again)
@@ -248,10 +251,23 @@ def _telemetry(engine: Engine, arguments: argparse.Namespace) -> int:
 
 def _rights(settings: Settings, _: argparse.Namespace) -> int:
     for name, source in settings.sources.items():
-        print(f"{name} : {'autorisée' if source.public_redistribution else 'BLOQUÉE'}. {source.redistribution}")
-    allowed = settings.can_publish_data
-    print("Mise en ligne des données : " + ("autorisée" if allowed else "bloquée, droits non établis"))
-    _output("public", allowed)
+        opened = [category for category in settings.categories if source.allows(category)]
+        print(f"{name} : {'autorisée pour ' + ', '.join(opened) if opened else 'BLOQUÉE'}. {source.redistribution}")
+        if opened and source.authorization:
+            proof = source.authorization
+            print(f"  preuve : {proof.reference} ({proof.obtained_on}, relue par {proof.verified_by})")
+    entire, some = settings.can_publish_data, "jolpica" in settings.authorized_sources
+    print("Mise en ligne : " + ("complète" if entire else "partielle" if some else "bloquée, droits non établis"))
+    _output("public", entire)  # la publication entière peut quitter le dépôt
+    _output("authorized", some)  # au moins un export peut être mis en ligne, trié par `corde public`
+    return 0
+
+
+def _public(engine: Engine, _: argparse.Namespace) -> int:
+    result, withheld = engine.publish_authorized()
+    _show_publication(result)
+    for kind, count in sorted(withheld.items()):
+        print(f"  retenu : {count} {kind} ({engine.settings.category_of(kind)})")
     return 0
 
 

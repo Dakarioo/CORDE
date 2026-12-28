@@ -60,7 +60,7 @@ class CatalogExporter(GoldReader):
             files[f"{folder}/results.json"] = self._season_results(season_origin, season)
             files |= {f"{folder}/{name}": file for name, file in performance.season_files(season).items()}
         for circuit in self.rows("SELECT * FROM dim_circuit ORDER BY circuit_id"):
-            files[f"circuits/{circuit['circuit_id']}.json"] = self._circuit(origin, seasons, circuit)
+            files[f"circuits/{circuit['circuit_id']}.json"] = self._circuit(seasons, circuit)
         return files
 
     # Saisons
@@ -171,21 +171,22 @@ class CatalogExporter(GoldReader):
         )
         return CircuitsIndex(**origin, loaded_seasons=seasons, circuits=rows)
 
-    def _circuit(self, origin: dict[str, Any], seasons: list[int], circuit: dict[str, Any]) -> CircuitFile:
+    def _circuit(self, seasons: list[int], circuit: dict[str, Any]) -> CircuitFile:
         key = circuit["circuit_id"]
 
         def table(name: str, order: str) -> list[dict[str, Any]]:
             return self.rows(f"SELECT * EXCLUDE (circuit_id) FROM {name} WHERE circuit_id = ? ORDER BY {order}", key)
 
+        profiles = table("mart_circuit_profile", "season, event_id")
         return CircuitFile(
-            **origin,
+            **self.season_origin(seasons, [row["event_id"] for row in profiles]),
             notes=[SCOPE_NOTE, CIRCUIT_NOTE],
             circuit=circuit,
             loaded_seasons=seasons,
             editions=table("mart_circuit_event", "season, event_id"),
             drivers=table("mart_circuit", "points DESC, driver_id"),
             constructors=table("mart_constructor_circuit", "points DESC, constructor_id"),
-            profiles=table("mart_circuit_profile", "season, event_id"),
+            profiles=profiles,
         )
 
     def _metrics(self, origin: dict[str, Any]) -> MetricsFile:
