@@ -9,6 +9,7 @@ import { More, Notice, PageHead, Section, Stats, Tabs } from '../components/ui'
 import { ahead } from '../data/client'
 import { useDirectory, useFile, useNames, useNotes, useParam, useSeason } from '../data/hooks'
 import { finishCounts } from '../data/select'
+import { useTitle } from '../hooks/useTitle'
 import type { DriverCareer } from '../types/contracts'
 import {
   finishLabel,
@@ -39,6 +40,7 @@ function Card({ career }: { career: DriverCareer }) {
   // La saison demandée peut ne pas être la sienne : on retombe sur sa dernière saison disputée.
   const season = years.includes(current.season) ? current.season : Math.max(...years, career.first_season)
   const name = `${career.given_name} ${career.family_name}`
+  useTitle(name)
   return (
     <>
       <PageHead

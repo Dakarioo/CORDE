@@ -1,6 +1,6 @@
 /**
- * Sert `dist/` comme GitHub Pages : sous-chemin du dépôt, compression gzip, dossier sans barre finale redirigé,
- * adresse inconnue rendue par `404.html` avec un statut 404. Usage : node scripts/serve-pages.mjs [port]
+ * Sert `dist/` comme GitHub Pages : sous-chemin du dépôt, compression gzip, dossier sans barre finale redirigé avec ses
+ * paramètres, adresse inconnue rendue par `404.html` avec un statut 404. Usage : node scripts/serve-pages.mjs [port]
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -17,6 +17,10 @@ const types = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml',
   '.woff2': 'font/woff2',
   '.glb': 'model/gltf-binary',
 }
@@ -24,12 +28,12 @@ const compressible = new Set(['.html', '.js', '.css', '.json', '.svg'])
 const cache = new Map()
 
 createServer((request, response) => {
-  const { pathname } = new URL(request.url, 'http://localhost')
+  const { pathname, search } = new URL(request.url, 'http://localhost')
   if (!pathname.startsWith(base)) return response.writeHead(404).end('Hors du sous-chemin')
   let path = normalize(join(root, decodeURIComponent(pathname.slice(base.length))))
   if (path !== root && !path.startsWith(root + sep)) return response.writeHead(403).end()
   if (existsSync(path) && statSync(path).isDirectory()) {
-    if (!pathname.endsWith('/')) return response.writeHead(301, { location: `${pathname}/` }).end()
+    if (!pathname.endsWith('/')) return response.writeHead(301, { location: `${pathname}/${search}` }).end()
     path = join(path, 'index.html')
   }
   const found = existsSync(path)

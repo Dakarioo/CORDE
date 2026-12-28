@@ -7,7 +7,9 @@ import '../design-system/components.css'
 import '../charts/charts.css'
 import { start } from '../data/client'
 import { createRouter } from './router'
+import { avoidFragileTransitions } from './transitions'
 
+avoidFragileTransitions()
 start()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

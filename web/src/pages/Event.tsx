@@ -24,6 +24,7 @@ import {
 } from '../data/hooks'
 import { neutralisedBands } from '../data/select'
 import { pairedPace, qualifyingDelta } from '../experiences/comparisons/duel'
+import { useTitle } from '../hooks/useTitle'
 import type { EventKind, WeatherSummary } from '../types/contracts'
 import { date, duration, exclusionLabel, finishLabel, gap, MISSING, number, ordinal, percent, plural, points, seconds, shortEvent, signed, signedPercent, statusLabel } from '../utils/format' // prettier-ignore
 import { CircuitHistory } from './Events'
@@ -55,6 +56,7 @@ export default function EventPage() {
 function Found({ season, id }: { season: number; id: string }) {
   const directory = useDirectory(season)
   const calendar = directory.events.get(id)
+  useTitle(calendar && `${calendar.name} ${season}`)
   if (!calendar) return <NotFound />
   if (!calendar.sessions.length)
     return (

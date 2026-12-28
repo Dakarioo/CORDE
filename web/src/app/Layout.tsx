@@ -1,5 +1,5 @@
 import { Menu, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router'
 import { DataBoundary } from '../components/DataBoundary'
 import { Logo } from '../components/ui'
@@ -7,6 +7,7 @@ import { useRelease } from '../data/hooks'
 import { MODE, MODE_LABEL, MODE_NOTE } from '../data/mode'
 import { date } from '../utils/format'
 import { STATIC_ROUTES, titleOf } from './routes'
+import { SITE } from './site'
 
 const PAGES = STATIC_ROUTES.filter((page) => page.nav)
 
@@ -86,8 +87,10 @@ export function Layout() {
   const main = useRef<HTMLElement>(null)
   const first = useRef(true)
   const busy = useNavigation().state === 'loading'
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = titleOf(pathname)
+  }, [pathname])
+  useEffect(() => {
     // Au changement de page, le clavier et le lecteur d'écran repartent du contenu.
     if (!first.current && !hash) main.current?.focus({ preventScroll: true })
     first.current = false
@@ -105,6 +108,9 @@ export function Layout() {
         <div>
           <Logo />
           <p style={{ marginTop: 14 }}>Le sport automobile, à la donnée près.</p>
+          <p>
+            Conçu et développé par <span translate="no">{SITE.author}</span>.
+          </p>
           {MODE_LABEL[MODE] && <p>{MODE_NOTE[MODE]}</p>}
         </div>
         <div>

@@ -8,6 +8,7 @@ import { DataTable } from '../components/DataTable'
 import { Notice, PageHead, Section, Stats, Tabs } from '../components/ui'
 import { ahead } from '../data/client'
 import { useDirectory, useFile, useNotes, useParam, useSeason } from '../data/hooks'
+import { useTitle } from '../hooks/useTitle'
 import type { ConstructorHistory } from '../types/contracts'
 import { finishLabel, number, ordinal, percent, plural, points, shortEvent, signedPercent } from '../utils/format'
 import { SeasonSelect } from './parts/controls'
@@ -29,6 +30,7 @@ const CURVES = [
 
 function Card({ history }: { history: ConstructorHistory }) {
   const id = history.constructor_id
+  useTitle(history.name)
   const index = useFile('constructors_index', 'constructors/index.json')
   const current = useSeason()
   const notes = useNotes()

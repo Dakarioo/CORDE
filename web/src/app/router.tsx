@@ -45,6 +45,7 @@ export const routes: RouteObject[] = [
           page('strategies', () => import('../pages/Strategies')),
           page('histoire', () => import('../pages/History')),
           page('methode', () => import('../pages/Method')),
+          page('mentions', () => import('../pages/Legal')),
           { path: '*', Component: NotFound },
         ],
       },

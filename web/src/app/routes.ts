@@ -5,6 +5,16 @@ export interface PageInfo {
   readonly description: string
   /** Intitulé dans la navigation principale, si la page y figure. */
   readonly nav?: string
+  /** Page qui présente le projet, sans résultat de course : la seule famille ouverte aux moteurs de recherche. */
+  readonly isAbout?: true
+}
+
+export const HOME: PageInfo = {
+  path: '',
+  title: 'CORDE · Le sport automobile, à la donnée près',
+  description:
+    'CORDE explore la course automobile par la donnée : télémétrie, rythme, relais et duels, avec leurs incertitudes. Démonstration sur un championnat fictif.',
+  isAbout: true,
 }
 
 export const STATIC_ROUTES: readonly PageInfo[] = [
@@ -16,16 +26,15 @@ export const STATIC_ROUTES: readonly PageInfo[] = [
   { path: 'telemetrie', nav: 'Télémétrie', title: 'Laboratoire de télémétrie', description: 'Deux tours superposés : vitesse, accélérateur, frein, rapport, régime et écart estimé.' },
   { path: 'strategies', nav: 'Stratégies', title: 'Stratégies', description: 'Pneumatiques, relais, arrêts et évolution du rythme.' },
   { path: 'histoire', nav: 'Histoire', title: 'Histoire et tendances', description: 'Saisons comparées avec un barème commun.' },
-  { path: 'methode', title: 'Méthode', description: 'Définitions des indicateurs, sources, limites et mode de données.' },
+  { path: 'methode', title: 'Méthode', description: 'Définitions des indicateurs, sources, limites et mode de données.', isAbout: true },
+  { path: 'mentions', title: 'Mentions et crédits', description: 'Auteur, hébergeur, sources, licences et vie privée du site CORDE.', isAbout: true },
 ] // prettier-ignore
 
-export const HOME_TITLE = 'CORDE · Le sport automobile, à la donnée près'
-
-/** Titre de l'onglet pour une adresse, la page la plus précise d'abord. */
+/** Titre de l'onglet pour une adresse, la page la plus précise d'abord. Une fiche le remplace par son propre nom. */
 export function titleOf(pathname: string): string {
   const path = pathname.replace(/^\/|\/$/g, '')
   const page = STATIC_ROUTES.filter((route) => path === route.path || path.startsWith(route.path + '/')).at(-1)
-  return page ? `${page.title} · CORDE` : HOME_TITLE
+  return page ? `${page.title} · CORDE` : HOME.title
 }
 
 export const links = {
