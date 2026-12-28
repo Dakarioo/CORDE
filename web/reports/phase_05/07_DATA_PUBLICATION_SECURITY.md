@@ -58,7 +58,7 @@ GitHub Pages ne permet pas de choisir les en-têtes HTTP. La politique de sécur
 
 Les droits par défaut sont en lecture. Seul le job de déploiement peut écrire vers Pages. Les actions externes sont fixées par leur empreinte. L'environnement `github-pages` n'accepte que la branche `main`.
 
-Une collecte ne déclenche aucune publication. `data-pipeline.yml` n'enverrait des données vers Pages que si deux conditions étaient réunies : la variable `CORDE_PAGES` et l'autorisation des deux sources. Aucune ne l'est.
+Une collecte ne déclenche aucune publication. Il faudrait réunir la variable `CORDE_PAGES` et un accord consigné pour chaque fichier. Aucun des deux n'existe. La phase 05B a précisé ces règles : voir [REAL_DATA_INTEGRATION.md](../phase_05b/REAL_DATA_INTEGRATION.md).
 
 ## État des droits
 
@@ -67,4 +67,4 @@ Une collecte ne déclenche aucune publication. `data-pipeline.yml` n'enverrait d
 | Jolpica | CC BY-NC-SA 4.0 | Non confirmée |
 | OpenF1 | CC BY-NC-SA 4.0 | Non confirmée |
 
-La demande aux fournisseurs reste à envoyer par le propriétaire. Elle devrait porter sur les exports dérivés, sur l'affichage de noms de pilotes et d'écuries, et sur les [réponses gardées dans les tests](01_PRODUCTION_AUDIT.md#constats-sur-les-fichiers-suivis).
+La demande aux fournisseurs reste à envoyer par le propriétaire. Les [messages sont prêts](../phase_05b/PROVIDER_PERMISSION_REQUESTS.md). Ils mentionnent aussi les [réponses gardées dans les tests](01_PRODUCTION_AUDIT.md#constats-sur-les-fichiers-suivis).

@@ -59,10 +59,11 @@ Chaque réponse est un JSON qui porte ses unités, sa méthode, ses exclusions, 
 | `uv run corde coverage` | Grands Prix chargés, manquants et coût de ce qui reste |
 | `uv run corde telemetry --race-date 2026-12-06 --session R --laps ANT:40,RUS:40` | Charge la télémétrie de tours choisis |
 | `uv run corde analyze <analyse> clé=valeur` | Analyse de performance, en JSON |
-| `uv run corde rights` | Indique si les données peuvent être mises en ligne |
+| `uv run corde rights` | Droits de mise en ligne, par source et par catégorie |
+| `uv run corde public` | Prépare les seuls exports que ces droits permettent de publier |
 | `uv run corde maintain` | Relit toutes les saisons, reprend les corrections, vérifie Bronze et rejoue les contrôles |
 | `uv run corde export` | Recalcule Gold et tous les exports, sans requête |
-| `uv run corde export --from-bronze` | Refait aussi Silver, après une évolution du code |
+| `uv run corde export --from-bronze` | Refait aussi Silver, après une évolution du code. `--online` redemande ce qui manque dans Bronze |
 | `uv run corde replay --race-date 2026-12-06 --as-of 2026-12-28T12:00:00 --into <dossier>` | Refait un calcul avec les réponses connues à cette date |
 | `uv run corde due` | Grands Prix à traiter d'après le calendrier publié, sans requête |
 | `uv run corde status` | Bilan : sources, fraîcheur, qualité, taille des exports |
@@ -96,7 +97,7 @@ La première commande fonctionne sans réseau, sur des réponses réelles rédui
 | `src/corde/` | Code du moteur |
 | `src/corde/performance/` | Analyses de performance, sans logique d'affichage |
 | `src/corde/web_exports/` | Module qui produit les fichiers du site, indépendant de la collecte |
-| `config/` | Quotas, seuils, règles d'autorité, définition des indicateurs |
+| `config/` | Quotas, droits, catégories d'exports, seuils, règles d'autorité, définition des indicateurs |
 | `data/` | Bronze, Silver, Gold, journal, bilans (hors Git) |
 | `publication/` | Fichiers destinés au web (hors Git) |
 | `contracts/v1/` | JSON Schema des fichiers publiés |
@@ -121,7 +122,7 @@ La première commande fonctionne sans réseau, sur des réponses réelles rédui
 
 ## Automatisation
 
-Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour le déploiement sur GitHub Pages. Aucune des deux n'existe : seules des exécutions manuelles ont eu lieu, sans mise en ligne de données réelles. Le site de démonstration suit un autre workflow, `web-pages.yml`, qui ne lit aucune donnée du moteur. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md).
+Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour construire le site public avec les exports autorisés. Aucune des deux n'existe : seules des exécutions manuelles ont eu lieu, sans mise en ligne de données réelles. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md) et [le plan d'actualisation](../web/reports/phase_05b/AUTOMATIC_REFRESH_PLAN.md).
 
 ## Sources et licence des données
 
@@ -130,4 +131,4 @@ Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` e
 | [jolpica-f1](https://github.com/jolpica/jolpica-f1) | Calendrier, résultats, classements | CC BY-NC-SA 4.0 |
 | [OpenF1](https://openf1.org) | Tours, pneus, météo, télémétrie | CC BY-NC-SA 4.0 |
 
-Les fichiers produits héritent de ces conditions : attribution, usage non commercial, partage à l'identique. Leur mise en ligne reste bloquée tant que les fournisseurs n'ont pas confirmé qu'elle est permise : voir [les droits sur les données](reports/phase_03/07_ANALYTICS_CONTRACTS.md#droits-sur-les-données).
+Les fichiers produits héritent de ces conditions : attribution, usage non commercial, partage à l'identique. Leur mise en ligne reste bloquée tant que les fournisseurs n'ont pas confirmé qu'elle est permise : voir [la matrice des droits](../web/reports/phase_05b/SOURCE_RIGHTS_MATRIX.md).

@@ -18,14 +18,15 @@ Les trois rythmes programmés restent inactifs tant que la variable de dépôt `
 
 ## Déroulé commun
 
-1. Reprise du cache Bronze et du journal.
-2. Lecture des droits avec `corde rights`. Tant qu'une source n'autorise pas clairement la redistribution, aucune étape publique ne s'exécute.
+1. Lecture des droits avec `corde rights`. Tant qu'aucune source n'autorise la redistribution, aucune étape publique ne s'exécute.
+2. Reprise du cache : Bronze, Silver, journal et publication.
 3. Reprise de la dernière publication : depuis la Release `data-publication` si les droits le permettent, sinon depuis le cache. Si la Release existe mais ne peut pas être lue, l'exécution s'arrête : repartir de zéro remplacerait le site par un jeu amputé.
 4. Commande `corde` demandée.
 5. Conservation de la nouvelle publication dans le cache, et dans la Release si les droits le permettent.
-6. Bilan dans le résumé de l'exécution ; journal et contrôles en artefact pendant 30 jours, sans le journal des valeurs modifiées.
-7. Déploiement sur GitHub Pages, soumis aux droits et à la variable de dépôt `CORDE_PAGES`.
-8. Échec si la commande a échoué ou si la dernière course manque depuis plus de 36 h. GitHub envoie alors un courriel.
+6. Tri des exports autorisés avec `corde public`, puis dépôt dans la Release `data-public` s'ils ont changé.
+7. Bilan dans le résumé de l'exécution ; journal et contrôles en artefact pendant 30 jours, sans le journal des valeurs modifiées.
+8. Construction du site par `web-pages.yml`, soumise à la variable de dépôt `CORDE_PAGES`. Depuis la phase 05B, lui seul écrit GitHub Pages.
+9. Échec si la commande a échoué ou si la dernière course manque depuis plus de 36 h. GitHub envoie alors un courriel.
 
 ## Économie de requêtes
 
@@ -38,7 +39,7 @@ Une actualisation quotidienne sans nouveauté relit la saison en cours, soit 20 
 | Mesure | Détail |
 | --- | --- |
 | Permissions | Lecture seule par défaut ; `contents: write` pour la seule Release, `pages: write` et `id-token: write` pour le seul déploiement |
-| Droits sur les données | Release et Pages exigent `corde rights` positif ; la réponse est négative aujourd'hui |
+| Droits sur les données | La publication complète exige tous les accords ; les exports autorisés, un accord pour chaque fichier. Aucun n'existe aujourd'hui |
 | Secrets | Aucun. Le jeton fourni par GitHub suffit |
 | Actions externes | Figées par empreinte de 40 caractères |
 | Saisies manuelles | Transmises par variables d'environnement, jamais insérées dans un script |
@@ -74,14 +75,14 @@ Limites relevées dans la documentation de GitHub le 28 décembre 2026.
 | Déclenchements programmés | Branche par défaut seulement ; retards possibles ; suspendus après 60 jours sans activité dans un dépôt public | Réactiver avant la première course de l'année |
 | Site Pages | 1 Go, 100 Go de trafic par mois à titre indicatif | Voir les volumes dans [WEB_EXPORT_SPECIFICATION.md](WEB_EXPORT_SPECIFICATION.md) |
 
-Le cache n'est pas une archive. S'il expire, `corde refresh` redemande les résultats des saisons chargées, soit 74 requêtes pour 2023 à 2026, et les Grands Prix déjà publiés restent en ligne. En revanche, `export` échouera proprement, car il ne lit que Bronze. L'historique complet des versions vit donc sur le poste de travail, sauvegardé par `corde archive`. Les données brutes ne doivent pas rejoindre une Release publique.
+Le cache n'est pas une archive. S'il expire, `corde refresh` redemande les résultats des saisons chargées, soit 74 requêtes pour 2023 à 2026. Le détail des Grands Prix manque alors dans Silver : le moteur refuse de publier, et le site garde sa version. L'action `export` le reconstruit, en redemandant aux fournisseurs ce qui manque dans Bronze. L'historique complet des versions vit donc sur le poste de travail, sauvegardé par `corde archive`. Les données brutes ne doivent pas rejoindre une Release publique.
 
 ## Mise en service
 
 Ces étapes demandent l'accord du propriétaire du dépôt et n'ont pas été faites. L'envoi du code et les deux exécutions manuelles sont acquis.
 
 1. Créer la variable `CORDE_SCHEDULE` avec la valeur `true` pour lancer les actualisations programmées. Elles ne mettent rien en ligne.
-2. Obtenir la réponse d'OpenF1 et de Jolpica sur la mise en ligne de fichiers dérivés.
-3. Si elle est positive, passer `public_redistribution` à `true` dans `config/sources.toml`, pour chaque source concernée.
-4. Lancer `rollback`, puis revenir à la dernière version.
-5. Créer la variable `CORDE_PAGES`, choisir « GitHub Actions » comme source de Pages et vérifier une page publiée.
+2. Lancer `rollback`, puis revenir à la dernière version.
+3. Obtenir la réponse d'OpenF1 et de Jolpica, puis suivre [la procédure de bascule](../../web/reports/phase_05b/REAL_DATA_INTEGRATION.md#passer-aux-données-réelles). La variable `CORDE_PAGES` se crée à ce moment-là, pas avant.
+
+L'amorçage de l'historique, les quotas et la saison 2027 sont traités dans [AUTOMATIC_REFRESH_PLAN.md](../../web/reports/phase_05b/AUTOMATIC_REFRESH_PLAN.md).

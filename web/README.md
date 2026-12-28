@@ -22,7 +22,9 @@ Ouvrir http://127.0.0.1:5180/CORDE/.
 | --- | --- |
 | `npm run dev` | Site de démonstration, avec rechargement |
 | `npm run dev:local` | Même site avec les exports réels de `data-engine/publication` |
-| `npm run build` | Vérifie les types et construit `dist/` |
+| `npm run build` | Vérifie les types et construit la démonstration dans `dist/` |
+| `npm run build:published` | Construit le site avec les exports autorisés ; refusé tant qu'aucun accord n'est consigné |
+| `npm run build:rehearsal` | Répète cette mise en ligne avec des accords fictifs, sans rien publier |
 | `npm run inspect` | Contrôle chaque fichier de `dist/` avant une mise en ligne |
 | `npm test` | Tests unitaires, de pages, de concordance et de publication |
 | `npm run e2e` | Tests dans Chrome, Firefox et WebKit, après un build |
@@ -30,6 +32,8 @@ Ouvrir http://127.0.0.1:5180/CORDE/.
 | `npm run contracts` | Régénère les types depuis les contrats du moteur |
 | `npm run posters` | Régénère les images de repli, serveur ouvert |
 | `npm run share` | Régénère l'image de partage, après un build |
+
+Les essais sur données réelles sont à part : `CORDE_REAL=1` remplace la suite habituelle par `tests/real`.
 
 Pour tester le site en ligne au lieu du build local, définir `CORDE_SITE` avec son adresse avant `npm run e2e`. Firefox et WebKit s'installent une fois avec `npx playwright install firefox webkit`.
 
@@ -53,4 +57,4 @@ Le jeu de démonstration se recrée avec l'environnement Python du moteur : `../
 
 ## En savoir plus
 
-[Mise en ligne et retour arrière](reports/phase_05/02_GITHUB_PAGES_DEPLOYMENT.md) · [Sécurité des données publiées](reports/phase_05/07_DATA_PUBLICATION_SECURITY.md) · [Bilan de la phase 05](reports/phase_05/PHASE_05_FINAL_REPORT.md) · [Bilan de la phase 04](reports/PHASE_04_FINAL_REPORT.md)
+[Données réelles : modes, droits et bascule](reports/phase_05b/REAL_DATA_INTEGRATION.md) · [Mise en ligne et retour arrière](reports/phase_05/02_GITHUB_PAGES_DEPLOYMENT.md) · [Sécurité des données publiées](reports/phase_05/07_DATA_PUBLICATION_SECURITY.md) · [Bilan de la phase 05](reports/phase_05/PHASE_05_FINAL_REPORT.md) · [Bilan de la phase 04](reports/PHASE_04_FINAL_REPORT.md)

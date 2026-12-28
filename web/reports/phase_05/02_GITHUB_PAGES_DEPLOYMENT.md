@@ -57,7 +57,7 @@ La liste des fichiers de code et leurs empreintes se trouvent dans `release.json
 
 ## Revenir en arrière
 
-1. Ouvrir l'onglet Actions, « Publier la démonstration », puis « Run workflow ».
+1. Ouvrir l'onglet Actions, « Publier le site », puis « Run workflow ».
 2. Indiquer le commit complet à remettre en ligne. Il doit appartenir à `main`.
 3. Attendre la vérification finale.
 
@@ -82,12 +82,13 @@ Choisir de préférence un commit égal ou postérieur à `86453d2`. Un commit p
 | « fichier non prévu », « nom réel », « source non publiable » | Une donnée interdite est entrée dans le site | Ne pas contourner. Retrouver l'origine du fichier |
 | Échec du déploiement | Incident chez GitHub, ou Pages désactivé | Consulter githubstatus.com, puis relancer le job |
 | Échec de la vérification | Propagation lente, ou artefact différent | Relancer le job ; s'il échoue encore, revenir en arrière |
-| Workflow ignoré | Autre branche, ou variable `CORDE_PAGES` à `true` | Voir ci-dessous |
+| Workflow ignoré | Autre branche que `main` | Fusionner sur `main` |
+| « Droits de redistribution non établis » | Variable `CORDE_PAGES` à `true` sans accord consigné | La supprimer. Le site en ligne n'a pas bougé |
 
 La version en ligne se lit dans https://dakarioo.github.io/CORDE/release.json.
 
 ## Coexistence avec les données réelles
 
-Un dépôt n'a qu'un site Pages. `data-pipeline.yml`, écrit en phase 02, sait y publier des données si la variable `CORDE_PAGES` vaut `true` et si les droits sont établis. Dans ce cas, `web-pages.yml` s'arrête, pour que les deux ne s'écrasent pas.
+Un dépôt n'a qu'un site Pages. Depuis la phase 05B, `web-pages.yml` est le seul à l'écrire. Si la variable `CORDE_PAGES` vaut `true`, il construit le site avec les exports autorisés au lieu du championnat simulé.
 
-Aujourd'hui, ce pipeline n'enverrait que les données, sans le site. **Ne pas créer `CORDE_PAGES`** avant d'avoir réuni les deux dans un même envoi.
+**Ne pas créer `CORDE_PAGES`** avant d'avoir consigné un accord : la construction s'arrêterait en erreur. La procédure complète est décrite dans [REAL_DATA_INTEGRATION.md](../phase_05b/REAL_DATA_INTEGRATION.md).

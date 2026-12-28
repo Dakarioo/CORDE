@@ -48,7 +48,9 @@ flowchart LR
     G --> P[Performance Engine<br>11 analyses]
     P --> E[Exports JSON<br>contrats vérifiés]
     E --> L[Site local<br>données réelles]
-    D[Championnat simulé] --> W[Site public<br>démonstration]
+    E -.->|après accord| R{Droits<br>par fichier}
+    R -.-> W[Site public]
+    D[Championnat simulé] -->|aujourd'hui| W
 ```
 
 | Couche | Rôle |
@@ -65,8 +67,8 @@ Le **Performance Engine** produit onze analyses. Elles couvrent les duels de pil
 | Grands Prix chargés en détail, saisons 2023 à 2026 | 93 |
 | Grands Prix qui passent tous les contrôles bloquants | 91 |
 | Temps au tour identiques à ceux d'une seconde source | 101 594 sur 101 598 |
-| Tests du moteur | 375 |
-| Tests du site, unitaires puis navigateurs | 178 et 302 |
+| Tests du moteur | 406 |
+| Tests du site, unitaires puis navigateurs | 192 et 302 |
 
 La démarche, les précisions mesurées et les réserves sont décrites dans le [bilan de la phase 03](data-engine/reports/phase_03/PHASE_03_FINAL_REPORT.md).
 
@@ -135,7 +137,7 @@ Chaque changement du site poussé sur `main` passe par les tests, un build, un c
 | Élément | État |
 | --- | --- |
 | Démonstration | En ligne sur [dakarioo.github.io/CORDE](https://dakarioo.github.io/CORDE/) |
-| Données réelles | Hors ligne, en attente de l'accord des fournisseurs |
+| Données réelles | Hors ligne, en attente de l'[accord des fournisseurs](web/reports/phase_05b/SOURCE_RIGHTS_MATRIX.md). La [bascule](web/reports/phase_05b/REAL_DATA_INTEGRATION.md) est prête et répétée |
 | Actualisation programmée des données | Prête, désactivée |
 
 ## Limites
@@ -176,6 +178,7 @@ Le dossier `identite` est à conserver entier, car le laboratoire importe les do
 | 03, analyses de performance | [PHASE_03_FINAL_REPORT.md](data-engine/reports/phase_03/PHASE_03_FINAL_REPORT.md) |
 | 04, site et 3D | [PHASE_04_FINAL_REPORT.md](web/reports/PHASE_04_FINAL_REPORT.md) |
 | 05, mise en ligne | [PHASE_05_FINAL_REPORT.md](web/reports/phase_05/PHASE_05_FINAL_REPORT.md) |
+| 05B, données réelles | [PHASE_05B_FINAL_REPORT.md](web/reports/phase_05b/PHASE_05B_FINAL_REPORT.md) |
 
 ## Auteur
 
