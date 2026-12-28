@@ -17,11 +17,23 @@ def patch(column, value, where):
     )
 
 
+FROZEN = {"speed_kmh": 189, "engine_rpm": 10_400, "throttle_pct": 60, "brake_pct": 0, "gear": 5}
 LAP_20 = ANTONELLI & RACE & (pl.col("lap_number") == 20)
 DEFECTS = {
     "unique_lap": ("lap", lambda f: pl.concat([f, f.filter(LAP_20)])),
     "required_race_result": ("race_result", patch("status", None, ANTONELLI)),
     "reference_lap_driver": ("lap", patch("driver_id", pl.lit("drv_inconnu"), LAP_20)),
+    "telemetry_frozen": (
+        "telemetry_car",
+        lambda f: f.with_columns(
+            pl.when(ANTONELLI & pl.col("recorded_at").rank().over("driver_id").is_between(100, 120))
+            .then(pl.lit(value))
+            .otherwise(pl.col(name))
+            .cast(f.schema[name])
+            .alias(name)
+            for name, value in FROZEN.items()
+        ),
+    ),
     "bounds_telemetry_car": ("telemetry_car", patch("speed_kmh", 912, ANTONELLI)),
     "explained_lap": ("lap", patch("lap_time_ms", None, LAP_20)),
     "lap_sequence": ("lap", lambda f: f.filter(~LAP_20)),

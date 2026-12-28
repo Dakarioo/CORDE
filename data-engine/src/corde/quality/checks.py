@@ -433,6 +433,23 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
                 FROM t_telemetry_car) WHERE gap IS NOT NULL""",
         ),
         Check(
+            "telemetry_frozen", "cohérence", "warn",
+            f"Aucune mesure voiture figée plus de {t['max_telemetry_gap_ms']} ms (cinq canaux identiques)",
+            f"""WITH marked AS (
+                SELECT *, row_number() OVER (PARTITION BY session_id, driver_id, lap_number ORDER BY recorded_at)
+                    - row_number() OVER (PARTITION BY session_id, driver_id, lap_number, speed_kmh, engine_rpm,
+                        throttle_pct, brake_pct, gear ORDER BY recorded_at) AS island
+                FROM t_telemetry_car),
+            repeated AS (
+                SELECT session_id, driver_id, lap_number, epoch_ms(max(recorded_at) - min(recorded_at)) AS ms
+                FROM marked WHERE engine_rpm > 0
+                GROUP BY session_id, driver_id, lap_number, speed_kmh, engine_rpm, throttle_pct, brake_pct, gear, island),
+            lap AS (SELECT session_id, driver_id, max(ms) AS ms FROM repeated GROUP BY session_id, driver_id, lap_number)
+            SELECT count(*), count(*) FILTER (ms > {t['max_telemetry_gap_ms']}),
+                arg_max(concat_ws('|', session_id, driver_id) || ' : ' || ms || ' ms', ms)
+                    FILTER (ms > {t['max_telemetry_gap_ms']}) FROM lap""",
+        ),
+        Check(
             "telemetry_cadence", "complétude", "info", "Intervalle entre mesures voiture sous 600 ms (médiane : 240 ms)",
             """SELECT count(*), count(*) FILTER (gap > 600), 'médiane ' || median(gap)::INTEGER || ' ms, maximum '
                 || max(gap) || ' ms'

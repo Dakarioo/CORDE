@@ -13,6 +13,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from itertools import accumulate, pairwise
 from math import hypot
 from statistics import median
 
@@ -45,6 +46,14 @@ class Track:
         (x0, y0), (x1, y1) = self.at(before), self.at(after)
         return (x1 - x0) / (after - before), (y1 - y0) / (after - before)
 
+    def path(self) -> tuple[list[float], list[float]]:
+        """Instants et distance cumulée en mètres."""
+        steps = (
+            hypot(x1 - x0, y1 - y0) / 10
+            for (x0, x1), (y0, y1) in zip(pairwise(self.xs), pairwise(self.ys), strict=True)
+        )
+        return self.times, [0.0, *accumulate(steps)]
+
     def shifted(self, offset_ms: float) -> Track:
         return replace(self, times=[moment - offset_ms for moment in self.times])
 
@@ -56,8 +65,13 @@ class ClockOffset:
     lines: int  # lignes utilisées
 
 
-def clock_offsets(laps: Sequence[tuple[SampledLap, Track]], min_laps: int) -> list[ClockOffset | None]:
-    """Décalage de chaque tour par rapport au consensus des autres ; vide si trop peu de tours pour en former un."""
+def clock_offsets(
+    laps: Sequence[tuple[SampledLap, Track]], min_laps: int, *, without: int | None = None
+) -> list[ClockOffset | None]:
+    """Décalage de chaque tour par rapport au consensus des autres ; vide si trop peu de tours pour en former un.
+
+    `without` ignore une ligne (0 : départ, 3 : arrivée), pour mesurer ensuite l'erreur commise à cet endroit.
+    """
     lines = [(0.0, *map(float, lap.sector_ends_ms), float(lap.lap_time_ms)) for lap, _ in laps]
     usable = [index for index, (_, track) in enumerate(laps) if len(lines[index]) == 4 and len(track.times) > 1]
     if len(usable) < min_laps:
@@ -67,6 +81,8 @@ def clock_offsets(laps: Sequence[tuple[SampledLap, Track]], min_laps: int) -> li
     for _ in range(ROUNDS):
         errors = {index: [] for index in usable}
         for line in range(4):
+            if line == without:
+                continue
             moments = {index: lines[index][line] + offsets[index] for index in usable}
             places = {index: laps[index][1].at(at) for index, at in moments.items() if laps[index][1].covers(at)}
             if len(places) < min_laps:
@@ -99,7 +115,8 @@ def _delay(dx: float, dy: float, velocity: tuple[float, float]) -> float | None:
 
 def shift(lap: SampledLap, offset_ms: float) -> SampledLap:
     """Tour dont les mesures sont replacées dans le temps du chronométrage."""
-    return replace(lap, samples=[replace(sample, at_ms=sample.at_ms - offset_ms) for sample in lap.samples])
+    path = lap.path and ([moment - offset_ms for moment in lap.path[0]], lap.path[1])
+    return replace(lap, samples=[replace(sample, at_ms=sample.at_ms - offset_ms) for sample in lap.samples], path=path)
 
 
 def coordinate_delta(
@@ -108,7 +125,7 @@ def coordinate_delta(
     """Écart de temps obtenu par les seules coordonnées, à chaque instant du tour de référence.
 
     Quand l'autre voiture franchit-elle la ligne perpendiculaire à la trajectoire de la référence ? Cette méthode
-    n'utilise ni la vitesse ni les secteurs : c'est un contrôle indépendant, plus bruité que la méthode principale.
+    n'utilise ni la vitesse ni les secteurs : c'est un contrôle indépendant.
     """
     found: list[float | None] = []
     for moment in moments:

@@ -198,17 +198,17 @@ Enchaînement des gommes, durée des relais, nombre d'arrêts et temps cumulé d
 Vitesses extrêmes et moyenne, part du temps à pleine charge (accélérateur à 99 % ou plus), au freinage et en roue libre, changements de rapport, régime maximal.
 
 - Unité : km/h, % du temps, tr/min
-- Exclusions : Intervalles de plus de 1,5 s sans mesure et valeurs hors domaine, retirés du numérateur et du dénominateur.
+- Exclusions : Intervalles de plus de 1,5 s sans mesure, mesures figées et valeurs hors domaine, retirés du numérateur et du dénominateur.
 - Sources : OpenF1
 - Limites : Environ quatre mesures par seconde : un événement plus bref peut manquer. Le frein est binaire, ce n'est pas une pression.
 - Colonnes : `mart_telemetry_lap.lap_time_ms`, `mart_telemetry_lap.intervals`, `mart_telemetry_lap.median_interval_ms`, `mart_telemetry_lap.measured_pct`, `mart_telemetry_lap.top_speed_kmh`, `mart_telemetry_lap.min_speed_kmh`, `mart_telemetry_lap.mean_speed_kmh`, `mart_telemetry_lap.full_throttle_pct`, `mart_telemetry_lap.braking_pct`, `mart_telemetry_lap.coasting_pct`, `mart_telemetry_lap.gear_changes`, `mart_telemetry_lap.max_rpm`
 
 ### Comparaison de deux tours
 
-Écart de temps à même position sur le tour, positif si le second est plus lent. La distance s'obtient en intégrant la vitesse, puis se cale sur les fins de secteur chronométrées.
+Écart de temps à même position sur le tour, positif si le second est plus lent. La distance s'obtient en intégrant la vitesse, puis se cale sur les fins de secteur chronométrées. Dans un trou de plus de 1,5 s, la distance vient des coordonnées de la voiture.
 
 - Unité : ms
-- Exclusions : Points situés dans un trou de mesure.
+- Exclusions : Points situés dans un trou de mesure. Des mesures figées (cinq canaux identiques au moins trois fois de suite) comptent comme un trou. Tour refusé si les mesures ne le couvrent pas du départ à l'arrivée.
 - Sources : OpenF1
 - Limites : Mesuré aux fins de secteur et à l'arrivée, estimé entre les deux. `drift_before_anchoring_ms` donne l'erreur qu'aurait produite l'absence de calage.
 - Colonnes : `mart_telemetry_comparison.lap_time_delta_ms`, `mart_telemetry_comparison.is_anchored_on_sectors`, `mart_telemetry_comparison.drift_before_anchoring_ms`, `mart_telemetry_delta.position`, `mart_telemetry_delta.delta_ms`
@@ -220,7 +220,7 @@ Vitesses extrêmes et moyenne, part du temps à pleine charge (accélérateur à
 - Unité : % de la médiane du peloton
 - Exclusions : Tours incomplets, premier tour, voiture de sécurité réelle ou virtuelle, drapeau rouge, entrée et sortie des stands, tours au-delà de 1,07 fois la médiane du pilote sur cet état de piste, et tours où moins de cinq voitures ont un tour retenu.
 - Sources : OpenF1, Jolpica
-- Limites : Carburant et évolution de la piste sont à peu près communs à un même numéro de tour, mais l'âge des gommes et le trafic ne le sont pas. Un pilote à un tour de retard est comparé au même numéro de tour, disputé un peu plus tard.
+- Limites : Carburant et évolution de la piste sont à peu près communs à un même numéro de tour, mais l'âge des gommes et le trafic ne le sont pas. La voiture médiane change quand une autre s'arrête ou abandonne : pour deux pilotes précis, l'écart apparié est plus sûr. Un pilote à un tour de retard est comparé au même numéro de tour, disputé un peu plus tard.
 - Colonnes : `mart_relative_pace.relative_pace_pct`, `mart_relative_pace.relative_iqr_pct`, `mart_relative_pace.relative_laps`, `mart_relative_pace.gap_to_best_pace_pct`, `mart_relative_pace.is_reliable`, `mart_relative_pace.conditions`, `mart_driver_event.relative_pace_pct`, `mart_driver_event.relative_laps`, `mart_driver_event.has_reliable_pace`, `mart_strategy_detail.relative_pace_pct`
 
 ### Avant et après filtrage des tours

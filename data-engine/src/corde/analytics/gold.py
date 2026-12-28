@@ -15,7 +15,15 @@ import polars as pl
 
 from corde.analytics.clock import Track, clock_offsets, coordinate_delta, shift
 from corde.analytics.statistics import quantile
-from corde.analytics.telemetry import NotEnoughSamples, Sample, SampledLap, align, compare, held_out_errors
+from corde.analytics.telemetry import (
+    NotEnoughSamples,
+    Sample,
+    SampledLap,
+    align,
+    compare,
+    held_out_errors,
+    without_frozen,
+)
 from corde.config import Settings
 from corde.models.silver import TABLES
 from corde.storage.lake import Lake
@@ -168,9 +176,10 @@ def load_runs(gold: duckdb.DuckDBPyConnection, event_id: str) -> list[Run]:
         if key not in car:
             continue
         ends = (sector1, sector1 + sector2) if sector1 and sector2 else ()
-        lap = SampledLap([Sample(*row) for row in car[key] if row[1] is not None], lap_time_ms, ends)
         times, xs, ys = (list(column) for column in zip(*places[key], strict=True)) if key in places else ([], [], [])
-        runs.append(Run(*key, is_featured, lap, Track(times, xs, ys)))
+        track = Track(times, xs, ys)
+        samples = without_frozen([Sample(*row) for row in car[key] if row[1] is not None])
+        runs.append(Run(*key, is_featured, SampledLap(samples, lap_time_ms, ends, track.path()), track))
     return runs
 
 

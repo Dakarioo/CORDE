@@ -4,15 +4,19 @@ Aucune source ne fournit la distance parcourue : elle est estimée en intégrant
 l'ordre du pour cent. Deux tours alignés sur cette seule estimation montrent des écarts faux de plus de 100 ms.
 Les fins de secteur, elles, sont chronométrées : elles servent de points de calage communs. L'écart est donc
 mesuré à chaque fin de secteur et à l'arrivée, estimé entre les deux.
+
+La vitesse manque parfois pendant plusieurs secondes, ou se fige sur sa dernière valeur. Une droite entre deux mesures
+éloignées fausserait alors tout le secteur : dans un tel trou, la distance vient des coordonnées de la voiture.
 """
 
 from __future__ import annotations
 
 from bisect import bisect_right
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import groupby, pairwise
 
 KMH_TO_M_PER_MS = 1 / 3600
+FROZEN_SAMPLES = 3
 
 
 class NotEnoughSamples(Exception):
@@ -35,6 +39,8 @@ class SampledLap:
     lap_time_ms: int
     # Instants chronométrés de fin de secteur, hors arrivée. Vide si la source ne les donne pas.
     sector_ends_ms: tuple[int, ...] = ()
+    # Instants et distance cumulée en mètres d'après les coordonnées. Ne sert que dans les trous de la vitesse.
+    path: tuple[list[float], list[float]] | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +93,20 @@ def interpolate(xs: list[float], ys: list[float], x: float) -> float:
     return y0 if x1 == x0 else y0 + (y1 - y0) * (x - x0) / (x1 - x0)
 
 
+def without_frozen(samples: list[Sample]) -> list[Sample]:
+    """Retire les mesures figées, qui deviennent un trou.
+
+    OpenF1 répète parfois sa dernière mesure pendant que la voiture continue : 26 s à 189 km/h au tour de pole de Suzuka
+    2026. Le régime moteur varie sans cesse : trois mesures de suite identiques sur les cinq canaux n'en sont qu'une.
+    """
+    kept = []
+    for _, group in groupby(samples, key=lambda s: (s.speed_kmh, s.throttle_pct, s.brake_pct, s.gear, s.rpm)):
+        repeated = list(group)
+        is_frozen = len(repeated) >= FROZEN_SAMPLES and repeated[0].rpm
+        kept += repeated[:1] if is_frozen else repeated
+    return kept
+
+
 class _Profile:
     """Vitesse et distance estimée d'un tour en fonction du temps."""
 
@@ -104,7 +124,17 @@ class _Profile:
         self.speeds = [interpolate(self.sample_times, speeds, moment) for moment in self.times]
         self.distances = [0.0]
         for (start, stop), (v0, v1) in zip(pairwise(self.times), pairwise(self.speeds), strict=True):
-            self.distances.append(self.distances[-1] + (v0 + v1) / 2 * (stop - start) * KMH_TO_M_PER_MS)
+            # Sous ce seuil, une droite entre deux vitesses reste plus juste que les coordonnées : mesuré par
+            # `scripts/measure_alignment.py`.
+            bridged = self._bridge(start, stop) if stop - start > max_gap_ms else None
+            estimated = (v0 + v1) / 2 * (stop - start) * KMH_TO_M_PER_MS
+            self.distances.append(self.distances[-1] + (estimated if bridged is None else bridged))
+
+    def _bridge(self, start: float, stop: float) -> float | None:
+        times, metres = self.lap.path or ([], [])
+        if len(times) < 2 or start < times[0] or stop > times[-1]:
+            return None
+        return interpolate(times, metres, stop) - interpolate(times, metres, start)
 
     @property
     def length(self) -> float:

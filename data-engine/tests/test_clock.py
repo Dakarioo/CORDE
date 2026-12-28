@@ -1,10 +1,12 @@
 """L'horloge d'un tour et l'écart par coordonnées, sur un circuit dont tous les instants de passage sont connus."""
 
+from dataclasses import replace
+
 import pytest
 from synthetic import LENGTH, Lap
 
 from corde.analytics.clock import MAX_ASIDE, Track, clock_offsets, coordinate_delta, shift
-from corde.analytics.telemetry import Sample, SampledLap, compare, held_out_errors
+from corde.analytics.telemetry import Sample, SampledLap, compare, held_out_errors, without_frozen
 
 
 def sampled(lap: Lap, step_ms: int = 100) -> tuple[SampledLap, Track]:
@@ -91,3 +93,39 @@ def test_le_circuit_synthetique_est_coherent():
     assert lap.time_ms == round(1000 * (2000 / 50 + 1000 / 45))
     assert lap.distance(lap.moment(1234.5)) == pytest.approx(1234.5)
     assert lap.distance(lap.moment(LENGTH)) == pytest.approx(LENGTH)
+
+
+def test_des_mesures_figees_deviennent_un_trou():
+    """Défaut réel d'OpenF1 : à Suzuka en 2026, les cinq canaux restent identiques 26 s pendant que la voiture roule."""
+    moving = [Sample(240.0 * n, 200.0 + n, 100, 0, 7, 11_000 + n) for n in range(5)]
+    frozen = [Sample(1200.0 + 240 * n, 189.0, 60, 0, 5, 10_400) for n in range(6)]
+    assert without_frozen([*moving, *frozen]) == [*moving, frozen[0]]
+    assert without_frozen(frozen[:2]) == frozen[:2]  # deux mesures égales arrivent normalement
+    stopped = [Sample(240.0 * n, 0.0, 0, 0, 0, 0) for n in range(6)]
+    assert without_frozen(stopped) == stopped  # moteur coupé : rien n'est figé
+
+
+def test_dans_un_trou_la_distance_vient_des_coordonnees():
+    """La vitesse manque de 20 à 42 s, là où B ralentit : une droite entre les bords ignorerait ce ralentissement."""
+    (reference, _), (lap, track) = sampled(Lap(slow_mps=30)), sampled(Lap(slow_mps=30))
+    holed = replace(lap, samples=[sample for sample in lap.samples if not 19_000 < sample.at_ms < 45_000])
+    blind = max(map(abs, held_out_errors([reference, holed])))
+    seen = max(map(abs, held_out_errors([reference, replace(holed, path=track.path())])))
+    assert blind > 1000 and seen < 60
+    # Le trou reste un trou : la distance est connue, la vitesse et l'écart ne sont pas inventés.
+    delta = compare([reference, replace(holed, path=track.path())], 301).delta(1)
+    assert None in delta and max(abs(value) for value in delta if value is not None) < 60
+
+
+def test_le_decalage_d_horloge_suit_aussi_la_distance_des_coordonnees():
+    lap, track = sampled(Lap(late_ms=300))
+    moved = shift(replace(lap, path=track.path()), 300)
+    assert moved.path[0][0] == track.times[0] - 300 and moved.path[1] == track.path()[1]
+    assert track.path()[1][-1] == pytest.approx(LENGTH * 1.0333, rel=0.01)  # le tour, plus une seconde de chaque côté
+
+
+def test_une_ligne_peut_etre_ignoree_pour_mesurer_l_erreur():
+    laps = [sampled(Lap(late_ms=late)) for late in (0, 0, 300)]
+    found = clock_offsets(laps, 3, without=1)
+    assert [clock.lines for clock in found] == [3, 3, 3]
+    assert found[2].offset_ms == pytest.approx(300, abs=3)
