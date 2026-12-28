@@ -61,6 +61,16 @@ La copie a ensuite été supprimée.
 | Nom réel, jeton ou courriel dans le code du site | Refusé |
 | Donnée réelle dans un artefact GitHub Actions | Test sur le contenu des workflows |
 
+## Sur GitHub, après l'envoi
+
+| Contrôle du commit `7a2d867` | Résultat |
+| --- | --- |
+| [Vérifier le moteur](https://github.com/Dakarioo/CORDE/actions/runs/52410469798) | Réussi |
+| [Publier le site](https://github.com/Dakarioo/CORDE/actions/runs/52410469822) : tests, trois moteurs de navigateur, build, contrôle, envoi, relecture en ligne | Réussi |
+| Données annoncées par le site en ligne | `demo`, saisons 2041 à 2043, licence CC0 1.0 |
+| `data/v1/manifest.json`, `data/v1/seasons/index.json`, `data/local/manifest.json` | 404 |
+| Variables et Releases du dépôt | Aucune |
+
 ## Limites
 
 - Aucune Release, aucune variable et aucun horaire n'ont été essayés sur GitHub avec des données réelles : cela demande des droits.
