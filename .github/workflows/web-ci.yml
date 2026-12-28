@@ -1,0 +1,76 @@
+name: Vérifier le site
+
+# Vérification seulement : ce fichier ne publie rien et n'active pas GitHub Pages.
+on:
+  push:
+    paths:
+      - "web/**"
+      - "data-engine/contracts/**"
+      - "data-engine/config/sources.toml"
+      - "identite/directions/D_ligne_pure/**"
+      - ".github/workflows/web-ci.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "data-engine/contracts/**"
+      - "data-engine/config/sources.toml"
+      - "identite/directions/D_ligne_pure/**"
+      - ".github/workflows/web-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: web
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run contracts:check
+      - run: npm test
+      - run: npm run build
+      - run: npm run measure -- --sizes
+      - name: Refuser les exports réels tant que les droits ne sont pas établis
+        run: |
+          if npx vite build --mode published --outDir "$RUNNER_TEMP/published"; then
+            echo "::error::Un build avec des données réelles a été accepté"; exit 1
+          fi
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/3
