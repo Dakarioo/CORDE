@@ -34,9 +34,10 @@ interface Props<Row> {
 }
 
 const PROVIDERS: Record<string, string> = { demo: 'Simulation CORDE', jolpica: 'Jolpica', openf1: 'OpenF1' }
+export const providerName = (id: string) => PROVIDERS[id] ?? id
 
 export function sourceLabel({ sources }: Provenance): string {
-  const names = [...new Set(sources.map(({ provider }) => PROVIDERS[provider] ?? provider))].join(', ')
+  const names = [...new Set(sources.map(({ provider }) => providerName(provider)))].join(', ')
   const latest = sources.map(({ collected_at }) => collected_at).sort().at(-1) // prettier-ignore
   return latest ? `${names}, données du ${date(latest)}` : names
 }

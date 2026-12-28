@@ -3,7 +3,8 @@ import { links } from '../app/routes'
 import { Histogram } from '../charts/Histogram'
 import { Figure } from '../charts/Figure'
 import { DataTable } from '../components/DataTable'
-import { Notice, PageHead, Section, Select, Tabs } from '../components/ui'
+import { NoDetail } from '../components/NoDetail'
+import { PageHead, Section, Select, Tabs } from '../components/ui'
 import { useDirectory, useFile, useNames, useNotes, useParam, useSeason } from '../data/hooks'
 import { duration, number, ordinal, percent, plural, points, shortEvent, signedPercent } from '../utils/format'
 import { Calendar } from './parts/Calendar'
@@ -172,7 +173,7 @@ export function CircuitHistory({ id }: { id: string }) {
           </p>
         </div>
       </div>
-      {(file.profiles ?? []).length === 0 && <Notice>Aucune édition détaillée sur ce circuit.</Notice>}
+      {(file.profiles ?? []).length === 0 && <NoDetail kind="event" title="Aucune édition détaillée sur ce circuit" />}
     </div>
   )
 }

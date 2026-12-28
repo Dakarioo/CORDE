@@ -1,6 +1,7 @@
 /**
- * Dernier contrôle avant une mise en ligne. Échoue si `dist/` contient autre chose que la démonstration attendue.
- *   node scripts/inspect-dist.mjs [dossier] [--inventory fichier.json]
+ * Dernier contrôle avant une mise en ligne. Échoue si `dist/` contient autre chose que ce qui est attendu : la
+ * démonstration, sauf si `--data published` demande un site de données réelles, jugé alors sur le registre des droits.
+ *   node scripts/inspect-dist.mjs [dossier] [--data demo|published] [--inventory fichier.json]
  *   node scripts/inspect-dist.mjs --accept   accepte le contenu actuel de public/ : à relire dans le diff avant de valider
  */
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -16,10 +17,15 @@ if (args.includes('--accept')) {
   writeFileSync(list, JSON.stringify(accepted, null, 2) + '\n')
   console.log(`${Object.keys(accepted.files).length} ressources acceptées dans public-assets.json`)
 } else {
-  const at = args.indexOf('--inventory')
-  const target = at < 0 ? undefined : args.splice(at, 2)[1]
+  const option = (name) => {
+    const at = args.indexOf(name)
+    return at < 0 ? undefined : args.splice(at, 2)[1]
+  }
+  const target = option('--inventory')
+  const data = option('--data') ?? 'demo'
+  if (!['demo', 'published'].includes(data)) throw new Error(`--data : demo ou published, pas « ${data} »`)
   const folder = resolve(args[0] ?? resolve(web, 'dist'))
-  const problems = inspect(folder, JSON.parse(readFileSync(list, 'utf8')))
+  const problems = inspect(folder, JSON.parse(readFileSync(list, 'utf8')), data)
   const files = inventory(folder)
   const bytes = Object.values(files).reduce((sum, file) => sum + file.bytes, 0)
   if (problems.length) {
@@ -29,7 +35,7 @@ if (args.includes('--accept')) {
   } else {
     if (target) writeFileSync(target, JSON.stringify(files, null, 2) + '\n')
     console.log(
-      `Site conforme : ${Object.keys(files).length} fichiers, ${(bytes / 1e6).toFixed(1)} Mo, données fictives`,
+      `Site conforme : ${Object.keys(files).length} fichiers, ${(bytes / 1e6).toFixed(1)} Mo, données ${data === 'demo' ? 'fictives' : 'réelles autorisées'}`,
     )
   }
 }

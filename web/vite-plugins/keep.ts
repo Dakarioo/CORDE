@@ -10,12 +10,15 @@ const GENERATIONS = 2
  * Ajoute au site construit le code des versions précédentes. Le réseau de diffusion de GitHub Pages sert une page jusqu'à
  * dix minutes après son remplacement, et un onglet peut rester ouvert plus longtemps : sans leurs fichiers, ces pages
  * resteraient vides. `read` lit un fichier du site en ligne. Rend le nombre de fichiers repris et ce qui n'a pas pu l'être.
+ * Quand le site passe de la démonstration aux données réelles, ou l'inverse, l'ancien code lirait des données disparues :
+ * il n'est pas repris.
  */
 export async function keepPrevious(folder: string, read: (path: string) => Promise<Buffer>) {
   const own: Release = JSON.parse(readFileSync(join(folder, 'release.json'), 'utf8'))
   const live: Partial<Release> = JSON.parse((await read('release.json')).toString('utf8'))
   const same = JSON.stringify(own.code[0])
-  const older = (live.code ?? []).filter((version) => JSON.stringify(version) !== same).slice(0, GENERATIONS)
+  const previous = live.data === own.data ? (live.code ?? []) : []
+  const older = previous.filter((version) => JSON.stringify(version) !== same).slice(0, GENERATIONS)
   const lost: string[] = []
   let kept = 0
   for (const version of older)

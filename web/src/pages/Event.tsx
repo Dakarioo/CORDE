@@ -10,6 +10,7 @@ import { LineChart } from '../charts/LineChart'
 import { Spread } from '../charts/Spread'
 import { DataTable } from '../components/DataTable'
 import { DataBoundary } from '../components/DataBoundary'
+import { isWithheld, NoDetail } from '../components/NoDetail'
 import { More, Notice, PageHead, Section, Stats, Tabs } from '../components/ui'
 import { ahead } from '../data/client'
 import {
@@ -63,7 +64,11 @@ function Found({ season, id }: { season: number; id: string }) {
       <PageHead
         eyeline={[`Saison ${season}`, `Manche ${calendar.round}`]}
         title={shortEvent(calendar.name)}
-        lead="Le détail de ce Grand Prix n’est pas publié : la course n’a pas encore eu lieu, ou ses données n’ont pas passé les contrôles."
+        lead={
+          isWithheld('event')
+            ? 'Le détail de ce Grand Prix existe dans le moteur, mais son fournisseur n’a pas autorisé sa mise en ligne.'
+            : 'Le détail de ce Grand Prix n’est pas publié : la course n’a pas encore eu lieu, ou ses données n’ont pas passé les contrôles.'
+        }
       >
         <More to={`/grands-prix?saison=${season}`}>Voir la saison</More>
       </PageHead>
@@ -235,7 +240,7 @@ function Results({ directory, event }: { directory: Directory; event: EventKind 
 
 function Qualifying({ directory, root }: { directory: Directory; root: string }) {
   const file = useOptionalFile('qualifying_results', `${root}/Q/results.json`)
-  if (!file) return <NoQualifying />
+  if (!file) return <NoQualifying kind="qualifying_results" />
   const best = (row: (typeof file.results)[number]) => row.phases_ms.findLast((time) => time !== null) ?? null
   const last = (row: (typeof file.results)[number]) => row.gaps_pct.findLastIndex((value) => value !== null)
   return (
@@ -277,10 +282,10 @@ function Qualifying({ directory, root }: { directory: Directory; root: string })
     </Figure>
   )
 }
-const NoQualifying = () => (
-  <Notice title="Qualifications absentes.">
+const NoQualifying = ({ kind }: { kind: 'qualifying_results' | 'sectors' }) => (
+  <NoDetail kind={kind} title="Qualifications absentes">
     Aucune source n’a fourni cette séance. Rien n’est affiché plutôt qu’un classement reconstitué depuis la grille.
-  </Notice>
+  </NoDetail>
 )
 
 function RacePace({ directory, root }: { directory: Directory; root: string }) {
@@ -500,7 +505,7 @@ function Sectors({ directory, root }: { directory: Directory; root: string }) {
     <div className="stack">
       <Tabs label="Séance" value={session} options={SESSIONS} onChange={(next) => setSession(next)} />
       {!file ? (
-        <NoQualifying />
+        <NoQualifying kind="sectors" />
       ) : (
         <Figure
           title="Meilleurs secteurs"

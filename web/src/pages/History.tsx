@@ -113,6 +113,7 @@ interface TrendProps<Row> {
 function Trend<Row extends { season: number }>({ title, kind, param, rows, idOf, size, measures }: TrendProps<Row>) {
   const file = useFile('trends', 'history/trends.json')
   const names = useNames()
+  const notes = useNotes()
   const [asked, setMeasure] = useParam(`${param}-mesure`)
   const [askedA, askedB, setPair] = usePair(`${param}-a`, `${param}-b`)
   const measure = measures.find((option) => option.value === asked) ?? measures[0]
@@ -139,7 +140,7 @@ function Trend<Row extends { season: number }>({ title, kind, param, rows, idOf,
         source={file.provenance}
         metrics={['season_trend', 'common_points']}
         method={<Steps items={file.method} />}
-        warnings={file.incomplete}
+        warnings={notes(file.incomplete)}
         legend={[
           { swatch: 'a', label: name(a) },
           { swatch: 'b', label: name(b) },

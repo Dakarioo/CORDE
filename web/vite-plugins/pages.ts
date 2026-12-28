@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { HOME, STATIC_ROUTES } from '../src/app/routes.ts'
+import { DEMO_ONLY, HOME, STATIC_ROUTES } from '../src/app/routes.ts'
 import { SITE } from '../src/app/site.ts'
+import { REAL } from './rights.ts'
 
 export interface Page {
   /** Adresse relative au site, vide pour l'accueil. */
@@ -16,34 +17,43 @@ export interface Page {
 
 const DEMO = 'data/demo/v1'
 const FICTION = 'Championnat fictif de démonstration.'
+const isDemonstration = (folder: string) => existsSync(join(folder, DEMO))
 
 /**
- * Toutes les adresses du site : les pages fixes, puis une par pilote, écurie et Grand Prix du jeu de démonstration.
+ * Toutes les adresses du site : les pages fixes, puis une par pilote, écurie et Grand Prix des données présentes.
  * GitHub Pages ne connaît que des fichiers : une adresse absente de cette liste répond par un statut 404.
  */
 export function pageList(folder: string): Page[] {
-  const isDemo = existsSync(join(folder, DEMO))
-  const read = (path: string) => JSON.parse(readFileSync(join(folder, DEMO, path), 'utf8'))
+  const isDemo = isDemonstration(folder)
+  const root = join(folder, isDemo ? DEMO : REAL)
+  // Un index non autorisé n'est pas dans le site : ses pages non plus. Dans la démonstration, tout doit y être.
+  const read = (path: string) =>
+    isDemo || existsSync(join(root, path)) ? JSON.parse(readFileSync(join(root, path), 'utf8')) : {}
   // Des résultats inventés n'ont rien à faire dans un moteur de recherche : seules les pages de présentation y entrent.
   const pages: Page[] = [HOME, ...STATIC_ROUTES].map(({ path, title, description, isAbout }) => ({
     path,
     title: path ? `${title} · CORDE` : title,
-    description: isDemo && !isAbout ? `${description} ${FICTION}` : description,
+    description:
+      isDemo && !isAbout ? `${description} ${FICTION}` : isDemo ? description : description.replace(DEMO_ONLY, ''),
     isIndexed: !isDemo || !!isAbout,
   }))
-  if (!isDemo) return pages
   const add = (path: string, name: string, description: string) =>
-    pages.push({ path, title: `${name} · CORDE`, description: `${description} ${FICTION}`, isIndexed: false })
-  for (const { driver_id: id, given_name: given, family_name: family } of read('drivers/index.json').drivers)
+    pages.push({
+      path,
+      title: `${name} · CORDE`,
+      description: isDemo ? `${description} ${FICTION}` : description,
+      isIndexed: !isDemo,
+    })
+  for (const { driver_id: id, given_name: given, family_name: family } of read('drivers/index.json').drivers ?? [])
     add(
       `pilotes/${id}`,
       `${given} ${family}`,
       `${given} ${family} : résultats, régularité et duels, saison par saison.`,
     )
-  for (const { constructor_id: id, name } of read('constructors/index.json').constructors)
+  for (const { constructor_id: id, name } of read('constructors/index.json').constructors ?? [])
     add(`ecuries/${id}`, name, `${name} : points, qualifications, abandons et duels internes.`)
-  for (const { season } of read('seasons/index.json').seasons)
-    for (const { event_id: id, name } of read(`seasons/${season}/season.json`).events)
+  for (const { season } of read('seasons/index.json').seasons ?? [])
+    for (const { event_id: id, name } of read(`seasons/${season}/season.json`).events ?? [])
       add(
         `grands-prix/${season}/${id}`,
         `${name} ${season}`,
@@ -67,7 +77,7 @@ const POLICY = [
 ].join('; ')
 
 /** En-tête propre à une page : titre, résumé, adresse de référence, carte de partage et consigne aux moteurs. */
-export function head({ path, title, description, isIndexed }: Page): string {
+export function head({ path, title, description, isIndexed }: Page, isDemo = true): string {
   const url = SITE.url + (path && `${path}/`)
   const meta = (name: string, content: string, key = 'name') => `<meta ${key}="${name}" content="${escape(content)}" />`
   const og = (name: string, content: string) => meta(`og:${name}`, content, 'property')
@@ -84,11 +94,16 @@ export function head({ path, title, description, isIndexed }: Page): string {
     og('title', title),
     og('description', description),
     og('url', url),
-    og('image', `${SITE.url}assets/share.jpg`),
-    og('image:width', '1200'),
-    og('image:height', '630'),
-    og('image:alt', 'La monoplace C–01 de CORDE, décomposée en pièces. Démonstration, données fictives.'),
-    meta('twitter:card', 'summary_large_image'),
+    // L'image de partage porte la mention « championnat fictif » : elle n'accompagne que la démonstration.
+    ...(isDemo
+      ? [
+          og('image', `${SITE.url}assets/share.jpg`),
+          og('image:width', '1200'),
+          og('image:height', '630'),
+          og('image:alt', 'La monoplace C–01 de CORDE, décomposée en pièces. Démonstration, données fictives.'),
+          meta('twitter:card', 'summary_large_image'),
+        ]
+      : [meta('twitter:card', 'summary')]),
     ...(path
       ? []
       : [
@@ -111,13 +126,13 @@ export function writePages(folder: string): void {
     .replace(/\s*<title>[\s\S]*?<\/title>/, '')
     .replace(/\s*<meta\s+name="description"[\s\S]*?\/>/, '')
   const render = (page: Page) =>
-    shell.replace(/(<meta charset="UTF-8" \/>)/, (charset) => `${charset}\n    ${head(page)}`)
+    shell.replace(/(<meta charset="UTF-8" \/>)/, (charset) => `${charset}\n    ${head(page, isDemonstration(folder))}`)
   const pages = pageList(folder)
   for (const page of pages) {
     mkdirSync(join(folder, page.path), { recursive: true })
     writeFileSync(join(folder, page.path, 'index.html'), render(page))
   }
-  const lost = { path: '', title: 'Page introuvable · CORDE', description: HOME.description, isIndexed: false }
+  const lost = { ...pages[0], title: 'Page introuvable · CORDE', isIndexed: false }
   writeFileSync(join(folder, '404.html'), render(lost).replace(/\s*<link rel="canonical"[^>]*>/, ''))
   const urls = pages.filter((page) => page.isIndexed).map(({ path }) => `  <url><loc>${SITE.url}${path && `${path}/`}</loc></url>`) // prettier-ignore
   writeFileSync(
@@ -178,7 +193,7 @@ export function staticPages(mode: string): Plugin {
     apply: 'build',
     configResolved(config) {
       folder = resolve(config.root, config.build.outDir)
-      cache = resolve(config.root, '.cache')
+      cache = resolve(config.root, mode === 'rehearsal' ? '.cache/rehearsal-build' : '.cache')
     },
     closeBundle() {
       keepManifest(folder, cache)

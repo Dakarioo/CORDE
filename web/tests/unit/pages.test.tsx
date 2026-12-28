@@ -154,7 +154,7 @@ describe('sélections', () => {
 describe('données manquantes et pannes', () => {
   it('dit qu’une séance manque au lieu d’afficher des zéros', async () => {
     await visit('/grands-prix/2041/evt_20410519?vue=qualifications')
-    expect(screen.getByRole('main').textContent).toContain('Qualifications absentes.')
+    expect(screen.getByRole('main').textContent).toContain('Qualifications absentes')
     expect(screen.queryByRole('figure')).toBeNull()
   })
   it('explique l’absence de télémétrie de course', async () => {

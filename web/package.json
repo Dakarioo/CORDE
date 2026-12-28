@@ -10,6 +10,8 @@
     "dev": "vite",
     "dev:local": "vite --mode local-data",
     "build": "tsc && vite build",
+    "build:published": "tsc && vite build --mode published",
+    "build:rehearsal": "tsc && vite build --mode rehearsal",
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",

@@ -1,13 +1,13 @@
 /**
  * Vérifie le site réellement en ligne : bonne version, mêmes octets que l'artefact contrôlé, adresses directes, page
  * d'erreur, HTTPS, et absence de tout ce qui ne doit pas y être.
- *   node scripts/verify-live.mjs <adresse> <inventaire.json> [commit attendu]
+ *   node scripts/verify-live.mjs <adresse> <inventaire.json> [commit attendu] [demo|published]
  */
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { setTimeout as pause } from 'node:timers/promises'
 
-const [address, list, commit] = process.argv.slice(2)
+const [address, list, commit, data = 'demo'] = process.argv.slice(2)
 const site = new URL(address)
 const inventory = JSON.parse(readFileSync(list, 'utf8'))
 const problems = []
@@ -29,7 +29,7 @@ async function waitForRelease(expected) {
 }
 
 const release = await waitForRelease(commit)
-check(release.data === 'demo', `le site annonce des données « ${release.data} »`)
+check(release.data === data, `le site annonce des données « ${release.data} » au lieu de « ${data} »`)
 
 const types = {
   html: 'text/html', js: 'javascript', css: 'text/css', json: 'application/json', webp: 'image/webp',
@@ -96,7 +96,7 @@ for (const path of [
   '.env',
   '.git/config',
   '.vite/manifest.json',
-  'data/v1/manifest.json',
+  data === 'demo' ? 'data/v1/manifest.json' : 'data/demo/v1/manifest.json',
   'data/local/manifest.json',
   'data/demo/v1/corde.duckdb',
   'package.json',
@@ -104,7 +104,10 @@ for (const path of [
   // prettier-ignore
   check((await get(fresh(path))).status === 404, `${path} : devrait être absent`)
 
-const folder = names.find((name) => name.startsWith('pilotes/drv_')).replace('/index.html', '')
+const folder = (names.find((name) => name.startsWith('pilotes/drv_')) ?? 'pilotes/index.html').replace(
+  '/index.html',
+  '',
+)
 const shared = await get(new URL(`${folder}?saison=2042`, site), { redirect: 'manual' })
 if (shared.status === 301)
   check(shared.headers.get('location')?.endsWith('/?saison=2042'), 'une adresse partagée perd ses paramètres')

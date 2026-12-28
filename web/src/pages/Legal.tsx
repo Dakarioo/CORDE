@@ -57,10 +57,19 @@ export default function Legal() {
           <div>
             <dt>Sources réelles du moteur</dt>
             <dd>
-              Sur le poste de l’auteur, le moteur analyse aussi des données de{' '}
-              <a href="https://github.com/jolpica/jolpica-f1">jolpica-f1</a> et d’
-              <a href="https://openf1.org">OpenF1</a>, toutes deux sous licence CC BY-NC-SA 4.0. Leur mise en ligne ici
-              n’est pas confirmée par ces fournisseurs : elles restent donc hors du site.
+              Le moteur analyse des données de <a href="https://github.com/jolpica/jolpica-f1">jolpica-f1</a> et d’
+              <a href="https://openf1.org">OpenF1</a>, qui annoncent toutes deux la licence CC BY-NC-SA 4.0.{' '}
+              {MODE === 'demo'
+                ? 'Tant qu’elles n’ont pas confirmé une remise en ligne, ces données restent sur le poste de l’auteur, hors du site. '
+                : 'Le statut de chacune figure sur la page Méthode. '}
+              <Link to="/methode#sources">Sources et conditions</Link>
+            </dd>
+          </div>
+          <div>
+            <dt>Données et code, deux licences</dt>
+            <dd>
+              La licence des données ne s’applique pas au code, et inversement. Le code du dépôt n’a pas de licence de
+              réutilisation à ce jour.
             </dd>
           </div>
           <div>

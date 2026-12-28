@@ -30,6 +30,13 @@ export class DataBoundary extends Component<Props, { error: Error | null }> {
     const { error } = this.state
     if (error && !(error instanceof DataError)) throw error
     const Title = this.props.page ? 'h1' : 'h3'
+    if (error instanceof DataError && error.failure === 'withheld')
+      return (
+        <div className="failure" role="note">
+          <Title>Donnée non autorisée</Title>
+          <p>{error.message}</p>
+        </div>
+      )
     if (error instanceof DataError)
       return (
         <div className="failure" role="alert">

@@ -9,11 +9,14 @@ export interface PageInfo {
   readonly isAbout?: true
 }
 
+/** Phrase du résumé qui ne vaut que pour la démonstration. */
+export const DEMO_ONLY = ' Démonstration sur un championnat fictif.'
 export const HOME: PageInfo = {
   path: '',
   title: 'CORDE · Le sport automobile, à la donnée près',
   description:
-    'CORDE explore la course automobile par la donnée : télémétrie, rythme, relais et duels, avec leurs incertitudes. Démonstration sur un championnat fictif.',
+    'CORDE explore la course automobile par la donnée : télémétrie, rythme, relais et duels, avec leurs incertitudes.' +
+    DEMO_ONLY,
   isAbout: true,
 }
 

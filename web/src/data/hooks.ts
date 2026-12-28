@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { compound } from '../charts/compounds'
 import type { Contracts } from '../types/contracts'
 import { load, loadOptional, loadRelease } from './client'
-import { MODE } from './mode'
+import { MODE, WITHHELD } from './mode'
 
 export const useRelease = () => use(loadRelease())
 export const useFile = <K extends keyof Contracts>(kind: K, path: string) => use(load(kind, path))
@@ -96,13 +96,16 @@ export function useNames() {
   }, [drivers, constructors])
 }
 
+const NO_LAPS = 'Rythme de course non affiché : le fournisseur des tours n’a pas autorisé leur mise en ligne.'
 /** Notes du moteur, prêtes à lire : identifiants remplacés par les noms, sans balisage. */
 export function useNotes() {
   const names = useNames()
-  return (notes: readonly string[] | undefined) =>
-    (notes ?? [])
+  return (notes: readonly string[] | undefined) => {
+    const texts = (notes ?? [])
       // Une remarque sur une source réelle n'a pas de sens devant un championnat simulé.
       .filter((note) => MODE !== 'demo' || !/OpenF1|Jolpica/.test(note))
+      // Le moteur compte les Grands Prix dont il a les tours. Quand ils sont retenus, la raison n'est pas une absence.
+      .map((note) => (WITHHELD.has('laps') && /tours confirmés pour 0 /.test(note) ? NO_LAPS : note))
       .map((note) =>
         note
           .replace(', indiquées dans `loaded_seasons`', '')
@@ -112,4 +115,6 @@ export function useNotes() {
           .replace(/drv_\w+/g, names.driver)
           .replace(/\b(HARD|MEDIUM|SOFT|INTERMEDIATE|WET|UNKNOWN)\b/g, (name) => compound(name).name.toLowerCase()),
       )
+    return [...new Set(texts)]
+  }
 }

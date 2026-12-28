@@ -1,13 +1,14 @@
 /**
  * Sert `dist/` comme GitHub Pages : sous-chemin du dépôt, compression gzip, dossier sans barre finale redirigé avec ses
  * paramètres, adresse inconnue rendue par `404.html` avec un statut 404. Usage : node scripts/serve-pages.mjs [port]
+ * `CORDE_DIST` sert un autre dossier construit, par exemple la répétition d'une mise en ligne.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-const root = resolve(import.meta.dirname, '../dist')
+const root = resolve(import.meta.dirname, '..', process.env.CORDE_DIST ?? 'dist')
 const base = process.env.CORDE_BASE ?? '/CORDE/'
 const port = Number(process.argv[2] ?? 4180)
 const types = {

@@ -3,7 +3,8 @@ import { DeltaBars } from '../charts/DeltaBars'
 import { Figure } from '../charts/Figure'
 import { DataBoundary } from '../components/DataBoundary'
 import { DataTable } from '../components/DataTable'
-import { More, Notice, PageHead, Section } from '../components/ui'
+import { isWithheld, NoDetail } from '../components/NoDetail'
+import { Empty, More, Notice, PageHead, Section } from '../components/ui'
 import { ahead } from '../data/client'
 import { useDirectory, useFile, useNotes, useParam, useSeason } from '../data/hooks'
 import { number, percent, plural, shortEvent, signed, signedPercent } from '../utils/format'
@@ -17,7 +18,7 @@ export default function Strategies() {
   const directory = useDirectory(season)
   const events = detailedEvents(directory)
   const [asked, setEvent] = useParam('gp')
-  const event = events.find((entry) => entry.event_id === asked) ?? events.at(-1)!
+  const event = events.find((entry) => entry.event_id === asked) ?? events.at(-1)
   return (
     <>
       <PageHead
@@ -26,17 +27,27 @@ export default function Strategies() {
         lead="Ce que les pilotes ont fait, et ce qui l’accompagne. Une association entre un nombre d’arrêts et un résultat n’est pas la preuve d’un effet."
       >
         <SeasonSelect season={season} seasons={seasons} onChange={(next) => setSeason(next, ['gp', 'a', 'b'])} />
-        <EventSelect directory={directory} value={event.event_id} onChange={(next) => setEvent(next, ['a', 'b'])} />
+        {event && (
+          <EventSelect directory={directory} value={event.event_id} onChange={(next) => setEvent(next, ['a', 'b'])} />
+        )}
       </PageHead>
-      <Section
-        title={shortEvent(event.name)}
-        aside={<More to={links.event(season, event.event_id)}>Tout sur ce Grand Prix</More>}
-      >
-        <DataBoundary resetKey={event.event_id}>
-          <RaceStrategy directory={directory} root={`seasons/${season}/${event.event_id}`} />
-        </DataBoundary>
-      </Section>
-      <OverSeason season={season} />
+      {event ? (
+        <Section
+          title={shortEvent(event.name)}
+          aside={<More to={links.event(season, event.event_id)}>Tout sur ce Grand Prix</More>}
+        >
+          <DataBoundary resetKey={event.event_id}>
+            <RaceStrategy directory={directory} root={`seasons/${season}/${event.event_id}`} />
+          </DataBoundary>
+        </Section>
+      ) : (
+        <NoDetail kind="strategy" title="Aucune course détaillée cette saison">
+          Aucun Grand Prix de cette saison n’a encore ses tours et ses relais. Choisir une autre saison.
+        </NoDetail>
+      )}
+      <DataBoundary resetKey={String(season)}>
+        <OverSeason season={season} />
+      </DataBoundary>
     </>
   )
 }
@@ -46,6 +57,13 @@ function OverSeason({ season }: { season: number }) {
   const notes = useNotes()
   const expected = file.grid_expectation
   const arrival = (grid: number) => (expected ? expected.intercept + expected.slope * grid : null)
+  // Sans les relais, il n'y a pas de groupe à comparer. Le motif figure déjà en haut de page quand ils sont retenus.
+  if (!file.by_stops.length)
+    return isWithheld('strategy') ? null : (
+      <Empty title={`Aucun relais publié pour ${season}`}>
+        Le bilan par nombre d’arrêts demande au moins une course.
+      </Empty>
+    )
   return (
     <Section
       title={`La saison ${season} par nombre d’arrêts`}

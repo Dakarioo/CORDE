@@ -1,6 +1,6 @@
 import type { Contracts, FileEntry, ManifestKind } from '../types/contracts'
 import { DataError, prepare, verify } from './contract'
-import { ROOT } from './mode'
+import { ROOT, WITHHELD } from './mode'
 
 /**
  * Lecture des exports statiques. Chaque fichier est demandé une fois, vérifié, puis gardé en mémoire. Son adresse porte
@@ -49,7 +49,7 @@ export const load = <K extends keyof Contracts>(kind: K, path: string): Promise<
   once(path, async () => {
     const { files } = await loadRelease()
     const entry = files.get(path)
-    if (!entry) throw new DataError('missing', path)
+    if (!entry) throw new DataError(WITHHELD.has(kind) ? 'withheld' : 'missing', path)
     prepare(kind)
     return verify(kind, await fetchJson(`${path}?v=${entry.version}`), path)
   })

@@ -5,6 +5,7 @@ import { DeltaBars } from '../charts/DeltaBars'
 import { Figure } from '../charts/Figure'
 import { DataBoundary } from '../components/DataBoundary'
 import { DataTable } from '../components/DataTable'
+import { isWithheld, NoDetail } from '../components/NoDetail'
 import { Notice, PageHead, Section, Stats } from '../components/ui'
 import { ahead, loadOptional } from '../data/client'
 import { useDirectory, useFile, useNotes, usePair, useSeason, type Directory } from '../data/hooks'
@@ -224,7 +225,9 @@ function TimeGaps(props: PartProps) {
       title="Écarts de temps"
       lead="Temps de qualifications dans la dernière phase commune, et rythme sur les tours appariés."
     >
-      {asked ? (
+      {isWithheld('race_pace') && isWithheld('qualifying_results') ? (
+        <NoDetail kind="race_pace" title="Aucun détail publié pour ces courses" />
+      ) : asked ? (
         <DataBoundary label={`Lecture de ${files} fichiers`}>
           <GapFigure {...props} />
         </DataBoundary>

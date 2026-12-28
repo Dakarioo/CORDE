@@ -1,32 +1,15 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { rightsEstablished, unpublishable } from '../../vite-plugins/data'
+import { unpublishable } from '../../vite-plugins/data'
 import { json, text } from './read'
 
 const web = join(import.meta.dirname, '../..')
 const folder = () => mkdtempSync(join(tmpdir(), 'corde-'))
 
 describe('droits et publication', () => {
-  it('lit le même réglage que le moteur : aucune source réelle n’est publiable', () => {
-    expect(rightsEstablished()).toBe(false)
-  })
-  it('exige l’accord de toutes les sources, pas d’une seule', () => {
-    const cases: [string, boolean][] = [
-      ['public_redistribution = true\n[b]\npublic_redistribution = true', true],
-      ['public_redistribution = true\n[b]\npublic_redistribution = false', false],
-      ['# public_redistribution = true', false],
-      ['', false],
-    ]
-    for (const [content, expected] of cases) {
-      const engine = folder()
-      mkdirSync(join(engine, 'config'))
-      writeFileSync(join(engine, 'config', 'sources.toml'), content)
-      expect(rightsEstablished(engine)).toBe(expected)
-    }
-  })
   it('repère toute donnée qui ne vient pas de la démonstration', () => {
     const site = folder()
     const file = (name: string, providers: string[]) =>

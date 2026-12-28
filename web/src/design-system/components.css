@@ -605,6 +605,9 @@ a.card:hover {
   color: var(--fog);
   margin: 6px 0 18px;
 }
+.failure p:last-child {
+  margin-bottom: 0;
+}
 .failure code {
   font: 12px var(--mono);
   overflow-wrap: anywhere;

@@ -1,5 +1,6 @@
-import { Empty, More, PageHead, Tabs } from '../components/ui'
+import { More, PageHead, Tabs } from '../components/ui'
 import { DataBoundary } from '../components/DataBoundary'
+import { NoDetail } from '../components/NoDetail'
 import { ahead } from '../data/client'
 import { useDirectory, useFile, useOptionalFile, usePair, useParam, useSeason, type Directory } from '../data/hooks'
 import { Lab } from '../experiences/telemetry/Lab'
@@ -18,11 +19,11 @@ export default function Telemetry() {
   const events = detailedEvents(directory)
   const [askedEvent, setEvent] = useParam('gp')
   const [askedSession, setSession] = useParam('session')
-  const event = events.find((entry) => entry.event_id === askedEvent) ?? events.at(-1)!
+  const event = events.find((entry) => entry.event_id === askedEvent) ?? events.at(-1)
   const session = askedSession === 'R' ? 'R' : 'Q'
   const index = useOptionalFile(
     'telemetry_index',
-    `seasons/${season}/${event.event_id}/${session}/telemetry/index.json`,
+    `seasons/${season}/${event?.event_id}/${session}/telemetry/index.json`,
   )
   return (
     <>
@@ -32,7 +33,9 @@ export default function Telemetry() {
         lead="Deux tours superposés à la même position du circuit. Les courbes viennent de mesures reçues environ quatre fois par seconde, pas des données internes des écuries."
       >
         <SeasonSelect season={season} seasons={seasons} onChange={(next) => setSeason(next, ['gp', 'a', 'b'])} />
-        <EventSelect directory={directory} value={event.event_id} onChange={(next) => setEvent(next, ['a', 'b'])} />
+        {event && (
+          <EventSelect directory={directory} value={event.event_id} onChange={(next) => setEvent(next, ['a', 'b'])} />
+        )}
       </PageHead>
       <Tabs label="Séance" value={session} options={SESSIONS} onChange={(next) => setSession(next, ['a', 'b'])} />
       {index && index.laps.length > 1 ? (
@@ -40,12 +43,12 @@ export default function Telemetry() {
           <Pair directory={directory} index={index} />
         </DataBoundary>
       ) : (
-        <Empty title="Aucun tour publié pour cette séance">
+        <NoDetail kind="telemetry_index" title="Aucun tour publié pour cette séance">
           {session === 'R'
             ? 'La télémétrie de course n’est collectée que pour des tours demandés explicitement au moteur.'
             : 'Les mesures de cette séance manquent ou n’ont pas passé les contrôles.'}{' '}
           Choisir une autre séance ou un autre Grand Prix.
-        </Empty>
+        </NoDetail>
       )}
     </>
   )

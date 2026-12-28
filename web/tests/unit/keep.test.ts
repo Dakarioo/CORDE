@@ -60,6 +60,13 @@ describe('code des versions précédentes', () => {
     expect(release().code.slice(1)).toEqual([{}, {}])
   })
 
+  it('ne reprend rien quand le site change de données', async () => {
+    publish(version(before), version(older))
+    writeFileSync(join(folder, 'release.json'), JSON.stringify({ data: 'published', code: [version(now)] }))
+    expect(await keepPrevious(folder, read)).toEqual({ kept: 0, versions: 0, lost: [] })
+    expect(existsSync(join(folder, 'assets/index-bbbbbbbb.js'))).toBe(false)
+  })
+
   it('accepte un site en ligne qui ne tient pas encore cette liste', async () => {
     online = new Map([['release.json', '{"commit":"ancien","data":"demo"}']])
     expect(await keepPrevious(folder, read)).toEqual({ kept: 0, versions: 0, lost: [] })

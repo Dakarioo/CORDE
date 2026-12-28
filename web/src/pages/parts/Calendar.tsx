@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { links } from '../../app/routes'
+import { isWithheld } from '../../components/NoDetail'
 import { useFile, type Directory } from '../../data/hooks'
 import { winnerOf } from '../../data/select'
 import { shortDate, shortEvent } from '../../utils/format'
@@ -26,7 +27,7 @@ export function Calendar({ directory }: { directory: Directory }) {
                 {winner ? (
                   <>
                     Victoire de <b>{directory.driver(winner.driver_id)}</b>
-                    {!event.sessions.length && ', détail non publié'}
+                    {!event.sessions.length && (isWithheld('event') ? ', détail non autorisé' : ', détail non publié')}
                   </>
                 ) : (
                   'À venir'

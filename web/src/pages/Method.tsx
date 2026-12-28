@@ -8,6 +8,7 @@ import { useFile, useRelease } from '../data/hooks'
 import { MODE, MODE_LABEL, MODE_NOTE } from '../data/mode'
 import { date, number, plural } from '../utils/format'
 import { matches } from '../utils/search'
+import { Sources } from './parts/Sources'
 
 const STEPS = [
   { title: 'Collecter', text: 'Python interroge les sources, garde chaque réponse brute et respecte leurs limites de débit.' },
@@ -33,13 +34,16 @@ export default function Method() {
           </DataBoundary>
           {MODE === 'demo' && (
             <Notice title="Pourquoi une démonstration ?">
-              Les sources réelles interdisent ou n’autorisent pas clairement la redistribution. Le site montre donc un
-              championnat simulé, traité par le même moteur, avec les mêmes contrôles et les mêmes contrats que les
-              courses réelles analysées en local.
+              Aucun fournisseur n’a confirmé que CORDE peut remettre ses données en ligne, et l’accès gratuit à une API
+              ne vaut pas autorisation. Le site montre donc un championnat simulé, traité par le même moteur, avec les
+              mêmes contrôles et les mêmes contrats que les courses réelles analysées en local.
             </Notice>
           )}
         </div>
       </Section>
+      <DataBoundary label="Lecture des sources">
+        <Sources />
+      </DataBoundary>
       <Section title="De la source à l’écran" lead="Six étapes, chacune testée séparément.">
         <ol className="cards">
           {STEPS.map((step, i) => (
