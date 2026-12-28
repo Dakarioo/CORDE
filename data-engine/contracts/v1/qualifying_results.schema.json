@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "QualifyingRow": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "title": "Position",
+          "type": "integer"
+        },
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "phases_ms": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "description": "Durée en millisecondes",
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "description": "Durée en millisecondes",
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "description": "Durée en millisecondes",
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          ],
+          "title": "Phases Ms",
+          "type": "array"
+        },
+        "gaps_pct": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          ],
+          "title": "Gaps Pct",
+          "type": "array"
+        },
+        "missing": {
+          "additionalProperties": {
+            "enum": [
+              "absent",
+              "not_applicable",
+              "not_provided",
+              "invalid"
+            ],
+            "type": "string"
+          },
+          "description": "Motif de chaque temps vide, par phase",
+          "title": "Missing",
+          "type": "object"
+        },
+        "deleted_laps": {
+          "title": "Deleted Laps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "position",
+        "driver_id",
+        "constructor_id",
+        "phases_ms",
+        "gaps_pct",
+        "missing",
+        "deleted_laps"
+      ],
+      "title": "QualifyingRow",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "qualifying_results",
+      "default": "qualifying_results",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "type": "string"
+    },
+    "session": {
+      "const": "Q",
+      "default": "Q",
+      "title": "Session",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/QualifyingRow"
+      },
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "season",
+    "event_id",
+    "results"
+  ],
+  "title": "QualifyingFile",
+  "type": "object"
+}

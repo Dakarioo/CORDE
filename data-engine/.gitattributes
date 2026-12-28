@@ -1,0 +1,3 @@
+# Mêmes octets sous Windows et sous Linux : `corde contracts --check` compare les fichiers.
+* text=auto eol=lf
+*.gz binary

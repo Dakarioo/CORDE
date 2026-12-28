@@ -1,0 +1,197 @@
+{
+  "jolpica-constructor_standings": {
+    "collected_at": "2026-12-28T10:48:09.583188+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/constructorstandings.json?limit=100&offset=0"
+  },
+  "jolpica-constructor_standings-2025": {
+    "collected_at": "2026-12-28T11:16:39.718217+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/constructorstandings.json?limit=100&offset=0"
+  },
+  "jolpica-constructors": {
+    "collected_at": "2026-12-28T10:48:08.633699+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/constructors.json?limit=100&offset=0"
+  },
+  "jolpica-constructors-2025": {
+    "collected_at": "2026-12-28T11:16:38.671620+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/constructors.json?limit=100&offset=0"
+  },
+  "jolpica-driver_standings": {
+    "collected_at": "2026-12-28T10:48:08.830313+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/driverstandings.json?limit=100&offset=0"
+  },
+  "jolpica-driver_standings-2025": {
+    "collected_at": "2026-12-28T11:16:38.905861+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/driverstandings.json?limit=100&offset=0"
+  },
+  "jolpica-drivers": {
+    "collected_at": "2026-12-28T10:48:07.964826+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/drivers.json?limit=100&offset=0"
+  },
+  "jolpica-drivers-2025": {
+    "collected_at": "2026-12-28T11:16:37.790068+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/drivers.json?limit=100&offset=0"
+  },
+  "jolpica-laps": {
+    "collected_at": "2026-12-28T10:48:20.243128+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/23/laps.json?limit=100&offset=900"
+  },
+  "jolpica-pitstops": {
+    "collected_at": "2026-12-28T10:48:22.027963+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/23/pitstops.json?limit=100&offset=0"
+  },
+  "jolpica-qualifying": {
+    "collected_at": "2026-12-28T10:48:10.729014+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/23/qualifying.json?limit=100&offset=0"
+  },
+  "jolpica-races": {
+    "collected_at": "2026-12-28T10:48:07.773244+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/races.json?limit=100&offset=0"
+  },
+  "jolpica-races-2025": {
+    "collected_at": "2026-12-28T11:16:37.663035+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/races.json?limit=100&offset=0"
+  },
+  "jolpica-results": {
+    "collected_at": "2026-12-28T10:48:12.852849+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/23/results.json?limit=100&offset=0"
+  },
+  "jolpica-season_qualifying": {
+    "collected_at": "2026-12-28T11:47:06.675277+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/qualifying.json?limit=100&offset=500"
+  },
+  "jolpica-season_qualifying-2025": {
+    "collected_at": "2026-12-28T11:46:49.507699+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/qualifying.json?limit=100&offset=400"
+  },
+  "jolpica-season_results": {
+    "collected_at": "2026-12-28T11:47:03.661002+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/results.json?limit=100&offset=500"
+  },
+  "jolpica-season_results-2025": {
+    "collected_at": "2026-12-28T11:46:47.050120+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/results.json?limit=100&offset=400"
+  },
+  "jolpica-season_sprints": {
+    "collected_at": "2026-12-28T11:47:07.674762+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2026/sprint.json?limit=100&offset=100"
+  },
+  "jolpica-season_sprints-2025": {
+    "collected_at": "2026-12-28T11:46:50.374864+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.jolpi.ca/ergast/f1/2025/sprint.json?limit=100&offset=100"
+  },
+  "openf1-car_data-Q-12": {
+    "collected_at": "2026-12-28T10:48:22.438694+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/car_data?session_key=11432&driver_number=12&date%3E=2026-12-05T15%3A06%3A01.425%2B00%3A00&date%3C=2026-12-05T15%3A07%3A29.498%2B00%3A00"
+  },
+  "openf1-car_data-Q-63": {
+    "collected_at": "2026-12-28T10:48:23.364480+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/car_data?session_key=11432&driver_number=63&date%3E=2026-12-05T14%3A58%3A53.450%2B00%3A00&date%3C=2026-12-05T15%3A00%3A21.610%2B00%3A00"
+  },
+  "openf1-drivers-Q": {
+    "collected_at": "2026-12-28T10:48:10.811095+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/drivers?session_key=11432"
+  },
+  "openf1-drivers-R": {
+    "collected_at": "2026-12-28T10:48:12.925864+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/drivers?session_key=11436"
+  },
+  "openf1-laps-Q": {
+    "collected_at": "2026-12-28T10:48:10.911154+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/laps?session_key=11432"
+  },
+  "openf1-laps-R": {
+    "collected_at": "2026-12-28T10:48:13.941295+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/laps?session_key=11436"
+  },
+  "openf1-location-Q-12": {
+    "collected_at": "2026-12-28T10:48:22.547312+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/location?session_key=11432&driver_number=12&date%3E=2026-12-05T15%3A06%3A01.425%2B00%3A00&date%3C=2026-12-05T15%3A07%3A29.498%2B00%3A00"
+  },
+  "openf1-location-Q-63": {
+    "collected_at": "2026-12-28T10:48:23.587141+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/location?session_key=11432&driver_number=63&date%3E=2026-12-05T14%3A58%3A53.450%2B00%3A00&date%3C=2026-12-05T15%3A00%3A21.610%2B00%3A00"
+  },
+  "openf1-pit-R": {
+    "collected_at": "2026-12-28T10:48:15.801891+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/pit?session_key=11436"
+  },
+  "openf1-race_control-Q": {
+    "collected_at": "2026-12-28T10:48:12.027387+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/race_control?session_key=11432"
+  },
+  "openf1-race_control-R": {
+    "collected_at": "2026-12-28T10:48:14.822186+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/race_control?session_key=11436"
+  },
+  "openf1-session_result-Q": {
+    "collected_at": "2026-12-28T10:53:12.812824+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/session_result?session_key=11432"
+  },
+  "openf1-session_result-R": {
+    "collected_at": "2026-12-28T10:53:13.314632+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/session_result?session_key=11436"
+  },
+  "openf1-sessions": {
+    "collected_at": "2026-12-28T10:48:09.907002+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/sessions?year=2026"
+  },
+  "openf1-sessions-2025": {
+    "collected_at": "2026-12-28T11:16:39.895758+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/sessions?year=2025"
+  },
+  "openf1-stints-Q": {
+    "collected_at": "2026-12-28T10:48:11.859813+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/stints?session_key=11432"
+  },
+  "openf1-stints-R": {
+    "collected_at": "2026-12-28T10:48:14.099624+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/stints?session_key=11436"
+  },
+  "openf1-weather-Q": {
+    "collected_at": "2026-12-28T10:48:12.804802+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/weather?session_key=11432"
+  },
+  "openf1-weather-R": {
+    "collected_at": "2026-12-28T10:48:15.111408+00:00",
+    "licence": "CC BY-NC-SA 4.0",
+    "url": "https://api.openf1.org/v1/weather?session_key=11436"
+  }
+}

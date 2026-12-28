@@ -1,0 +1,25 @@
+name: Actualisation quotidienne
+
+on:
+  schedule:
+    # Loin des heures pleines, où GitHub retarde ou abandonne des exécutions.
+    - cron: "41 5 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    # Inactif tant que la variable de dépôt CORDE_SCHEDULE ne vaut pas « true ».
+    if: vars.CORDE_SCHEDULE == 'true'
+    # Les exécutions se suivent sans s'annuler ; celle en cours va au bout.
+    concurrency:
+      group: corde-data
+      queue: max
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/data-pipeline.yml
+    with:
+      action: refresh

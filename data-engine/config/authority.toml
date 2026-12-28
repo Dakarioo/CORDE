@@ -1,0 +1,54 @@
+# Une seule source fait autorité par donnée. Le « contrôle » ne sert qu'à détecter les divergences :
+# il ne remplace jamais silencieusement la valeur retenue.
+# Fichier de référence : ces règles sont appliquées par `transformations/` et `quality/`, et recopiées dans
+# reports/03_DATA_MODEL.md par scripts/make_data_dictionary.py. Le modifier ne change pas le calcul.
+
+[calendar]
+authority = "jolpica"
+check = "openf1"
+rule = "Rapprochement par instant UTC de départ de la course, jamais par nom ni par numéro de manche."
+
+[identity]
+authority = "jolpica"
+check = "openf1"
+rule = "Numéro de voiture valable pour une séance seulement, confirmé par le code à trois lettres."
+
+[race_result]
+authority = "jolpica"
+check = "openf1"
+rule = "Position, points et temps total comparés pour chaque pilote."
+
+[qualifying_result]
+authority = "jolpica"
+check = "openf1"
+rule = "Q1, Q2 et Q3 officiels comparés au meilleur tour valide recalculé."
+
+[standings]
+authority = "jolpica"
+rule = "Classements repris tels quels, jamais recalculés."
+
+[lap]
+authority = "openf1"
+check = "jolpica"
+rule = "Avant 2023, OpenF1 ne couvre pas : Jolpica deviendrait l'autorité (tours depuis 1996, sans secteurs)."
+
+[pit_stop]
+authority = "openf1"
+check = "jolpica"
+rule = "OpenF1 distingue voie des stands et immobilisation ; Jolpica ne donne que la voie des stands."
+
+[stint]
+authority = "openf1"
+rule = "Seule source gratuite testée pour les pneumatiques."
+
+[weather]
+authority = "openf1"
+rule = "Seule source gratuite testée."
+
+[race_control]
+authority = "openf1"
+rule = "Sert aussi à reconnaître les tours annulés et les neutralisations."
+
+[telemetry]
+authority = "openf1"
+rule = "FastF1 exige un abonnement F1TV depuis la version 3.9 : non utilisé."

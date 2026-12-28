@@ -1,0 +1,463 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Pace": {
+      "additionalProperties": false,
+      "properties": {
+        "laps": {
+          "description": "Tours retenus après exclusions",
+          "title": "Laps",
+          "type": "integer"
+        },
+        "is_reliable": {
+          "title": "Is Reliable",
+          "type": "boolean"
+        },
+        "best_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Ms"
+        },
+        "gap_to_best_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gap To Best Ms"
+        },
+        "mean_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Ms"
+        },
+        "median_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Ms"
+        },
+        "iqr_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Iqr Ms"
+        },
+        "detrended_stddev_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Régularité, tendance de relais retirée",
+          "title": "Detrended Stddev Ms"
+        }
+      },
+      "required": [
+        "laps",
+        "is_reliable",
+        "best_ms",
+        "gap_to_best_ms",
+        "mean_ms",
+        "median_ms",
+        "iqr_ms",
+        "detrended_stddev_ms"
+      ],
+      "title": "Pace",
+      "type": "object"
+    },
+    "PitStop": {
+      "additionalProperties": false,
+      "properties": {
+        "lap": {
+          "title": "Lap",
+          "type": "integer"
+        },
+        "pit_lane_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pit Lane Ms"
+        },
+        "stationary_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Stationary Ms"
+        },
+        "track_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "green",
+                "vsc",
+                "sc",
+                "red"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`red` : attente pendant une suspension",
+          "title": "Track Status"
+        }
+      },
+      "required": [
+        "lap",
+        "pit_lane_ms",
+        "stationary_ms"
+      ],
+      "title": "PitStop",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "RaceRow": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "title": "Position",
+          "type": "integer"
+        },
+        "finish": {
+          "title": "Finish",
+          "type": "string"
+        },
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "grid": {
+          "title": "Grid",
+          "type": "integer"
+        },
+        "laps": {
+          "title": "Laps",
+          "type": "integer"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        },
+        "total_time_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total Time Ms"
+        },
+        "pace": {
+          "$ref": "#/$defs/Pace"
+        },
+        "stints": {
+          "items": {
+            "$ref": "#/$defs/Stint"
+          },
+          "title": "Stints",
+          "type": "array"
+        },
+        "pit_stops": {
+          "items": {
+            "$ref": "#/$defs/PitStop"
+          },
+          "title": "Pit Stops",
+          "type": "array"
+        }
+      },
+      "required": [
+        "position",
+        "finish",
+        "driver_id",
+        "constructor_id",
+        "grid",
+        "laps",
+        "status",
+        "points",
+        "total_time_ms",
+        "pace",
+        "stints",
+        "pit_stops"
+      ],
+      "title": "RaceRow",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "Stint": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        },
+        "compound": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Compound"
+        },
+        "first_lap": {
+          "title": "First Lap",
+          "type": "integer"
+        },
+        "last_lap": {
+          "title": "Last Lap",
+          "type": "integer"
+        },
+        "tyre_age_at_start_laps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tyre Age At Start Laps"
+        },
+        "pace_laps": {
+          "title": "Pace Laps",
+          "type": "integer"
+        },
+        "median_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Ms"
+        },
+        "trend_ms_per_lap": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Carburant et piste compris : pas l'usure seule",
+          "title": "Trend Ms Per Lap"
+        },
+        "trend_r2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Trend R2"
+        }
+      },
+      "required": [
+        "number",
+        "compound",
+        "first_lap",
+        "last_lap",
+        "tyre_age_at_start_laps",
+        "pace_laps",
+        "median_ms",
+        "trend_ms_per_lap",
+        "trend_r2"
+      ],
+      "title": "Stint",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "race_results",
+      "default": "race_results",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "type": "string"
+    },
+    "session": {
+      "const": "R",
+      "default": "R",
+      "title": "Session",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/RaceRow"
+      },
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "season",
+    "event_id",
+    "results"
+  ],
+  "title": "RaceFile",
+  "type": "object"
+}

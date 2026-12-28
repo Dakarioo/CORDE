@@ -1,0 +1,374 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "DriverSeason": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constructors",
+          "type": "array"
+        },
+        "championship_position": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Championship Position"
+        },
+        "championship_points": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Championship Points"
+        },
+        "race_points": {
+          "title": "Race Points",
+          "type": "number"
+        },
+        "sprint_points": {
+          "title": "Sprint Points",
+          "type": "number"
+        },
+        "starts": {
+          "title": "Starts",
+          "type": "integer"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        },
+        "podiums": {
+          "title": "Podiums",
+          "type": "integer"
+        },
+        "points_finishes": {
+          "title": "Points Finishes",
+          "type": "integer"
+        },
+        "sprint_wins": {
+          "title": "Sprint Wins",
+          "type": "integer"
+        },
+        "best_finish": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Finish"
+        },
+        "mean_finish": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Finish"
+        },
+        "mean_positions_gained": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Positions Gained"
+        },
+        "retirements": {
+          "title": "Retirements",
+          "type": "integer"
+        },
+        "disqualifications": {
+          "title": "Disqualifications",
+          "type": "integer"
+        },
+        "did_not_start": {
+          "title": "Did Not Start",
+          "type": "integer"
+        },
+        "qualifyings": {
+          "title": "Qualifyings",
+          "type": "integer"
+        },
+        "qualifying_first_places": {
+          "description": "Premier des qualifications, avant pénalités de grille",
+          "title": "Qualifying First Places",
+          "type": "integer"
+        },
+        "q3_appearances": {
+          "title": "Q3 Appearances",
+          "type": "integer"
+        },
+        "mean_qualifying_position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Qualifying Position"
+        },
+        "median_qualifying_gap_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Qualifying Gap Pct"
+        }
+      },
+      "required": [
+        "driver_id",
+        "constructors",
+        "championship_position",
+        "championship_points",
+        "race_points",
+        "sprint_points",
+        "starts",
+        "wins",
+        "podiums",
+        "points_finishes",
+        "sprint_wins",
+        "best_finish",
+        "mean_finish",
+        "mean_positions_gained",
+        "retirements",
+        "disqualifications",
+        "did_not_start",
+        "qualifyings",
+        "qualifying_first_places",
+        "q3_appearances",
+        "mean_qualifying_position",
+        "median_qualifying_gap_pct"
+      ],
+      "title": "DriverSeason",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "TeammateSeason": {
+      "additionalProperties": false,
+      "properties": {
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "driver_a": {
+          "title": "Driver A",
+          "type": "string"
+        },
+        "driver_b": {
+          "title": "Driver B",
+          "type": "string"
+        },
+        "qualifyings": {
+          "title": "Qualifyings",
+          "type": "integer"
+        },
+        "qualifying_a_ahead": {
+          "title": "Qualifying A Ahead",
+          "type": "integer"
+        },
+        "median_qualifying_delta_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "B par rapport à A ; positif = B plus lent",
+          "title": "Median Qualifying Delta Pct"
+        },
+        "races": {
+          "title": "Races",
+          "type": "integer"
+        },
+        "both_classified": {
+          "title": "Both Classified",
+          "type": "integer"
+        },
+        "race_a_ahead": {
+          "description": "Courses où les deux sont classés et A devance B",
+          "title": "Race A Ahead",
+          "type": "integer"
+        },
+        "points_a": {
+          "title": "Points A",
+          "type": "number"
+        },
+        "points_b": {
+          "title": "Points B",
+          "type": "number"
+        }
+      },
+      "required": [
+        "constructor_id",
+        "driver_a",
+        "driver_b",
+        "qualifyings",
+        "qualifying_a_ahead",
+        "median_qualifying_delta_pct",
+        "races",
+        "both_classified",
+        "race_a_ahead",
+        "points_a",
+        "points_b"
+      ],
+      "title": "TeammateSeason",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "season_drivers",
+      "default": "season_drivers",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "drivers": {
+      "items": {
+        "$ref": "#/$defs/DriverSeason"
+      },
+      "title": "Drivers",
+      "type": "array"
+    },
+    "teammates": {
+      "items": {
+        "$ref": "#/$defs/TeammateSeason"
+      },
+      "title": "Teammates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "season",
+    "drivers",
+    "teammates"
+  ],
+  "title": "SeasonDriversFile",
+  "type": "object"
+}

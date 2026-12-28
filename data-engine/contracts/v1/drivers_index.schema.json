@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "DriverCareer": {
+      "additionalProperties": false,
+      "description": "Totaux des seules saisons chargées : ce n'est pas le palmarès d'une carrière.",
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "given_name": {
+          "title": "Given Name",
+          "type": "string"
+        },
+        "family_name": {
+          "title": "Family Name",
+          "type": "string"
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Code"
+        },
+        "nationality": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nationality"
+        },
+        "first_season": {
+          "title": "First Season",
+          "type": "integer"
+        },
+        "last_season": {
+          "title": "Last Season",
+          "type": "integer"
+        },
+        "seasons": {
+          "title": "Seasons",
+          "type": "integer"
+        },
+        "starts": {
+          "title": "Starts",
+          "type": "integer"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        },
+        "podiums": {
+          "title": "Podiums",
+          "type": "integer"
+        },
+        "qualifying_first_places": {
+          "title": "Qualifying First Places",
+          "type": "integer"
+        },
+        "sprint_wins": {
+          "title": "Sprint Wins",
+          "type": "integer"
+        },
+        "retirements": {
+          "title": "Retirements",
+          "type": "integer"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        },
+        "best_finish": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Finish"
+        },
+        "best_championship_position": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Championship Position"
+        }
+      },
+      "required": [
+        "driver_id",
+        "given_name",
+        "family_name",
+        "code",
+        "nationality",
+        "first_season",
+        "last_season",
+        "seasons",
+        "starts",
+        "wins",
+        "podiums",
+        "qualifying_first_places",
+        "sprint_wins",
+        "retirements",
+        "points",
+        "best_finish",
+        "best_championship_position"
+      ],
+      "title": "DriverCareer",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "drivers_index",
+      "default": "drivers_index",
+      "title": "Kind",
+      "type": "string"
+    },
+    "loaded_seasons": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Loaded Seasons",
+      "type": "array"
+    },
+    "drivers": {
+      "items": {
+        "$ref": "#/$defs/DriverCareer"
+      },
+      "title": "Drivers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "loaded_seasons",
+    "drivers"
+  ],
+  "title": "DriversIndex",
+  "type": "object"
+}

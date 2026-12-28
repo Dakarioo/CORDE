@@ -1,0 +1,54 @@
+[http]
+user_agent = "corde-data-engine/0.2.0"
+max_attempts = 5
+backoff_base_s = 1.0
+backoff_cap_s = 60.0
+# Au-delà, on s'arrête proprement au lieu de bloquer : la reprise se fera depuis Bronze.
+max_retry_after_s = 300.0
+
+[cache]
+# Durée pendant laquelle une réponse Bronze est réutilisée sans nouvel appel.
+season_ttl_h = 12
+# Saisons terminées : relues une fois par mois, et à chaque maintenance.
+history_ttl_h = 720
+provisional_ttl_h = 12
+# Tant qu'une séance récente n'est pas publiée, une réponse incomplète ne doit pas rester en cache.
+retry_ttl_h = 1
+# Passé ce délai après la fin de séance, les données sont considérées comme définitives.
+final_after_days = 7
+
+[history]
+# Résultats, qualifications et classements : chargés à partir de cette saison. OpenF1 (tours, télémétrie) débute
+# aussi en 2023 ; remonter plus loin n'apporterait que les résultats.
+first_season = 2023
+
+[refresh]
+# Délai après la fin théorique de la course avant la première collecte.
+settle_h = 4
+window_days = 14
+max_events = 2
+
+[quality]
+sector_sum_tolerance_ms = 2
+lap_reference_tolerance_ms = 1
+max_telemetry_gap_ms = 1500
+# Tour lent écarté du rythme au-delà de ce multiple de la médiane du pilote.
+slow_lap_ratio = 1.07
+min_laps_for_pace = 5
+
+[telemetry]
+window_margin_s = 2.0
+# Pilotes échantillonnés en qualifications, dans l'ordre du classement : deux requêtes OpenF1 chacun.
+drivers = 10
+# Grille commune du tracé comparé.
+grid_points = 300
+# Tracé d'un tour : budget de points et erreur admise sur la vitesse. Les points critiques passent toujours.
+trace_max_points = 220
+trace_speed_tolerance_kmh = 3.0
+
+[publication]
+max_file_gzip_kb = 250
+# Limite GitHub Pages : 1 Go par site. On s'arrête bien avant.
+max_total_mb = 700
+keep_releases = 5
+max_lag_h = 36

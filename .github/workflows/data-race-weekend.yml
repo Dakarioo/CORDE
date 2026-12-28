@@ -1,0 +1,49 @@
+name: Week-end de course
+
+on:
+  schedule:
+    # Toutes les trois heures du vendredi au lundi, en UTC.
+    - cron: "17 */3 * * 5,6,0,1"
+
+permissions:
+  contents: read
+
+jobs:
+  # Lit le calendrier déjà publié : aucune requête aux fournisseurs, et rien d'autre ne démarre si rien n'est dû.
+  plan:
+    # Inactif tant que la variable de dépôt CORDE_SCHEDULE ne vaut pas « true ».
+    if: vars.CORDE_SCHEDULE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+        working-directory: data-engine
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: uv run --no-dev python scripts/publication_store.py restore
+      - id: due
+        run: uv run --no-dev corde due
+
+  data:
+    needs: plan
+    if: needs.plan.outputs.due == 'true'
+    concurrency:
+      group: corde-data
+      queue: max
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/data-pipeline.yml
+    with:
+      action: refresh

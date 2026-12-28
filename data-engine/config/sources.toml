@@ -1,0 +1,21 @@
+# Fournisseurs. Les quotas sont volontairement sous les limites annoncées (limites relevées le 28/12/2026).
+
+[jolpica]
+base_url = "https://api.jolpi.ca/ergast/f1"
+documentation = "https://github.com/jolpica/jolpica-f1"
+# Annoncé : 4 requêtes/s et 500 requêtes/h sans authentification. À 2 requêtes/s, 4 réponses 429 sur 85 le 28/12/2026.
+rate_limits = [[1, 1.0], [400, 3600.0]]
+timeout_s = 30.0
+licence = "CC BY-NC-SA 4.0"
+licence_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+attribution = "Données historiques et résultats : jolpica-f1 (https://github.com/jolpica/jolpica-f1)"
+
+[openf1]
+base_url = "https://api.openf1.org/v1"
+documentation = "https://openf1.org/docs/"
+# Annoncé : 3 requêtes/s et 30 requêtes/min sur l'offre gratuite.
+rate_limits = [[2, 1.0], [25, 60.0]]
+timeout_s = 90.0
+licence = "CC BY-NC-SA 4.0"
+licence_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+attribution = "Tours, pneumatiques, météo et télémétrie : OpenF1 (https://openf1.org)"

@@ -1,0 +1,541 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Entry": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "car_number": {
+          "description": "Valable pour cette séance seulement",
+          "title": "Car Number",
+          "type": "integer"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "team_colour": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Team Colour"
+        }
+      },
+      "required": [
+        "driver_id",
+        "constructor_id",
+        "car_number",
+        "code",
+        "team_colour"
+      ],
+      "title": "Entry",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "QualitySummary": {
+      "additionalProperties": false,
+      "properties": {
+        "passed": {
+          "title": "Passed",
+          "type": "integer"
+        },
+        "not_tested": {
+          "title": "Not Tested",
+          "type": "integer"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "completeness_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Part des valeurs attendues réellement reçues",
+          "title": "Completeness Pct"
+        }
+      },
+      "required": [
+        "passed",
+        "not_tested",
+        "warnings"
+      ],
+      "title": "QualitySummary",
+      "type": "object"
+    },
+    "SessionInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "Q",
+            "R"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "title": "Ends At",
+          "type": "string"
+        },
+        "utc_offset_min": {
+          "title": "Utc Offset Min",
+          "type": "integer"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "weather": {
+          "$ref": "#/$defs/WeatherSummary"
+        }
+      },
+      "required": [
+        "code",
+        "starts_at",
+        "ends_at",
+        "utc_offset_min",
+        "entries",
+        "weather"
+      ],
+      "title": "SessionInfo",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "TeammateRow": {
+      "additionalProperties": false,
+      "properties": {
+        "session": {
+          "enum": [
+            "Q",
+            "R"
+          ],
+          "title": "Session",
+          "type": "string"
+        },
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "driver_a": {
+          "title": "Driver A",
+          "type": "string"
+        },
+        "driver_b": {
+          "title": "Driver B",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "qualifying_last_common_phase",
+            "race_median_pace"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Phase"
+        },
+        "laps_a": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Laps A"
+        },
+        "laps_b": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Laps B"
+        },
+        "value_a_ms": {
+          "description": "Durée en millisecondes",
+          "title": "Value A Ms",
+          "type": "integer"
+        },
+        "value_b_ms": {
+          "description": "Durée en millisecondes",
+          "title": "Value B Ms",
+          "type": "integer"
+        },
+        "delta_ms": {
+          "description": "B moins A ; positif = B plus lent",
+          "title": "Delta Ms",
+          "type": "integer"
+        },
+        "delta_pct": {
+          "title": "Delta Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "session",
+        "constructor_id",
+        "driver_a",
+        "driver_b",
+        "basis",
+        "phase",
+        "laps_a",
+        "laps_b",
+        "value_a_ms",
+        "value_b_ms",
+        "delta_ms",
+        "delta_pct"
+      ],
+      "title": "TeammateRow",
+      "type": "object"
+    },
+    "WeatherSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "readings": {
+          "title": "Readings",
+          "type": "integer"
+        },
+        "air_temperature_c": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Minimum, moyenne, maximum",
+          "title": "Air Temperature C"
+        },
+        "track_temperature_c": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Minimum, moyenne, maximum",
+          "title": "Track Temperature C"
+        },
+        "rain_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Part des relevés avec pluie, de 0 à 1",
+          "title": "Rain Share"
+        }
+      },
+      "required": [
+        "readings",
+        "air_temperature_c",
+        "track_temperature_c",
+        "rain_share"
+      ],
+      "title": "WeatherSummary",
+      "type": "object"
+    },
+    "WeekendRow": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "qualifying_position": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Qualifying Position"
+        },
+        "grid": {
+          "title": "Grid",
+          "type": "integer"
+        },
+        "finish": {
+          "title": "Finish",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        },
+        "positions_gained": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Positions Gained"
+        },
+        "implied_time_penalty_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Implied Time Penalty Ms"
+        }
+      },
+      "required": [
+        "driver_id",
+        "constructor_id",
+        "qualifying_position",
+        "grid",
+        "finish",
+        "status",
+        "points",
+        "positions_gained",
+        "implied_time_penalty_ms"
+      ],
+      "title": "WeekendRow",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "event",
+      "default": "event",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "circuit_id": {
+      "title": "Circuit Id",
+      "type": "string"
+    },
+    "sessions": {
+      "items": {
+        "$ref": "#/$defs/SessionInfo"
+      },
+      "title": "Sessions",
+      "type": "array"
+    },
+    "weekend": {
+      "items": {
+        "$ref": "#/$defs/WeekendRow"
+      },
+      "title": "Weekend",
+      "type": "array"
+    },
+    "teammates": {
+      "items": {
+        "$ref": "#/$defs/TeammateRow"
+      },
+      "title": "Teammates",
+      "type": "array"
+    },
+    "quality": {
+      "$ref": "#/$defs/QualitySummary"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "season",
+    "event_id",
+    "name",
+    "circuit_id",
+    "sessions",
+    "weekend",
+    "teammates",
+    "quality"
+  ],
+  "title": "EventFile",
+  "type": "object"
+}

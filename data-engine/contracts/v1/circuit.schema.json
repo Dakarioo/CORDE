@@ -1,0 +1,469 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Circuit": {
+      "additionalProperties": false,
+      "properties": {
+        "circuit_id": {
+          "title": "Circuit Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "locality": {
+          "title": "Locality",
+          "type": "string"
+        },
+        "country": {
+          "title": "Country",
+          "type": "string"
+        },
+        "latitude": {
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "title": "Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "circuit_id",
+        "name",
+        "locality",
+        "country",
+        "latitude",
+        "longitude"
+      ],
+      "title": "Circuit",
+      "type": "object"
+    },
+    "CircuitConstructor": {
+      "additionalProperties": false,
+      "properties": {
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "events": {
+          "title": "Events",
+          "type": "integer"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        },
+        "podiums": {
+          "title": "Podiums",
+          "type": "integer"
+        },
+        "retirements": {
+          "title": "Retirements",
+          "type": "integer"
+        },
+        "best_finish": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Finish"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        }
+      },
+      "required": [
+        "constructor_id",
+        "events",
+        "wins",
+        "podiums",
+        "retirements",
+        "best_finish",
+        "points"
+      ],
+      "title": "CircuitConstructor",
+      "type": "object"
+    },
+    "CircuitDriver": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "events": {
+          "title": "Events",
+          "type": "integer"
+        },
+        "first_season": {
+          "title": "First Season",
+          "type": "integer"
+        },
+        "last_season": {
+          "title": "Last Season",
+          "type": "integer"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        },
+        "best_finish": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Finish"
+        },
+        "mean_qualifying_gap_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Qualifying Gap Pct"
+        },
+        "mean_positions_gained": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Positions Gained"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        }
+      },
+      "required": [
+        "driver_id",
+        "events",
+        "first_season",
+        "last_season",
+        "wins",
+        "best_finish",
+        "mean_qualifying_gap_pct",
+        "mean_positions_gained",
+        "points"
+      ],
+      "title": "CircuitDriver",
+      "type": "object"
+    },
+    "CircuitEdition": {
+      "additionalProperties": false,
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "laps": {
+          "title": "Laps",
+          "type": "integer"
+        },
+        "starts": {
+          "title": "Starts",
+          "type": "integer"
+        },
+        "retirements": {
+          "title": "Retirements",
+          "type": "integer"
+        },
+        "winner_id": {
+          "title": "Winner Id",
+          "type": "string"
+        },
+        "winner_constructor_id": {
+          "title": "Winner Constructor Id",
+          "type": "string"
+        },
+        "winner_time_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Winner Time Ms"
+        },
+        "qualifying_first_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Qualifying First Id"
+        },
+        "won_from_first_qualifying_place": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Won From First Qualifying Place"
+        },
+        "best_qualifying_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Qualifying Ms"
+        },
+        "best_qualifying_driver_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Qualifying Driver Id"
+        },
+        "qualifying_gap_to_record_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Qualifying Gap To Record Pct"
+        },
+        "fastest_lap_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fastest Lap Ms"
+        },
+        "fastest_lap_driver_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fastest Lap Driver Id"
+        },
+        "race_lap_gap_to_record_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Race Lap Gap To Record Pct"
+        }
+      },
+      "required": [
+        "season",
+        "event_id",
+        "name",
+        "laps",
+        "starts",
+        "retirements",
+        "winner_id",
+        "winner_constructor_id",
+        "winner_time_ms",
+        "qualifying_first_id",
+        "won_from_first_qualifying_place",
+        "best_qualifying_ms",
+        "best_qualifying_driver_id",
+        "qualifying_gap_to_record_pct",
+        "fastest_lap_ms",
+        "fastest_lap_driver_id",
+        "race_lap_gap_to_record_pct"
+      ],
+      "title": "CircuitEdition",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "circuit",
+      "default": "circuit",
+      "title": "Kind",
+      "type": "string"
+    },
+    "circuit": {
+      "$ref": "#/$defs/Circuit"
+    },
+    "loaded_seasons": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Loaded Seasons",
+      "type": "array"
+    },
+    "editions": {
+      "items": {
+        "$ref": "#/$defs/CircuitEdition"
+      },
+      "title": "Editions",
+      "type": "array"
+    },
+    "drivers": {
+      "items": {
+        "$ref": "#/$defs/CircuitDriver"
+      },
+      "title": "Drivers",
+      "type": "array"
+    },
+    "constructors": {
+      "items": {
+        "$ref": "#/$defs/CircuitConstructor"
+      },
+      "title": "Constructors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "circuit",
+    "loaded_seasons",
+    "editions",
+    "drivers",
+    "constructors"
+  ],
+  "title": "CircuitFile",
+  "type": "object"
+}

@@ -1,0 +1,39 @@
+name: Entretien hebdomadaire
+
+on:
+  schedule:
+    - cron: "23 4 * * 3"
+
+permissions:
+  contents: read
+
+jobs:
+  # Deux requêtes réelles : les fournisseurs respectent-ils toujours le contrat attendu ?
+  providers:
+    # Inactif tant que la variable de dépôt CORDE_SCHEDULE ne vaut pas « true ».
+    if: vars.CORDE_SCHEDULE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: data-engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run pytest -m network
+
+  data:
+    if: vars.CORDE_SCHEDULE == 'true'
+    concurrency:
+      group: corde-data
+      queue: max
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/data-pipeline.yml
+    with:
+      action: maintain

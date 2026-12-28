@@ -1,0 +1,11 @@
+# Exceptions à la règle de construction des identifiants internes.
+# À remplir seulement si un fournisseur renomme une clé : l'ancien identifiant interne reste valable.
+# Exemple :
+# [driver.jolpica]
+# nouveau_nom_chez_jolpica = "drv_ancien_nom"
+
+[driver.jolpica]
+
+[constructor.jolpica]
+
+[circuit.jolpica]

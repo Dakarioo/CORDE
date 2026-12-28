@@ -1,0 +1,6 @@
+# Périmètre de la preuve de fonctionnement de la phase 01.
+season = 2026
+race_date = 2026-12-06
+sessions = ["Q", "R"]
+# Coéquipiers : même voiture, donc un facteur de confusion en moins.
+compare = ["ANT", "RUS"]

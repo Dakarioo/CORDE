@@ -1,0 +1,23 @@
+# Données : jamais dans Git (volume, licences, télémétrie brute)
+data/**
+!data/**/
+!data/**/.gitkeep
+publication/**
+!publication/.gitkeep
+
+# Environnement et caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+.ruff_cache/
+.ipynb_checkpoints/
+*.duckdb
+*.duckdb.wal
+*.tmp
+
+# Secrets
+.env
+.env.*
+!.env.example

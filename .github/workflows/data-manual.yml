@@ -1,0 +1,62 @@
+name: Traitement ciblé
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "refresh : une saison ; run : un Grand Prix ; export : recalculer ; rollback : revenir en arrière"
+        type: choice
+        options: [refresh, run, maintain, export, rollback]
+        default: refresh
+      season:
+        description: "refresh : saison (vide : année en cours)"
+        type: string
+        default: ""
+      backfill:
+        description: "refresh : ajouter aussi les Grands Prix anciens manquants"
+        type: boolean
+        default: false
+      max_events:
+        description: "refresh : nombre maximal de Grands Prix"
+        type: string
+        default: "2"
+      race_date:
+        description: "run : date UTC de la course, AAAA-MM-JJ"
+        type: string
+        default: ""
+      sessions:
+        description: "run : séances"
+        type: choice
+        options: ["Q,R", "Q", "R"]
+        default: "Q,R"
+      force:
+        description: "run : redemander même ce qui est en cache"
+        type: boolean
+        default: false
+      publication_id:
+        description: "rollback : identifiant de la publication à remettre en service"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    concurrency:
+      group: corde-data
+      queue: max
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/data-pipeline.yml
+    with:
+      action: ${{ inputs.action }}
+      season: ${{ inputs.season }}
+      backfill: ${{ inputs.backfill }}
+      max_events: ${{ inputs.max_events }}
+      race_date: ${{ inputs.race_date }}
+      sessions: ${{ inputs.sessions }}
+      force: ${{ inputs.force }}
+      publication_id: ${{ inputs.publication_id }}

@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CalendarEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "round": {
+          "description": "Peut changer si une manche est annulée : ne pas s'en servir de clé",
+          "title": "Round",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "circuit_id": {
+          "title": "Circuit Id",
+          "type": "string"
+        },
+        "race_start_utc": {
+          "format": "date-time",
+          "title": "Race Start Utc",
+          "type": "string"
+        },
+        "has_sprint": {
+          "title": "Has Sprint",
+          "type": "boolean"
+        },
+        "qualifying_start_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qualifying Start Utc"
+        },
+        "sessions": {
+          "description": "Séances publiées ; vide = pas encore de données",
+          "items": {
+            "enum": [
+              "Q",
+              "R"
+            ],
+            "type": "string"
+          },
+          "title": "Sessions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "event_id",
+        "round",
+        "name",
+        "circuit_id",
+        "race_start_utc",
+        "has_sprint",
+        "sessions"
+      ],
+      "title": "CalendarEvent",
+      "type": "object"
+    },
+    "Circuit": {
+      "additionalProperties": false,
+      "properties": {
+        "circuit_id": {
+          "title": "Circuit Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "locality": {
+          "title": "Locality",
+          "type": "string"
+        },
+        "country": {
+          "title": "Country",
+          "type": "string"
+        },
+        "latitude": {
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "title": "Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "circuit_id",
+        "name",
+        "locality",
+        "country",
+        "latitude",
+        "longitude"
+      ],
+      "title": "Circuit",
+      "type": "object"
+    },
+    "Constructor": {
+      "additionalProperties": false,
+      "properties": {
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nationality": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nationality"
+        }
+      },
+      "required": [
+        "constructor_id",
+        "name",
+        "nationality"
+      ],
+      "title": "Constructor",
+      "type": "object"
+    },
+    "ConstructorStanding": {
+      "additionalProperties": false,
+      "properties": {
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Position"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        },
+        "points_share_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Points Share Pct"
+        }
+      },
+      "required": [
+        "constructor_id",
+        "position",
+        "points",
+        "wins",
+        "points_share_pct"
+      ],
+      "title": "ConstructorStanding",
+      "type": "object"
+    },
+    "Driver": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "given_name": {
+          "title": "Given Name",
+          "type": "string"
+        },
+        "family_name": {
+          "title": "Family Name",
+          "type": "string"
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Code"
+        },
+        "date_of_birth": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Date Of Birth"
+        },
+        "nationality": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nationality"
+        }
+      },
+      "required": [
+        "driver_id",
+        "given_name",
+        "family_name",
+        "code",
+        "date_of_birth",
+        "nationality"
+      ],
+      "title": "Driver",
+      "type": "object"
+    },
+    "DriverStanding": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Position"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        },
+        "wins": {
+          "title": "Wins",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "driver_id",
+        "position",
+        "points",
+        "wins"
+      ],
+      "title": "DriverStanding",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.1.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "season",
+      "default": "season",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/CalendarEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "circuits": {
+      "items": {
+        "$ref": "#/$defs/Circuit"
+      },
+      "title": "Circuits",
+      "type": "array"
+    },
+    "drivers": {
+      "items": {
+        "$ref": "#/$defs/Driver"
+      },
+      "title": "Drivers",
+      "type": "array"
+    },
+    "constructors": {
+      "items": {
+        "$ref": "#/$defs/Constructor"
+      },
+      "title": "Constructors",
+      "type": "array"
+    },
+    "driver_standings": {
+      "items": {
+        "$ref": "#/$defs/DriverStanding"
+      },
+      "title": "Driver Standings",
+      "type": "array"
+    },
+    "constructor_standings": {
+      "items": {
+        "$ref": "#/$defs/ConstructorStanding"
+      },
+      "title": "Constructor Standings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "season",
+    "events",
+    "circuits",
+    "drivers",
+    "constructors",
+    "driver_standings",
+    "constructor_standings"
+  ],
+  "title": "SeasonFile",
+  "type": "object"
+}

@@ -1,0 +1,109 @@
+# CORDE : moteur de données
+
+Moteur Python qui collecte des données de Formule 1, les contrôle, calcule des indicateurs et publie des fichiers JSON pour un futur site statique. Il fonctionne sans interface et sans serveur.
+
+Projet non officiel, sans lien avec la Formule 1. Usage non commercial.
+
+## Installation
+
+Il faut [uv](https://docs.astral.sh/uv/) ; il installe lui-même Python 3.12. Depuis le dossier `CORDE`, sous Windows :
+
+```powershell
+winget install astral-sh.uv
+cd data-engine
+uv sync
+```
+
+## Démonstration
+
+```powershell
+uv run corde demo
+```
+
+La commande traite les qualifications et la course d'Abu Dhabi 2026, compare Antonelli et Russell, affiche les contrôles et publie le résultat. La première exécution charge aussi les résultats des saisons 2023 à 2026 : voir les durées mesurées dans [AUTOMATION_TEST_RESULTS.md](reports/AUTOMATION_TEST_RESULTS.md). Les suivantes relisent les réponses conservées : 12 heures pour la saison en cours, 30 jours pour les saisons terminées, sans limite pour un Grand Prix définitif.
+
+Résultat attendu :
+
+```
+  pilote  qualif  Q1        Q2        Q3        grille  arrivée  meilleur  médiane   tours  régularité
+  ANT     2       1:25.142  1:24.692  1:24.073  2       3        1:28.226  1:29.101  50     233 ms
+  RUS     3       1:24.965  1:24.495  1:24.160  3       4        1:27.850  1:29.250  50     454 ms
+```
+
+Pour rejouer la démonstration sans réseau après une première collecte :
+
+```powershell
+uv run corde demo --offline
+```
+
+## Commandes
+
+| Commande | Effet |
+| --- | --- |
+| `uv run corde run --race-date 2026-11-29` | Collecte, contrôle et publie un Grand Prix |
+| `uv run corde run --race-date 2026-07-05 --no-publish` | Même chose, sans publier |
+| `uv run corde refresh --dry-run` | Affiche ce qui serait actualisé |
+| `uv run corde refresh` | Actualise les Grands Prix récents, manquants, provisoires ou corrigés, et le catalogue |
+| `uv run corde refresh --backfill --max-events 2` | Ajoute aussi des Grands Prix anciens |
+| `uv run corde maintain` | Relit toutes les saisons, reprend les corrections, vérifie Bronze et rejoue les contrôles |
+| `uv run corde export` | Recalcule Gold et tous les exports, sans requête |
+| `uv run corde export --from-bronze` | Refait aussi Silver, après une évolution du code |
+| `uv run corde replay --race-date 2026-12-06 --as-of 2026-12-28T12:00:00 --into <dossier>` | Refait un calcul avec les réponses connues à cette date |
+| `uv run corde due` | Grands Prix à traiter d'après le calendrier publié, sans requête |
+| `uv run corde status` | Bilan : sources, fraîcheur, qualité, taille des exports |
+| `uv run corde freshness` | Code 1 si la dernière course manque |
+| `uv run corde rollback <identifiant>` | Remet en service une publication conservée |
+| `uv run corde contracts --check` | Vérifie les JSON Schema |
+| `uv run corde archive` | Crée une archive de Bronze, Silver et du journal |
+
+Options utiles de `run` : `--sessions Q`, `--compare ANT,RUS`, `--offline`, `--force`. `uv run corde <commande> --help` donne le détail.
+
+Les commandes qui écrivent prennent un verrou : une seconde s'arrête aussitôt. Elles laissent leur bilan dans `data/reports/latest.md`.
+
+## Tests
+
+```powershell
+uv run pytest -n auto
+uv run ruff check .
+uv run pytest -m network
+uv run python scripts/demonstrate.py --into <dossier vide>
+```
+
+La première commande fonctionne sans réseau, sur des réponses réelles réduites. La troisième envoie deux vraies requêtes. La dernière refait toute la chaîne sur un vrai Grand Prix dans un dossier isolé : collecte, seconde exécution, panne des fournisseurs, rejeu.
+
+## Où trouver quoi
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/corde/` | Code du moteur |
+| `src/corde/web_exports/` | Module qui produit les fichiers du site, indépendant de la collecte |
+| `config/` | Quotas, seuils, règles d'autorité, définition des indicateurs |
+| `data/` | Bronze, Silver, Gold, journal, bilans (hors Git) |
+| `publication/` | Fichiers destinés au web (hors Git) |
+| `contracts/v1/` | JSON Schema des fichiers publiés |
+| `scripts/` | Fixtures, documentation générée, démonstration, conservation de la publication |
+| `reports/` | Rapports ; commencer par [PHASE_02_FINAL_REPORT.md](reports/PHASE_02_FINAL_REPORT.md) |
+
+| Question | Rapport |
+| --- | --- |
+| Comment la chaîne fonctionne-t-elle ? | [PIPELINE_ARCHITECTURE.md](reports/PIPELINE_ARCHITECTURE.md) |
+| Quand une donnée est-elle redemandée ? | [INGESTION_STRATEGY.md](reports/INGESTION_STRATEGY.md) |
+| Que doit lire le futur site ? | [WEB_EXPORT_SPECIFICATION.md](reports/WEB_EXPORT_SPECIFICATION.md) |
+| Que vaut chaque donnée ? | [DATA_QUALITY_REPORT.md](reports/DATA_QUALITY_REPORT.md) |
+| Que signifie chaque indicateur ? | [05_ANALYTICS_CATALOG.md](reports/05_ANALYTICS_CATALOG.md) |
+| Quelles colonnes en Silver ? | [03_DATA_MODEL.md](reports/03_DATA_MODEL.md) |
+
+`data/gold/corde.duckdb` s'ouvre avec n'importe quel client DuckDB.
+
+## Automatisation
+
+Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour le déploiement sur GitHub Pages. Aucune actualisation n'a encore été exécutée sur GitHub. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md).
+
+## Sources et licence des données
+
+| Source | Données | Licence |
+| --- | --- | --- |
+| [jolpica-f1](https://github.com/jolpica/jolpica-f1) | Calendrier, résultats, classements | CC BY-NC-SA 4.0 |
+| [OpenF1](https://openf1.org) | Tours, pneus, météo, télémétrie | CC BY-NC-SA 4.0 |
+
+Les fichiers publiés héritent de ces conditions : attribution, usage non commercial, partage à l'identique.

@@ -1,0 +1,166 @@
+name: Pipeline de données
+
+# Étapes communes aux quatre déclencheurs : data-daily, data-race-weekend, data-maintenance et data-manual.
+# Ce fichier ne se lance pas seul. L'appelant porte le verrou `corde-data` : jamais deux écritures en même temps.
+on:
+  workflow_call:
+    inputs:
+      action:
+        description: "refresh, run, maintain, export ou rollback"
+        type: string
+        required: true
+      season:
+        type: string
+        default: ""
+      race_date:
+        type: string
+        default: ""
+      sessions:
+        type: string
+        default: "Q,R"
+      backfill:
+        type: boolean
+        default: false
+      max_events:
+        type: string
+        default: ""
+      force:
+        type: boolean
+        default: false
+      publication_id:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # archives de la Release « data-publication »
+    defaults:
+      run:
+        shell: bash # active pipefail
+        working-directory: data-engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+
+      # Bronze n'est ici qu'un cache : il évite de redemander aux fournisseurs ce qui a déjà été collecté.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data-engine/data/bronze
+            data-engine/data/journal
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: data-
+
+      # Échoue si la publication précédente existe mais ne peut pas être reprise.
+      - name: Reprendre la dernière publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: uv run --no-dev python scripts/publication_store.py restore
+
+      - name: Exécuter
+        id: execute
+        continue-on-error: true # un Grand Prix en échec n'empêche pas de conserver les autres
+        env:
+          ACTION: ${{ inputs.action }}
+          SEASON: ${{ inputs.season }}
+          RACE_DATE: ${{ inputs.race_date }}
+          SESSIONS: ${{ inputs.sessions }}
+          BACKFILL: ${{ inputs.backfill }}
+          MAX_EVENTS: ${{ inputs.max_events }}
+          FORCE: ${{ inputs.force }}
+          PUBLICATION_ID: ${{ inputs.publication_id }}
+        run: |
+          case "$ACTION" in
+            refresh)
+              arguments=(refresh)
+              if [ -n "$SEASON" ]; then arguments+=(--season "$SEASON"); fi
+              if [ "$BACKFILL" = "true" ]; then arguments+=(--backfill); fi
+              if [ -n "$MAX_EVENTS" ]; then arguments+=(--max-events "$MAX_EVENTS"); fi ;;
+            run)
+              arguments=(run --race-date "$RACE_DATE" --sessions "$SESSIONS")
+              if [ "$FORCE" = "true" ]; then arguments+=(--force); fi ;;
+            maintain) arguments=(maintain) ;;
+            export) arguments=(export --from-bronze) ;;
+            rollback) arguments=(rollback "$PUBLICATION_ID") ;;
+            *) echo "Action inconnue : $ACTION" >&2; exit 1 ;;
+          esac
+          before=$(cat publication/current.json 2>/dev/null || true)
+          code=0
+          uv run --no-dev corde "${arguments[@]}" || code=$?
+          after=$(cat publication/current.json 2>/dev/null || true)
+          if [ "$before" != "$after" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+
+      - name: Conserver la nouvelle publication
+        if: steps.execute.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: uv run --no-dev python scripts/publication_store.py save
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: |
+            data-engine/data/bronze
+            data-engine/data/journal
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bilan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            data-engine/data/journal
+            data-engine/data/quality
+            data-engine/data/reports
+          retention-days: 30
+
+      # Inactif tant que la variable de dépôt CORDE_PAGES ne vaut pas « true ».
+      - name: Préparer les fichiers du site
+        if: vars.CORDE_PAGES == 'true'
+        run: |
+          id=$(uv run --no-dev python -c "import json; print(json.load(open('publication/current.json'))['publication_id'], end='')")
+          mkdir -p "$RUNNER_TEMP/site/data"
+          cp -R "publication/releases/$id/v1" "$RUNNER_TEMP/site/data/v1"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: vars.CORDE_PAGES == 'true'
+        with:
+          path: ${{ runner.temp }}/site
+
+      # L'échec du workflow déclenche le courriel de GitHub : c'est l'alerte.
+      - name: Vérifier l'issue et la fraîcheur
+        if: always()
+        env:
+          OUTCOME: ${{ steps.execute.outcome }}
+        run: |
+          code=0
+          uv run --no-dev corde freshness || code=1
+          if [ "$OUTCOME" != "success" ]; then echo "Exécution en échec : voir le bilan"; code=1; fi
+          exit "$code"
+
+  deploy:
+    needs: update
+    # Se fait même si un Grand Prix a échoué : la publication reprise est toujours une publication validée.
+    if: ${{ !cancelled() && vars.CORDE_PAGES == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
