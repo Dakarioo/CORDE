@@ -1,10 +1,13 @@
 name: Vérifier le site
 
-# Vérification seulement : ce fichier ne publie rien et n'active pas GitHub Pages.
+# Vérification seulement : ce fichier ne publie rien. Sur `main`, « Publier la démonstration » l'appelle avant de publier.
 on:
   push:
+    branches-ignore: [main]
     paths:
       - "web/**"
+      - "!web/reports/**"
+      - "!web/**/*.md"
       - "data-engine/contracts/**"
       - "data-engine/config/sources.toml"
       - "identite/directions/D_ligne_pure/**"
@@ -12,17 +15,24 @@ on:
   pull_request:
     paths:
       - "web/**"
+      - "!web/reports/**"
+      - "!web/**/*.md"
       - "data-engine/contracts/**"
       - "data-engine/config/sources.toml"
       - "identite/directions/D_ligne_pure/**"
       - ".github/workflows/web-ci.yml"
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: web-${{ github.ref }}
-  cancel-in-progress: true
+  group: web-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
@@ -36,6 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -43,10 +54,12 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run format:check
       - run: npm run contracts:check
       - run: npm test
       - run: npm run build
+      - run: npm run inspect
       - run: npm run measure -- --sizes
       - name: Refuser les exports réels tant que les droits ne sont pas établis
         run: |
@@ -55,15 +68,22 @@ jobs:
           fi
 
   browser:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - { name: "Chrome 1/3", engine: chromium, tests: "--project=bureau --project=portable --project=tablette --project=telephone --shard=1/3" }
+          - { name: "Chrome 2/3", engine: chromium, tests: "--project=bureau --project=portable --project=tablette --project=telephone --shard=2/3" }
+          - { name: "Chrome 3/3", engine: chromium, tests: "--project=bureau --project=portable --project=tablette --project=telephone --shard=3/3" }
+          - { name: "Firefox", engine: firefox, tests: "--project=firefox" }
+          - { name: "WebKit", engine: webkit, tests: "--project=webkit --project=webkit-iphone --project=webkit-ipad" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -71,8 +91,10 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run build
-      - run: npm run e2e -- --shard="$SHARD/3"
+      - run: npx playwright install --with-deps --only-shell "$ENGINE"
         env:
-          SHARD: ${{ matrix.shard }}
+          ENGINE: ${{ matrix.engine }}
+      - run: npm run build
+      - run: npm run e2e -- $TESTS
+        env:
+          TESTS: ${{ matrix.tests }}

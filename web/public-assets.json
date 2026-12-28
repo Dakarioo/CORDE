@@ -1,0 +1,25 @@
+{
+  "files": {
+    "assets/favicon.svg": "8c01901879af4388fe85cb252f8c948307e1419a2642a5451fc609c11fb96665",
+    "assets/fonts/ibm-plex-mono-LICENSE.txt": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d",
+    "assets/fonts/ibm-plex-mono-latin-400-normal.woff2": "8e78b2a9c6e08d97f5a6b1a8a3d1fd6859ee314e52eb23e5097e108e41128dbc",
+    "assets/fonts/manrope-LICENSE.txt": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+    "assets/fonts/manrope-latin-wght-normal.woff2": "8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46",
+    "assets/icon-180.png": "efed50bbca610e3db53902496ce3f9dbc8a02cd365cbed9fec9df42a04633d11",
+    "assets/mark.svg": "8974271bc16e81dd3351711ed98c6c31190f09ba1e62c7931adb8d9fb0ac74e9",
+    "assets/models/c01.glb": "d92ac4370f772d8bbed6d8f88dfa25941c92bebede925e285dfb56e959a2e25b",
+    "assets/posters/ailerons.webp": "f2cbf922a626c4b6b5a0687431743b910ef3824c715cf02b59ba6836544557a9",
+    "assets/posters/apparition.webp": "2b0a75024fda47f365d2762820793298be33f2b2d9231094176810d0f376ad44",
+    "assets/posters/arriere.webp": "45d2865aa2c765692943f331577a5a2df05b69cd3c418fca3f2149bca1f9bf1d",
+    "assets/posters/avant.webp": "96cbede78580ad91e07bdf8085b4f877beb357e901dc80b88910b31e4d9b3ff5",
+    "assets/posters/chassis.webp": "203a0e0f8abec242b252f66351091818a7f567d4d5a73e66b77fc4b72ed0213a",
+    "assets/posters/decomposition.webp": "4fb919511e3277c4e81c3f0e8d317d130c5d437e98b62732f2feb1699bf0c8de",
+    "assets/posters/freins.webp": "8b2b9244565b31f40715b2109875c3e8cdcf977a136dc9c3808c60979cbfeff3",
+    "assets/posters/habitacle.webp": "d76fa1db56db9e79597a1577cea06d14e1f6a844a073b980967e119bf04d3a3b",
+    "assets/posters/pilotes.webp": "5b9744d0547a618ee583501fd9c433953c71ef964f1231028311e2e8a6814cd4",
+    "assets/posters/pneus.webp": "692f39fbc934fe2e7b3801ca883494fae30a004cfb39b9ae87412e3249fc572f",
+    "assets/posters/recomposition.webp": "3af29e8d731ebc537f50bca5b0925cf240b84466f987af741d95f2edffee510f",
+    "assets/share.jpg": "4422fb74caa960824e45f10c0aa97fd8bee39c74a2ed4c4e69389f9961eeed00",
+    "data/demo/v1/manifest.json": "89425e02fe290e6568fd097c5e8ddf7dcd0341e78dec429329a0e4194b3df25e"
+  }
+}

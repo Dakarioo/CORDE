@@ -1,0 +1,141 @@
+name: Publier la démonstration
+
+# Met en ligne le site et son championnat fictif sur https://dakarioo.github.io/CORDE/.
+# Aucune donnée d'OpenF1 ni de Jolpica ne passe ici : l'artefact est contrôlé fichier par fichier avant l'envoi.
+#
+# `data-pipeline.yml` publiera un jour des données réelles, si les fournisseurs l'autorisent et si la variable de dépôt
+# CORDE_PAGES vaut « true ». Un dépôt n'a qu'un site : ce workflow s'arrête alors, pour ne pas écraser cette publication.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "!web/reports/**"
+      - "!web/**/*.md"
+      - "data-engine/contracts/**"
+      - "data-engine/config/sources.toml"
+      - "identite/directions/D_ligne_pure/**"
+      - ".github/workflows/web-ci.yml"
+      - ".github/workflows/web-pages.yml"
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Retour arrière : commit complet de main à remettre en ligne. Vide pour publier l'état actuel."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# Une seule mise en ligne à la fois, jamais interrompue en route.
+concurrency:
+  group: corde-pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source:
+    if: github.ref == 'refs/heads/main' && vars.CORDE_PAGES != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.choose.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Choisir le commit, qui doit appartenir à main
+        id: choose
+        env:
+          ASKED: ${{ inputs.commit }}
+        run: |
+          commit="${ASKED:-$GITHUB_SHA}"
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::Un commit complet de 40 caractères est attendu"; exit 1; fi
+          if ! git merge-base --is-ancestor "$commit" "$GITHUB_SHA"; then echo "::error::Ce commit n'est pas dans main"; exit 1; fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: source
+    uses: ./.github/workflows/web-ci.yml
+    with:
+      commit: ${{ needs.source.outputs.commit }}
+
+  build:
+    needs: source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - name: Refuser tout fichier imprévu, donnée réelle, secret ou métadonnée
+        run: npm run inspect -- --inventory "$RUNNER_TEMP/inventaire.json"
+        working-directory: web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inventaire
+          path: ${{ runner.temp }}/inventaire.json
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: web/dist
+
+  deploy:
+    needs: [source, tests, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Un déploiement réussi ne prouve pas que le site répond : on relit l'adresse publique.
+  verify:
+    needs: [source, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: web
+    env:
+      CORDE_SITE: ${{ needs.deploy.outputs.url }}
+      COMMIT: ${{ needs.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: inventaire
+          path: ${{ runner.temp }}
+      - run: npm ci
+      - run: node scripts/verify-live.mjs "$CORDE_SITE" "$RUNNER_TEMP/inventaire.json" "$COMMIT"
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run e2e -- --project=bureau pages.spec site.spec

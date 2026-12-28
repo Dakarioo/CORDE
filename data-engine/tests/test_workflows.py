@@ -32,7 +32,7 @@ def jobs(names=WORKFLOWS):
 
 
 def test_les_quatre_declencheurs_existent():
-    assert WORKFLOWS.keys() == CALLERS | {"data-pipeline", "data-engine-ci", "web-ci"}
+    assert WORKFLOWS.keys() == CALLERS | {"data-pipeline", "data-engine-ci", "web-ci", "web-pages"}
     assert {name for name in CALLERS if "schedule" in triggers(WORKFLOWS[name])} == CALLERS - {"data-manual"}
     assert list(triggers(WORKFLOWS["data-manual"])) == ["workflow_dispatch"]
     assert list(triggers(PIPELINE)) == ["workflow_call"]
@@ -107,6 +107,22 @@ def test_aucune_donnee_ne_sort_sans_droits_etablis():
             paths = step["with"]["path"].split()
             assert not [path for path in paths if re.search(r"publication|bronze|silver|gold", path)], step["name"]
             assert "!data-engine/data/journal/changes-*" in paths
+
+
+def test_la_demonstration_part_seulement_de_main_apres_tous_les_controles():
+    """Elle ne touche jamais au moteur, et s'efface si la publication de données réelles est un jour activée."""
+    workflow = WORKFLOWS["web-pages"]
+    steps = {name: job.get("steps", []) for name, job in workflow["jobs"].items()}
+    assert triggers(workflow)["push"]["branches"] == ["main"]
+    assert workflow["jobs"]["source"]["if"] == "github.ref == 'refs/heads/main' && vars.CORDE_PAGES != 'true'"
+    assert workflow["concurrency"] == {"group": "corde-pages", "cancel-in-progress": False}
+    assert set(workflow["jobs"]["deploy"]["needs"]) == {"source", "tests", "build"}
+    assert workflow["jobs"]["verify"]["needs"] == ["source", "deploy"]
+    assert {name for name, job in workflow["jobs"].items() if "permissions" in job} == {"deploy"}
+    sent = next(i for i, step in enumerate(steps["build"]) if "upload-pages-artifact" in step.get("uses", ""))
+    assert any("npm run inspect" in step.get("run", "") for step in steps["build"][:sent])
+    assert not [step for job in steps.values() for step in job if "uv run" in step.get("run", "")]
+    assert "web-pages" not in str([WORKFLOWS[name] for name in CALLERS | {"data-pipeline"}])
 
 
 def test_les_declenchements_programmes_restent_inactifs_sans_variable_de_depot():
