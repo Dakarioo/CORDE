@@ -32,7 +32,7 @@ def jobs(names=WORKFLOWS):
 
 
 def test_les_quatre_declencheurs_existent():
-    assert WORKFLOWS.keys() == CALLERS | {"data-pipeline", "data-engine-ci"}
+    assert WORKFLOWS.keys() == CALLERS | {"data-pipeline", "data-engine-ci", "web-ci"}
     assert {name for name in CALLERS if "schedule" in triggers(WORKFLOWS[name])} == CALLERS - {"data-manual"}
     assert list(triggers(WORKFLOWS["data-manual"])) == ["workflow_dispatch"]
     assert list(triggers(PIPELINE)) == ["workflow_call"]
