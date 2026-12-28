@@ -273,6 +273,25 @@ def test_une_telemetrie_vide_ne_bloque_pas_le_reste(workshop, name):
     assert any("télémétrie" in text for text in load(workshop, EventFile, "event.json").quality.warnings)
 
 
+def test_un_disqualifie_annonce_a_zero_tour_ne_passe_pas_pour_un_abandon_au_depart(workshop):
+    """Chine 2025 : Jolpica annonce 0 tour pour trois disqualifiés, mais liste leurs 56 tours."""
+
+    def disqualify(payload):
+        result = payload["MRData"]["RaceTable"]["Races"][0]["Results"][-1]
+        result |= {"status": "Disqualified", "positionText": "D", "laps": "0"}
+        result.pop("FastestLap", None)
+        return payload
+
+    workshop.providers.alter |= {"jolpica-results": disqualify, "jolpica-season_results": disqualify}
+    engine = workshop.engine()
+    engine.ingest(RACE_DATE, ["R"], force=["R"])
+    engine.build()
+    assert engine.check(EVENT).status_of("official_laps") == "pass"
+    missing = engine.pipeline.lake.read("missing_value", season=2026, event=EVENT)
+    reasons = missing.filter((pl.col("table_name") == "race_result") & (pl.col("column_name") == "fastest_lap_ms"))
+    assert "disqualifie_sans_detail" in reasons["rule"].to_list()
+
+
 def test_un_capteur_muet_est_signale_sans_bloquer_la_construction(workshop):
     """Tour 19 de Russell, qualifications de Miami 2025 : 320 mesures, toutes à zéro."""
     channels = ("speed", "rpm", "n_gear", "throttle", "brake")

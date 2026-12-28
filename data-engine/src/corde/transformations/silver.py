@@ -394,7 +394,11 @@ class EventBuilder:
         if retired:
             motives["total_time_ms"] = (Missing.NOT_APPLICABLE, "pilote_non_classe")
         if laps == 0:
-            motives["fastest_lap_number"] = motives["fastest_lap_ms"] = (Missing.NOT_APPLICABLE, "aucun_tour_termine")
+            # Jolpica annonce aussi 0 tour pour certains disqualifiés arrivés au bout (Chine 2025).
+            reason = (Missing.NOT_APPLICABLE, "aucun_tour_termine")
+            if row["positionText"] == "D":
+                reason = (Missing.NOT_PROVIDED, "disqualifie_sans_detail")
+            motives["fastest_lap_number"] = motives["fastest_lap_ms"] = reason
         self._add(
             "race_result",
             {

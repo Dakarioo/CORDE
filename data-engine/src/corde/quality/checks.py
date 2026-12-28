@@ -279,7 +279,8 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
             """SELECT count(*), count(*) FILTER (n <> laps), any_value(driver_id || ' ' || n || '/' || laps)
                 FILTER (n <> laps)
             FROM (SELECT r.driver_id, r.laps, (SELECT count(*) FROM t_lap l WHERE l.session_id = r.session_id
-                AND l.driver_id = r.driver_id AND l.lap_time_ms IS NOT NULL) AS n FROM t_race_result r)""",
+                AND l.driver_id = r.driver_id AND l.lap_time_ms IS NOT NULL) AS n FROM t_race_result r
+                WHERE NOT (position_text = 'D' AND laps = 0))""",  # 0 tour : valeur non renseignée par Jolpica
             tolerance=0.1,
         ),
         Check(

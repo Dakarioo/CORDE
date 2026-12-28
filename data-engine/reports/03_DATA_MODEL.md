@@ -218,7 +218,7 @@ Une ligne : un pilote dans une course ou un sprint de la saison. Partition : sai
 | `position` | Int32 | | non | 1 à 40 | Rang d'affichage, abandons compris |
 | `position_text` | String | | non | | Rang officiel ou R, D, W… |
 | `grid` | Int32 | | non | 0 à 40 | Place sur la grille, 0 = départ des stands |
-| `laps` | Int32 | tours | non | 0 à 200 | Tours terminés |
+| `laps` | Int32 | tours | non | 0 à 200 | Tours terminés ; 0 pour certains disqualifiés |
 | `status` | String | | non | | Finished, Lapped, Retired… |
 | `points` | Float64 | points | non | 0 à 60 | Points de la séance |
 | `total_time_ms` | Int64 | ms | oui | | Temps total ; vide pour un pilote non classé |
@@ -305,7 +305,7 @@ Une ligne : un pilote classé ou non en course. Partition : Grand Prix. Clé : `
 | `position` | Int32 | | non | 1 à 40 | Rang d'affichage, abandons compris |
 | `position_text` | String | | non | | Rang officiel ou R, D, W… |
 | `grid` | Int32 | | non | 0 à 40 | Place sur la grille |
-| `laps` | Int32 | tours | non | 0 à 200 | Tours terminés |
+| `laps` | Int32 | tours | non | 0 à 200 | Tours terminés ; 0 pour certains disqualifiés |
 | `status` | String | | non | | Finished, Lapped, Retired… |
 | `points` | Float64 | points | non | 0 à 60 | Points de la course |
 | `total_time_ms` | Int64 | ms | motivé | | Temps total |
