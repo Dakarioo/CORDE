@@ -125,3 +125,38 @@ SELECT session_id, driver_id, lap_number, dimension, bucket,
     round(100.0 * held_ms / sum(held_ms) OVER (PARTITION BY session_id, driver_id, lap_number, dimension), 1)
         AS share_pct
 FROM total;
+
+-- Longueur estimée de chaque secteur chronométré, face à la médiane des tours du même Grand Prix : le circuit et les
+-- lignes sont les mêmes pour tous. Un secteur trop court ou trop long trahit une distance fausse, par exemple quand
+-- vitesse et coordonnées se figent ensemble. Sous `clock_min_laps` tours, aucune médiane ne fait référence.
+CREATE TABLE mart_telemetry_sector AS
+WITH line AS (
+    SELECT session_id, driver_id, lap_number, unnest([0, 1, 2, 3]) AS sector,
+        unnest([0, sector1_ms, sector1_ms + sector2_ms, l.lap_time_ms])::DOUBLE AS line_ms
+    FROM mart_telemetry_lap JOIN silver.lap l USING (session_id, driver_id, lap_number)
+    WHERE sector1_ms > 0 AND sector2_ms > 0
+),
+step AS (
+    SELECT session_id, driver_id, lap_number, at_ms, estimated_distance_m AS metres,
+        lead(at_ms) OVER lap - at_ms AS step_ms, lead(estimated_distance_m) OVER lap - estimated_distance_m AS step_m
+    FROM fact_telemetry_sample WINDOW lap AS (PARTITION BY session_id, driver_id, lap_number ORDER BY sample)
+),
+passage AS (
+    SELECT n.*, metres + coalesce((line_ms - at_ms) * step_m / nullif(step_ms, 0), 0) AS metres
+    FROM line n ASOF JOIN step s ON n.session_id = s.session_id AND n.driver_id = s.driver_id
+        AND n.lap_number = s.lap_number AND n.line_ms >= s.at_ms
+),
+sector AS (
+    SELECT *, metres - lag(metres) OVER (PARTITION BY session_id, driver_id, lap_number ORDER BY sector) AS length_m
+    FROM passage
+),
+compared AS (
+    SELECT s.*, CASE WHEN count(*) OVER same_sector >= clock_min_laps THEN median(length_m) OVER same_sector END
+        AS median_m, max_sector_length_gap_pct AS allowed_pct
+    FROM sector s JOIN dim_session USING (session_id) CROSS JOIN setting
+    WHERE length_m IS NOT NULL WINDOW same_sector AS (PARTITION BY event_id, sector)
+)
+SELECT session_id, driver_id, lap_number, sector, round(length_m, 1) AS estimated_length_m,
+    round(100 * (length_m / median_m - 1), 2) AS length_gap_pct,
+    abs(100 * (length_m / median_m - 1)) <= allowed_pct AS is_consistent
+FROM compared;

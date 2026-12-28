@@ -468,6 +468,13 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
                     GROUP BY ALL) GROUP BY session_id HAVING count(*) > 1)""",
         ),
         Check(
+            "telemetry_sector_length", "cohérence", "warn", "Longueur estimée de chaque secteur proche de la médiane",
+            """SELECT count(is_consistent), count(*) FILTER (NOT is_consistent), arg_max(concat_ws('|', session_id,
+                driver_id, 'tour ' || lap_number, 'secteur ' || sector) || ' : ' || length_gap_pct || ' %',
+                abs(length_gap_pct)) FILTER (NOT is_consistent)
+            FROM mart_telemetry_sector SEMI JOIN t_session USING (session_id)""",
+        ),
+        Check(
             "invalid_values", "plages", "info", "Mesures reçues hors de leur domaine, retirées et consignées",
             """SELECT (SELECT count(*) FROM t_lap) + (SELECT count(*) FROM t_telemetry_car),
                 count(*), any_value(table_name || '.' || column_name || ' = ' || raw_value)

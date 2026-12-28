@@ -50,7 +50,7 @@ Un pilote se désigne par son identifiant (`drv_russell`), sa clé (`russell`) o
 | `exclusions` | Motif, nombre et sujet de chaque exclusion |
 | `warnings` | Limites propres à ce résultat |
 
-Un nombre sans unité déclarée lève une erreur : il ne peut pas sortir. `calculation_version` change dès qu'une formule, un seuil par défaut ou une règle d'exclusion modifie un résultat. Elle vaut 1.4.0.
+Un nombre sans unité déclarée lève une erreur : il ne peut pas sortir. `calculation_version` change dès qu'une formule, un seuil par défaut ou une règle d'exclusion modifie un résultat. Elle vaut 1.5.0.
 
 ## Exports statiques
 
@@ -78,7 +78,7 @@ Un test refait le duel d'une saison à partir de `performance.json` et retrouve 
 
 ### Comparer deux tours côté lecteur
 
-1. Lire `telemetry/index.json` pour connaître les tours disponibles et l'incertitude de la séance.
+1. Lire `telemetry/index.json` pour connaître les tours disponibles et l'incertitude de la séance. Si `is_distance_consistent` vaut faux pour l'un des deux tours, n'afficher que les secteurs.
 2. Charger les deux fichiers désignés par `path`.
 3. À chaque `position`, interpoler `at_ms` dans les deux tracés et soustraire.
 4. Ne rien tracer dans un intervalle de `gaps`.

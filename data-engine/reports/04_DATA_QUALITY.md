@@ -43,6 +43,7 @@ Le rapport complet est écrit dans `data/quality/<grand prix>.json`. Un résumé
 | `telemetry_available` | La comparaison de télémétrie existe-t-elle ? | Alerte |
 | `telemetry_gap` | Y a-t-il un trou de plus de 1,5 s ? | Alerte |
 | `telemetry_distance` | Les longueurs estimées concordent-elles à 1 % près ? | Alerte |
+| `telemetry_sector_length` | La longueur estimée de chaque secteur est-elle à moins de 2 % de la médiane ? | Alerte |
 | `invalid_values` | Combien de mesures ont été retirées ? | Constat |
 | `pace_outliers` | Reste-t-il des tours très atypiques dans le rythme ? | Constat |
 

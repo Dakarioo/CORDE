@@ -733,6 +733,10 @@ class TelemetryLapEntry(Contract):
     is_requested: Annotated[bool, Field(description="Tour ajouté à la demande, et non meilleur tour du pilote")]
     clock_offset_ms: Annotated[float | None, Field(description="Correction d'horloge appliquée ; vide : non vérifiée")]
     clock_spread_ms: float | None
+    is_distance_consistent: Annotated[
+        bool | None,
+        Field(description="Faux : un secteur estimé trop court ou trop long, écart sans valeur entre les repères"),
+    ] = None
     profile: DrivingProfile
     braking_zones: list[BrakingZone]
     gear_share_pct: Annotated[dict[str, float], Field(description="Part du temps par rapport")]

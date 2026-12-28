@@ -293,6 +293,19 @@
           ],
           "title": "Clock Spread Ms"
         },
+        "is_distance_consistent": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Faux : un secteur estimé trop court ou trop long, écart sans valeur entre les repères",
+          "title": "Is Distance Consistent"
+        },
         "profile": {
           "$ref": "#/$defs/DrivingProfile"
         },

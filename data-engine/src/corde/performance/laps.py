@@ -128,6 +128,11 @@ class LapAnalyses(Base):
         elif not uncertainty:
             warnings.append("Incertitude non chiffrée : trop peu de tours échantillonnés dans la séance.")
         margin = uncertainty["coordinate_gap_p90_m"] if uncertainty else None
+        if odd := self._odd_sectors(session_id, keys):
+            margin = None
+            warnings.append(
+                f"Distance estimée peu crédible ({', '.join(odd)}) : l'écart progressif est faux entre les repères."
+            )
         if gaps := sum(value is None for value in delta):
             warnings.append(f"{gaps} position(s) sur {len(delta)} sans écart : trou de mesure, non comblé.")
         return {
@@ -158,6 +163,17 @@ class LapAnalyses(Base):
             "SELECT * EXCLUDE (session_id) FROM mart_telemetry_uncertainty WHERE session_id = ?", session_id
         )
         return rows[0] and {name: rounded(value, 1) for name, value in rows[0].items()} if rows else None
+
+    def _odd_sectors(self, session_id: str, keys: list[tuple[str, int]]) -> list[str]:
+        """Secteurs dont la longueur estimée s'éloigne trop de celle des autres tours du Grand Prix."""
+        rows = self.rows(
+            "SELECT * FROM mart_telemetry_sector WHERE session_id = ? AND NOT is_consistent ORDER BY ALL", session_id
+        )
+        return [
+            f"secteur {row['sector']} du tour {row['lap_number']} de {row['driver_id']}, {row['length_gap_pct']:+.1f} %"
+            for row in rows
+            if (row["driver_id"], row["lap_number"]) in keys
+        ]
 
     def driving(self, session_id: str, driver_id: str, lap_number: int) -> tuple[list[Row], list[Row], Row]:
         """Freinages, répartition par rapport et par vitesse, et profil d'un tour échantillonné."""

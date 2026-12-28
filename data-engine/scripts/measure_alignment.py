@@ -29,6 +29,7 @@ METHODS = (
     "Distance calée, horloges corrigées (méthode retenue)",
     "Coordonnées seules",
     "Coordonnées seules, horloges corrigées",
+    "Méthode retenue, tours à secteur incohérent écartés",
 )
 
 
@@ -57,6 +58,11 @@ def main() -> int:
     settings = Settings.load()
     minimum = settings.pipeline["telemetry"]["clock_min_laps"]
     gold = connect(settings.gold_path, read_only=True)
+    flagged = set(
+        gold.execute(
+            "SELECT session_id, driver_id, lap_number FROM mart_telemetry_sector WHERE NOT is_consistent"
+        ).fetchall()
+    )
     total: dict[str, list[float]] = defaultdict(list)
     sessions = pairs = refused = 0
     for (event_id,) in gold.execute("SELECT event_id FROM dim_event ORDER BY 1").fetchall():
@@ -82,6 +88,9 @@ def main() -> int:
                     found = raw_errors(kept[0][0], kept[other][0], line)
                     found |= anchored_errors(kept[0][0], kept[other][0], line, (METHODS[3], METHODS[5]))
                     found |= anchored_errors(corrected[0], corrected[other], line, (METHODS[4], METHODS[6]))
+                    pair = {(run.session_id, run.driver_id, run.lap_number) for run in (corrected[0], corrected[other])}
+                    if not pair & flagged:
+                        found[METHODS[7]] = found[METHODS[4]]
                 except NotEnoughSamples:
                     refused += 1  # tour mal couvert : le moteur refuse aussi de le comparer
                     continue

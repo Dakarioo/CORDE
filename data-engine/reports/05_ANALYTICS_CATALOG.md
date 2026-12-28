@@ -213,6 +213,16 @@ Vitesses extrêmes et moyenne, part du temps à pleine charge (accélérateur à
 - Limites : Mesuré aux fins de secteur et à l'arrivée, estimé entre les deux. `drift_before_anchoring_ms` donne l'erreur qu'aurait produite l'absence de calage.
 - Colonnes : `mart_telemetry_comparison.lap_time_delta_ms`, `mart_telemetry_comparison.is_anchored_on_sectors`, `mart_telemetry_comparison.drift_before_anchoring_ms`, `mart_telemetry_delta.position`, `mart_telemetry_delta.delta_ms`
 
+### Longueur estimée des secteurs
+
+Distance obtenue entre deux lignes de chronométrage en intégrant la vitesse, et écart à la médiane des tours échantillonnés du même Grand Prix. Au-delà de 2 %, le tour est signalé et son écart progressif n'est plus jugé.
+
+- Unité : m
+- Exclusions : Tours sans temps de secteur. Moins de trois tours échantillonnés : aucune médiane, donc aucun avis.
+- Sources : OpenF1
+- Limites : Révèle une distance fausse sur un secteur entier. Deux erreurs qui se compensent à l'intérieur d'un secteur restent invisibles.
+- Colonnes : `mart_telemetry_sector.estimated_length_m`, `mart_telemetry_sector.length_gap_pct`, `mart_telemetry_sector.is_consistent`
+
 ### Rythme relatif
 
 Écart, tour par tour, entre le temps du pilote et la médiane des tours retenus des voitures au même numéro de tour et sur le même état de piste, puis médiane sur la course ou le relais. Négatif : plus rapide que la voiture médiane. L'écart au meilleur rapporte ce rythme à celui du pilote le plus rapide de la course.

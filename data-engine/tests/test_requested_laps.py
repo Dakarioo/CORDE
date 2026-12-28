@@ -15,10 +15,12 @@ from corde.ingestion.event import UnknownEvent
 from corde.ingestion.refresh import Due
 from corde.models.publication import FILE_KINDS
 from corde.performance import PerformanceEngine
+from corde.storage.lake import Lake
 from corde.transformations.parsing import instant
+from corde.web_exports.performance import PerformanceExporter
 
 LAP = 20
-RACE = f"{EVENT}_R"
+RACE, QUALIFYING = f"{EVENT}_R", f"{EVENT}_Q"
 KEYS = ["session_id", "driver_id", "lap_number"]
 
 
@@ -87,6 +89,42 @@ def test_deux_tours_de_course_se_comparent_comme_deux_tours_de_qualifications(ra
         with_missing = engine.compare_laps(RACE_DATE, "R", "ANT", "RUS", LAP, LAP + 1)
     assert with_missing.results["telemetry"] is None
     assert any("drv_russell non chargée" in warning for warning in with_missing.warnings)
+
+
+def test_un_secteur_trop_court_retire_sa_portee_a_l_ecart_progressif(workshop):
+    """Tour d'Albon, Silverstone 2024 : vitesse et coordonnées figées ensemble, secteur 2 estimé 7,5 % trop court."""
+    engine, lake = workshop.engine(), Lake(workshop.settings.silver_dir)
+    pole = (
+        (pl.col("session_id") == QUALIFYING) & (pl.col("driver_id") == "drv_antonelli") & (pl.col("lap_number") == 19)
+    )
+    for table in ("lap", "telemetry_lap", "telemetry_car", "telemetry_position"):
+        frame = lake.read(table, season=2026, event=EVENT)
+        copies = [
+            frame.filter(pole).with_columns(pl.lit(number, dtype=frame.schema["lap_number"]).alias("lap_number"))
+            for number in (90, 91)
+        ]
+        if table == "telemetry_car":  # le tour 91 perd un cinquième de sa vitesse pendant les vingt premières secondes
+            early = pl.col("recorded_at") < pl.col("recorded_at").min() + timedelta(seconds=20)
+            speed = pl.when(early).then(pl.col("speed_kmh") * 4 // 5).otherwise(pl.col("speed_kmh"))
+            copies[1] = copies[1].with_columns(speed.cast(frame.schema["speed_kmh"]).alias("speed_kmh"))
+        lake.write(table, pl.concat([frame, *copies]), season=2026, event=EVENT)
+    assert engine.check(EVENT).status_of("telemetry_sector_length") == "not_tested"  # deux tours : aucune médiane
+    engine.build()
+    odd = "SELECT driver_id, lap_number, sector FROM mart_telemetry_sector WHERE NOT is_consistent"
+    assert read(workshop, odd) == [("drv_antonelli", 91, 1)]
+    assert engine.check(EVENT).status_of("telemetry_sector_length") == "warn"
+    with PerformanceEngine.open(workshop.settings) as performance:
+        damaged = performance.compare_laps(RACE_DATE, "Q", "ANT", "RUS", 91)
+        sound = performance.compare_laps(RACE_DATE, "Q", "ANT", "RUS", 90)
+    assert {row["exceeds_uncertainty"] for row in damaged.results["telemetry"]["extremes"]} == {None}
+    assert any("secteur 1 du tour 91 de drv_antonelli" in warning for warning in damaged.warnings)
+    assert None not in {row["exceeds_uncertainty"] for row in sound.results["telemetry"]["extremes"]}
+    paths = dict.fromkeys(
+        [("drv_antonelli", 19), ("drv_antonelli", 90), ("drv_antonelli", 91), ("drv_russell", 16)], ""
+    )
+    with PerformanceExporter.open(workshop.settings) as exporter:
+        index = exporter.event_files(2026, EVENT, "Q", paths)["telemetry/index.json"]
+    assert {row.lap for row in index.laps if not row.is_distance_consistent} == {91}
 
 
 def test_les_traces_demandes_sont_publies_a_cote_des_autres(race):

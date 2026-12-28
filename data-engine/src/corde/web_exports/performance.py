@@ -52,7 +52,9 @@ class PerformanceExporter(PerformanceEngine):
         }
         laps = []
         for row in self.rows(
-            """SELECT driver_id, lap_number, m.lap_time_ms, coalesce(t.is_requested, false) AS is_requested
+            """SELECT driver_id, lap_number, m.lap_time_ms, coalesce(t.is_requested, false) AS is_requested,
+                (SELECT bool_and(is_consistent) FROM mart_telemetry_sector s WHERE (s.session_id, s.driver_id,
+                    s.lap_number) = (m.session_id, m.driver_id, m.lap_number)) AS is_distance_consistent
             FROM mart_telemetry_lap m JOIN silver.telemetry_lap t USING (session_id, driver_id, lap_number)
             WHERE session_id = ? ORDER BY m.lap_time_ms, driver_id""", session_id,
         ):  # fmt: skip
@@ -62,7 +64,7 @@ class PerformanceExporter(PerformanceEngine):
             laps.append(
                 {
                     "driver_id": key[0], "lap": key[1], "lap_time_ms": row["lap_time_ms"], "path": paths[key],
-                    "is_requested": row["is_requested"],
+                    "is_requested": row["is_requested"], "is_distance_consistent": row["is_distance_consistent"],
                     "clock_offset_ms": clock and round(clock["offset_ms"], 1),
                     "clock_spread_ms": clock and round(clock["spread_ms"], 1),
                     "profile": profile, "braking_zones": zones,

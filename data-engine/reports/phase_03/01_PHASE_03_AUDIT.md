@@ -53,6 +53,13 @@ Le coût d'un Grand Prix, mesuré sur les réponses conservées, était de 48 re
 | La Release `data-publication` n'était pas bloquée alors que le dépôt est public | Une exécution manuelle aurait mis des données en ligne | Verrou de droits dans le code et les workflows |
 | Horloge de télémétrie décalée, jusqu'à 1 s | Mesures placées jusqu'à 70 m trop loin | Correction par les coordonnées aux lignes de chronométrage |
 | Vitesse figée par OpenF1 pendant que la voiture roule, jusqu'à 26 s | Écart progressif faux de 2,4 s au pire | Mesures figées traitées comme un trou |
+| Distance estimée fausse de plus de 2 % sur un secteur, 3 tours | Écart progressif faux de 0,9 s au pire | Longueur de chaque secteur comparée à celle des autres tours, alerte |
+| Incertitude moyenne appliquée aux virages lents | Écart de 293 ms présenté à tort comme établi | Incertitude en mètres, convertie à la vitesse de l'endroit |
+| Capteur muet pendant tout un tour, Miami 2025 | Reconstruction de Gold impossible | Tour écarté de la télémétrie, alerte |
+| 24 tours de course absents d'OpenF1, Miami 2025 | Médianes de saison faussées | Course exclue des comparaisons sous 99 % de tours confirmés |
+| Rang ou nombre de tours laissé à des pilotes disqualifiés | Pilote traité comme classé, ou contrôle en échec | Le statut prime sur le rang |
+| Relais attribués à des voitures absentes, Autriche 2025 | Construction de Silver impossible | Relais mis de côté avec leur motif |
+| Meilleur tour en course pris sur un premier tour ou une entrée aux stands | Désaccord avec le meilleur tour officiel | Règle de la FIA appliquée |
 | Phase Q1 non annoncée à Suzuka, Miami et Montréal 2026 | Meilleurs temps de qualifications contredits par la source officielle | Phase déduite des départs voisins |
 | Pilote absent des qualifications chez Jolpica | Collecte refusée | Identification par les résultats de la course |
 | Position « RT » en qualifications à Singapour 2026 | Contrat de source rompu | Valeur admise et documentée |

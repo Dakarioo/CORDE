@@ -224,7 +224,7 @@ IDENTITY = {
     "season", "event_id", "session_id", "circuit_id", "driver_id", "constructor_id", "driver_a", "driver_b", "name",
     "phase", "fastest_driver_id", "slower_driver_id", "lap_number", "stint_number", "first_season", "last_season",
     "constructors", "winner_id", "winner_constructor_id", "fastest_lap_driver_id", "qualifying_first_id",
-    "best_qualifying_driver_id", "point",
+    "best_qualifying_driver_id", "point", "sector",
 }  # fmt: skip
 
 
