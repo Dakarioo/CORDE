@@ -20,6 +20,16 @@ test.beforeEach(({ page }) =>
   }),
 )
 
+/**
+ * Firefox n'offre pas toujours WebGL à une machine sans carte graphique ni écran : le site montre alors ses images fixes,
+ * et il n'y a pas de scène à essayer. Sur un poste, et avec les autres moteurs partout, ces essais ne se sautent jamais.
+ */
+test.beforeEach(async ({ page, browserName }, { tags }) => {
+  if (!process.env.CI || browserName !== 'firefox' || !tags.includes('@3d')) return
+  const hasWebGL = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
+  test.skip(!hasWebGL, 'Firefox sans WebGL sur cette machine')
+})
+
 /** Compte les tracés WebGL : une scène au repos ne doit plus rien dessiner. */
 const countDraws = (page: Page) =>
   page.addInitScript(() => {
@@ -97,35 +107,39 @@ const state = (page: Page) =>
     ]),
   }))
 
-test('suit le défilement réel, à l’aller comme au retour, sans recharger le modèle', async ({ page }) => {
-  const models: string[] = []
-  page.on('request', (request) => request.url().endsWith('.glb') && models.push(request.url()))
-  const problems = watch(page)
-  await countDraws(page)
-  await open(page)
-  await settle(page)
-  const stops = [0, 0.2, 0.44, 0.7, 1]
-  const forward = []
-  const shots: Buffer[] = []
-  for (const p of stops) {
-    await scrollTo(page, p)
-    forward.push(await state(page))
-    shots.push(await shot(page))
-  }
-  expect(new Set(forward.map((stop) => stop.chapter)).size).toBe(stops.length)
-  expect(forward[0].percent).toBe('0 %')
-  expect(forward.at(-1)!.percent).toBe('100 %')
-  expect(await changed(shots[0], shots[3])).toBeGreaterThan(0.05) // la mesure voit bien un changement
-  for (const i of [3, 2, 1, 0]) {
-    await scrollTo(page, stops[i])
-    expect(await state(page), `retour à ${stops[i]}`).toEqual(forward[i])
-    expect(await changed(shots[i], await shot(page)), `image à ${stops[i]}`).toBeLessThan(0.0005)
-  }
-  expect(models).toHaveLength(1)
-  expect(problems).toEqual([])
-})
+test(
+  'suit le défilement réel, à l’aller comme au retour, sans recharger le modèle',
+  { tag: '@3d' },
+  async ({ page }) => {
+    const models: string[] = []
+    page.on('request', (request) => request.url().endsWith('.glb') && models.push(request.url()))
+    const problems = watch(page)
+    await countDraws(page)
+    await open(page)
+    await settle(page)
+    const stops = [0, 0.2, 0.44, 0.7, 1]
+    const forward = []
+    const shots: Buffer[] = []
+    for (const p of stops) {
+      await scrollTo(page, p)
+      forward.push(await state(page))
+      shots.push(await shot(page))
+    }
+    expect(new Set(forward.map((stop) => stop.chapter)).size).toBe(stops.length)
+    expect(forward[0].percent).toBe('0 %')
+    expect(forward.at(-1)!.percent).toBe('100 %')
+    expect(await changed(shots[0], shots[3])).toBeGreaterThan(0.05) // la mesure voit bien un changement
+    for (const i of [3, 2, 1, 0]) {
+      await scrollTo(page, stops[i])
+      expect(await state(page), `retour à ${stops[i]}`).toEqual(forward[i])
+      expect(await changed(shots[i], await shot(page)), `image à ${stops[i]}`).toBeLessThan(0.0005)
+    }
+    expect(models).toHaveLength(1)
+    expect(problems).toEqual([])
+  },
+)
 
-test('ne dessine plus rien au repos ni hors de l’écran', async ({ page }) => {
+test('ne dessine plus rien au repos ni hors de l’écran', { tag: '@3d' }, async ({ page }) => {
   await countDraws(page)
   await open(page)
   await scrollTo(page, 0.5)
@@ -135,7 +149,7 @@ test('ne dessine plus rien au repos ni hors de l’écran', async ({ page }) => 
   expect(await draws(page)).toBe(before)
 })
 
-test('la réglette et les pièces mènent au bon chapitre', async ({ page }) => {
+test('la réglette et les pièces mènent au bon chapitre', { tag: '@3d' }, async ({ page }) => {
   await countDraws(page)
   await open(page)
   await page.getByRole('button', { name: 'Roues' }).click()
@@ -148,13 +162,13 @@ test('la réglette et les pièces mènent au bon chapitre', async ({ page }) => 
   await chapter(page, 'recomposition')
 })
 
-test('laisse atteindre les données en un clic', async ({ page }) => {
+test('laisse atteindre les données en un clic', { tag: '@3d' }, async ({ page }) => {
   await open(page)
   await page.getByRole('link', { name: 'Aux données' }).click()
   await expect(page.getByRole('heading', { level: 2, name: /Le Paddock/ })).toBeInViewport()
 })
 
-test('supporte un changement de taille pendant le récit', async ({ page }) => {
+test('supporte un changement de taille pendant le récit', { tag: '@3d' }, async ({ page }) => {
   const problems = watch(page)
   await countDraws(page)
   await open(page)
@@ -167,7 +181,7 @@ test('supporte un changement de taille pendant le récit', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
-test('montre les images fixes si le modèle ne se charge pas, puis relance la 3D', async ({ page }) => {
+test('montre les images fixes si le modèle ne se charge pas, puis relance la 3D', { tag: '@3d' }, async ({ page }) => {
   let down = true
   await page.route(/\.glb$/, (route) => (down ? route.fulfill({ status: 503 }) : route.continue()))
   await page.goto('')
@@ -178,7 +192,7 @@ test('montre les images fixes si le modèle ne se charge pas, puis relance la 3D
   await expect(story(page)).toHaveAttribute('data-status', 'live')
 })
 
-test('survit à la perte du contexte graphique, puis relance la 3D', async ({ page }) => {
+test('survit à la perte du contexte graphique, puis relance la 3D', { tag: '@3d' }, async ({ page }) => {
   await open(page)
   await page.locator('.scene-canvas canvas').evaluate((canvas) => {
     const context = (canvas as HTMLCanvasElement).getContext('webgl2')!
@@ -230,7 +244,7 @@ test('raconte la même histoire sans WebGL, sans télécharger la 3D', async ({ 
   expect(problems).toEqual([])
 })
 
-test('avance pas à pas quand les mouvements sont réduits', async ({ page }) => {
+test('avance pas à pas quand les mouvements sont réduits', { tag: '@3d' }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await countDraws(page)
   await open(page)
