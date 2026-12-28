@@ -1,0 +1,396 @@
+/* Mise en page reprise de l'étude 02 de la direction Ligne Pure : scène collée, texte à gauche, réglette en bas. */
+.story {
+  --panel: max(600px, calc(100svh - var(--bar)));
+  --dock: clamp(92px, 13svh, 132px);
+  height: 760svh;
+}
+.story[data-mode='steps'] {
+  height: auto;
+}
+.scene {
+  position: sticky;
+  top: var(--bar);
+  height: var(--panel);
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--scene);
+}
+.scene-light {
+  position: absolute;
+  inset: 0 0 var(--dock);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 42% 60%, #fff 0%, #ffffff57 47%, transparent 72%),
+    linear-gradient(157deg, transparent 58%, #ffffff7d 58.2%, #fff1 77%);
+}
+.scene-zone {
+  position: absolute;
+  inset: 5% 2.5% calc(var(--dock) + 3%) 37%;
+}
+.scene-zone img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Dans les gros plans, des pièces sortent du cadre : un fondu remplace la coupure nette de l'image. */
+  mask-image:
+    linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent),
+    linear-gradient(transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+.scene-canvas {
+  position: absolute;
+  inset: 0 0 var(--dock);
+  opacity: 0;
+  transition: opacity 0.7s var(--ease);
+}
+.story[data-status='live'] .scene-canvas {
+  opacity: 1;
+}
+.scene-canvas canvas {
+  touch-action: pan-y;
+}
+.scene-wait {
+  position: absolute;
+  left: 68%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font: 400 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fog);
+}
+
+/* --- Repères ------------------------------------------------------------------------------------------------------ */
+.notes {
+  position: absolute;
+  inset: 0 0 var(--dock);
+  pointer-events: none;
+  overflow: hidden;
+}
+.note-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+.note-pin i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 5px #ffffff9e;
+}
+.note-pin b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--length);
+  height: 1px;
+  background: linear-gradient(90deg, transparent 9px, var(--ink) 9px);
+  transform-origin: 0 50%;
+  transform: rotate(var(--angle));
+}
+.note-pin span {
+  position: absolute;
+  left: calc(var(--dx) + var(--nudge, 0px));
+  top: var(--dy);
+  transform: translateY(-50%);
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.note-pin[data-side='left'] span {
+  transform: translate(-100%, -50%);
+}
+
+/* Brume légère sous le texte : les gros plans débordent, la lecture ne doit pas en souffrir. */
+.story-text::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -34svh -9vw -34svh calc(-1 * var(--edge));
+  background: linear-gradient(90deg, #f7f9fbf5 44%, #f7f9fb00);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+}
+.story:not([data-chapter='apparition'], [data-chapter='recomposition'], [data-chapter='decomposition'])
+  .story-text::before {
+  opacity: 1;
+}
+
+/* --- Récit ---------------------------------------------------------------------------------------------------------- */
+.story-text {
+  position: absolute;
+  left: var(--edge);
+  top: calc((100% - var(--dock)) * 0.475);
+  transform: translateY(-50%);
+  width: 34vw;
+  z-index: 1;
+  pointer-events: none;
+}
+.story-text a,
+.story-text button {
+  pointer-events: auto;
+}
+.story-copy h2 {
+  font-size: min(4.9vw, 9.3svh);
+  letter-spacing: -0.069em;
+  line-height: 1.04;
+  margin-top: clamp(18px, 3.4svh, 38px);
+  white-space: nowrap;
+}
+.story-copy p {
+  margin-top: 22px;
+  max-width: 29vw;
+  font-size: clamp(15px, 1.2vw, 21px);
+  line-height: 1.62;
+  letter-spacing: -0.02em;
+  color: #485360;
+}
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(22px, 4svh, 54px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-copy {
+    animation: appear 0.4s var(--ease);
+  }
+}
+
+/* --- Réglette ------------------------------------------------------------------------------------------------------- */
+.deck {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: var(--dock);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3vw;
+  padding: 0 var(--edge);
+  background: #f8fafcdd;
+  border-block: 1px solid var(--hair);
+}
+.sequence {
+  width: 31vw;
+}
+.sequence-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font: 400 11px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #303945;
+}
+.sequence-title output {
+  color: var(--blue);
+  letter-spacing: 0.02em;
+  font-size: 12px;
+}
+.scrub {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 18px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #424d5c;
+}
+.scrub button {
+  min-height: 30px;
+}
+.scrub button:hover,
+.deck-exit:hover,
+.universes button:hover {
+  color: var(--blue);
+}
+.scrub input {
+  --p: 0%;
+  appearance: none;
+  width: 100%;
+  min-width: 40px;
+  height: 30px;
+  margin: 0;
+  cursor: pointer;
+  background:
+    linear-gradient(var(--blue), var(--blue)) left center / var(--p) 2px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) left center / 100% 2px no-repeat;
+}
+.scrub input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 5px #3055ab1a;
+}
+.scrub input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.universes {
+  height: 100%;
+  display: flex;
+  gap: clamp(4px, 1vw, 18px);
+}
+.universes button {
+  position: relative;
+  height: 100%;
+  padding: 0 clamp(8px, 1vw, 18px);
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--fog);
+}
+.universes button[aria-pressed='true'] {
+  color: var(--blue);
+}
+.universes button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--blue);
+}
+.universes button:focus-visible {
+  outline-offset: -4px;
+}
+.deck-exit {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.deck-exit svg {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border: 1px solid #9faab69c;
+  border-radius: 50%;
+}
+/* Le contenu analytique passe par-dessus la scène : c'est la sortie du récit. */
+.after-story {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-1 * var(--radius));
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--paper);
+  scroll-margin-top: calc(var(--bar) - 1px);
+}
+
+@media (max-width: 1180px) {
+  .deck-exit span {
+    display: none;
+  }
+  .universes button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 850px) {
+  .story-text::before {
+    inset: -22px calc(-1 * var(--edge)) -60px;
+    background: linear-gradient(180deg, #f7f9fbf5 72%, #f7f9fb00);
+  }
+  .story {
+    --panel: max(560px, calc(100svh - var(--bar)));
+    --dock: 104px;
+    height: 640svh;
+  }
+  .story-text {
+    left: var(--edge);
+    right: var(--edge);
+    width: auto;
+    top: 22px;
+    transform: none;
+  }
+  .story-copy h2 {
+    font-size: min(10.4vw, 6svh);
+    margin-top: 12px;
+  }
+  .story-copy p {
+    max-width: 52ch;
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .story-actions {
+    margin-top: 14px;
+  }
+  .story-actions .pill {
+    min-height: 44px;
+    padding: 0 17px;
+    font-size: 13px;
+    gap: 12px;
+  }
+  .scene-zone {
+    inset: 45% 4% calc(var(--dock) + 14px);
+  }
+  .scene-wait {
+    left: 50%;
+    top: 62%;
+  }
+  .deck {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 48px 1fr;
+    gap: 0 16px;
+  }
+  .sequence {
+    width: auto;
+  }
+  .sequence-title {
+    display: none;
+  }
+  .scrub {
+    margin: 0;
+    gap: 12px;
+    font-size: 12px;
+  }
+  .deck-exit {
+    grid-area: 1 / 2;
+  }
+  .deck-exit svg {
+    width: 34px;
+    height: 34px;
+    padding: 8px;
+  }
+  .universes {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: space-between;
+    border-top: 1px solid var(--hair);
+    margin-inline: -6px;
+  }
+  .universes button {
+    padding: 0 6px;
+  }
+  .note-pin span {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+}
+/* Écran large mais bas : ordinateur portable avec la barre du navigateur. */
+@media (min-width: 851px) and (max-height: 700px) {
+  .story-copy p {
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+  .story-actions {
+    margin-top: 18px;
+  }
+}
