@@ -71,7 +71,10 @@ class Silver:
             return self._laps[event]
         slow = self.settings.pipeline["quality"]["slow_lap_ratio"]
         by_driver: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        for lap in self.lake.read("lap", season=int(event[4:8]), event=event).to_dicts():
+        received = self.lake.read("lap", season=int(event[4:8]), event=event).to_dicts()
+        if not self._confirmed(event, received):
+            received = []
+        for lap in received:
             if (
                 lap["session_id"].endswith("_R") and lap["lap_time_ms"] is not None and lap["lap_number"] > 1
                 and lap["track_status"] == "green" and not lap["is_in_lap"] and not lap["is_out_lap"]
@@ -90,6 +93,16 @@ class Silver:
             }
         self._laps[event] = found
         return found
+
+    def _confirmed(self, event: str, received: list[dict[str, Any]]) -> bool:
+        """Au moins 99 % des tours de Jolpica, premier exclu, retrouvés chez OpenF1 à 1 ms près."""
+        times = {(lap["session_id"], lap["driver_id"], lap["lap_number"]): lap["lap_time_ms"] for lap in received}
+        found = []
+        for lap in self.lake.read("lap_reference", season=int(event[4:8]), event=event).to_dicts():
+            if lap["lap_number"] > 1:
+                time_ms = times.get((lap["session_id"], lap["driver_id"], lap["lap_number"]))
+                found.append(time_ms is not None and abs(time_ms - lap["lap_time_ms"]) <= 1)
+        return sum(found) >= 0.99 * len(found)
 
     def paired_delta(self, event: str, a: str, b: str) -> list[float]:
         laps = self.retained(event)

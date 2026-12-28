@@ -1,5 +1,18 @@
 -- Comparaisons : rythme rapporté au peloton, relais, gommes, stratégies et tendances. Rien ici n'établit une cause.
 
+-- Une course ne sert aux comparaisons que si ses tours sont ceux de Jolpica, source indépendante. OpenF1 a perdu les
+-- tours 2 à 25 de Miami 2025 : ce qui reste est exact, mais ne décrit pas la course. Le premier tour n'est pas mesuré de
+-- la même façon par les deux sources. Sans référence, rien ne contredit les tours reçus.
+CREATE TABLE mart_lap_agreement AS
+SELECT s.session_id, count(r.lap_number) AS reference_laps,
+    count(*) FILTER (abs(l.lap_time_ms - r.lap_time_ms) <= lap_reference_tolerance_ms) AS confirmed_laps,
+    100.0 * count(*) FILTER (abs(l.lap_time_ms - r.lap_time_ms) <= lap_reference_tolerance_ms)
+        >= min_confirmed_laps_pct * count(r.lap_number) AS is_confirmed
+FROM dim_session s CROSS JOIN setting
+LEFT JOIN silver.lap_reference r ON r.session_id = s.session_id AND r.lap_number > 1
+LEFT JOIN fact_lap l ON l.session_id = r.session_id AND l.driver_id = r.driver_id AND l.lap_number = r.lap_number
+WHERE s.code = 'R' GROUP BY s.session_id, lap_reference_tolerance_ms, min_confirmed_laps_pct;
+
 -- Tours de course avec le motif d'exclusion détaillé. Le seuil de lenteur est calculé par état de piste : un tour sous
 -- la pluie n'est pas un tour lent face à des tours sur le sec. `relative_pct` compare le tour à la médiane du peloton
 -- au même numéro de tour : carburant embarqué et évolution de la piste sont alors à peu près communs.
@@ -8,10 +21,11 @@ WITH race AS (
     SELECT session_id, driver_id, lap_number, stint_number, compound, tyre_age_laps, lap_time_ms, is_deleted,
         CASE WHEN compound IN ('SOFT', 'MEDIUM', 'HARD') THEN 'dry'
             WHEN compound IN ('INTERMEDIATE', 'WET') THEN 'wet' ELSE 'unknown' END AS condition,
-        CASE WHEN pace_exclusion = 'neutralised'
+        CASE WHEN NOT is_confirmed THEN 'unconfirmed_race'
+            WHEN pace_exclusion = 'neutralised'
             THEN CASE track_status WHEN 'sc' THEN 'safety_car' WHEN 'vsc' THEN 'virtual_safety_car' ELSE 'red_flag' END
             WHEN pace_exclusion <> 'slow_outlier' THEN pace_exclusion END AS structural
-    FROM fact_lap WHERE session_code = 'R'
+    FROM fact_lap JOIN mart_lap_agreement USING (session_id)
 ),
 reference AS (
     SELECT session_id, driver_id, condition, median(lap_time_ms) AS median_ms FROM race WHERE structural IS NULL
@@ -206,7 +220,7 @@ FROM car GROUP BY season, constructor_id;
 CREATE TABLE mart_circuit_profile AS
 WITH race AS (
     SELECT session_id, round(100.0 * count(*) FILTER (track_status <> 'green') / count(*), 1) AS neutralised_laps_pct
-    FROM fact_lap WHERE session_code = 'R' GROUP BY session_id
+    FROM fact_lap JOIN mart_lap_agreement USING (session_id) WHERE is_confirmed GROUP BY session_id
 ),
 stops AS (
     SELECT session_id, count(*) AS green_stops, round(median(pit_lane_ms))::INTEGER AS median_pit_lane_ms,

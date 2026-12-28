@@ -50,7 +50,7 @@ Un pilote se désigne par son identifiant (`drv_russell`), sa clé (`russell`) o
 | `exclusions` | Motif, nombre et sujet de chaque exclusion |
 | `warnings` | Limites propres à ce résultat |
 
-Un nombre sans unité déclarée lève une erreur : il ne peut pas sortir. `calculation_version` change dès qu'une formule, un seuil par défaut ou une règle d'exclusion modifie un résultat. Elle vaut 1.3.0.
+Un nombre sans unité déclarée lève une erreur : il ne peut pas sortir. `calculation_version` change dès qu'une formule, un seuil par défaut ou une règle d'exclusion modifie un résultat. Elle vaut 1.4.0.
 
 ## Exports statiques
 

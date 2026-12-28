@@ -76,6 +76,12 @@ class Base(GoldReader):
             FROM fact_lap WHERE session_id = ?""", session_id,
         )[0]  # fmt: skip
         notes = []
+        agreement = self.rows("SELECT * FROM mart_lap_agreement WHERE session_id = ?", session_id)[0]
+        if not agreement["is_confirmed"]:
+            notes.append(
+                f"Tours non confirmés : {agreement['confirmed_laps']} retrouvés sur {agreement['reference_laps']} chez "
+                "Jolpica. Aucun rythme n'est calculé pour cette course."
+            )
         if row["neutralised"]:
             notes.append(f"{row['neutralised']} tour(s) sur {row['laps']} touché(s) par une voiture de sécurité.")
         if row["red"]:
@@ -113,7 +119,8 @@ class Base(GoldReader):
             """SELECT s.season, s.events AS races_planned,
                 (SELECT count(DISTINCT event_id) FROM fact_season_result r WHERE r.season = s.season
                     AND session_code = 'R') AS races_known,
-                (SELECT count(*) FROM dim_session d WHERE d.season = s.season AND d.code = 'R') AS events_detailed
+                (SELECT count(*) FROM dim_session d JOIN mart_lap_agreement USING (session_id)
+                    WHERE d.season = s.season AND is_confirmed) AS events_detailed
             FROM dim_season s WHERE list_contains(?, s.season) ORDER BY 1""", seasons,
         )  # fmt: skip
 
@@ -126,7 +133,7 @@ class Base(GoldReader):
                 )
             if row["events_detailed"] < row["races_known"]:
                 notes.append(
-                    f"Saison {row['season']} : tours chargés pour {row['events_detailed']} Grands Prix sur "
+                    f"Saison {row['season']} : tours confirmés pour {row['events_detailed']} Grands Prix sur "
                     f"{row['races_known']}. Le rythme de course ne porte que sur ceux-là."
                 )
         return notes

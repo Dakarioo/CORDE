@@ -31,6 +31,8 @@ max_events = 2
 [quality]
 sector_sum_tolerance_ms = 2
 lap_reference_tolerance_ms = 1
+# Part des tours de Jolpica à retrouver chez OpenF1, au même temps, pour qu'une course serve aux comparaisons.
+min_confirmed_laps_pct = 99
 max_telemetry_gap_ms = 1500
 # Tour lent écarté du rythme au-delà de ce multiple de la médiane du pilote.
 slow_lap_ratio = 1.07

@@ -6,6 +6,7 @@ Les valeurs attendues sont recalculées ici à partir de la définition des tour
 import json
 from statistics import linear_regression, median
 
+import polars as pl
 import pytest
 from conftest import _settings
 from synthetic import (
@@ -27,9 +28,11 @@ from synthetic import (
     write,
 )
 
+from corde.analytics.gold import build_gold
 from corde.performance import PerformanceEngine
 from corde.performance.analysis import NoData, UnknownSubject, units_of
 from corde.performance.commands import ANALYSES, run_analysis
+from corde.storage.lake import Lake
 
 SEASON = [event for event in SHIFTS if event.startswith("evt_2026")]
 USUAL = "evt_20260601"  # six pilotes au départ et à l'arrivée, sur le sec
@@ -74,6 +77,36 @@ def engine(settings):
 
 def by(rows: list[dict], *names: str) -> dict:
     return {tuple(row[name] for name in names) if len(names) > 1 else row[names[0]]: row for row in rows}
+
+
+def test_une_course_aux_tours_non_confirmes_n_alimente_aucune_comparaison(tmp_path):
+    """Miami 2025 : OpenF1 a perdu les tours 2 à 25, que Jolpica connaît. Le rythme du reste ne décrit pas la course."""
+    settings = write(_settings(tmp_path))
+    lake = Lake(settings.silver_dir)
+    for event in (USUAL, "evt_20260701"):
+        laps = lake.read("lap", season=2026, event=event)
+        reference = laps.select("session_id", "driver_id", "lap_number", "lap_time_ms", position=pl.lit(1, pl.Int32))
+        lake.write("lap_reference", reference, season=2026, event=event)
+        if event == USUAL:
+            lake.write("lap", laps.filter(~pl.col("lap_number").is_between(2, 9)), season=2026, event=event)
+    build_gold(settings)
+    with PerformanceEngine.open(settings) as engine:
+        race = engine.analyze_race_pace(USUAL)
+        assert race.results["drivers"] == []
+        assert {item.reason for item in race.exclusions} == {"unconfirmed_race"}
+        assert any("Jolpica" in warning for warning in race.warnings)
+        duel = engine.compare_drivers(2026, "A1", "A2")
+        paces = by(duel.results["events"], "event_id")
+        assert paces[USUAL]["race_pace_delta_pct"] is None and paces[USUAL]["qualifying_delta_pct"] is not None
+        assert paces["evt_20260701"]["race_pace_delta_pct"] == pytest.approx(
+            paired("evt_20260701", "a1", "a2"), abs=1e-3
+        )
+        assert (
+            by(engine.analyze_circuit("Ville").results["editions"], "event_id")[USUAL]["neutralised_laps_pct"] is None
+        )
+        season = engine.compare_driver_seasons("A1", [2026])
+        assert season.results["seasons"][0]["events_with_pace"] == len(SEASON) - 1
+        assert any("tours confirmés" in warning for warning in season.warnings)
 
 
 # --- Rythme -----------------------------------------------------------------------------------------------------

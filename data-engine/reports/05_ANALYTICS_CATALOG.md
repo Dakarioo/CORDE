@@ -218,10 +218,20 @@ Vitesses extrêmes et moyenne, part du temps à pleine charge (accélérateur à
 Écart, tour par tour, entre le temps du pilote et la médiane des tours retenus des voitures au même numéro de tour et sur le même état de piste, puis médiane sur la course ou le relais. Négatif : plus rapide que la voiture médiane. L'écart au meilleur rapporte ce rythme à celui du pilote le plus rapide de la course.
 
 - Unité : % de la médiane du peloton
-- Exclusions : Tours incomplets, premier tour, voiture de sécurité réelle ou virtuelle, drapeau rouge, entrée et sortie des stands, tours au-delà de 1,07 fois la médiane du pilote sur cet état de piste, et tours où moins de cinq voitures ont un tour retenu.
+- Exclusions : Tours incomplets, premier tour, voiture de sécurité réelle ou virtuelle, drapeau rouge, entrée et sortie des stands, tours au-delà de 1,07 fois la médiane du pilote sur cet état de piste, et tours où moins de cinq voitures ont un tour retenu. Une course dont moins de 99 % des tours sont confirmés par Jolpica est écartée en entier (`unconfirmed_race`).
 - Sources : OpenF1, Jolpica
 - Limites : Carburant et évolution de la piste sont à peu près communs à un même numéro de tour, mais l'âge des gommes et le trafic ne le sont pas. La voiture médiane change quand une autre s'arrête ou abandonne : pour deux pilotes précis, l'écart apparié est plus sûr. Un pilote à un tour de retard est comparé au même numéro de tour, disputé un peu plus tard.
 - Colonnes : `mart_relative_pace.relative_pace_pct`, `mart_relative_pace.relative_iqr_pct`, `mart_relative_pace.relative_laps`, `mart_relative_pace.gap_to_best_pace_pct`, `mart_relative_pace.is_reliable`, `mart_relative_pace.conditions`, `mart_driver_event.relative_pace_pct`, `mart_driver_event.relative_laps`, `mart_driver_event.has_reliable_pace`, `mart_strategy_detail.relative_pace_pct`
+
+### Tours confirmés par une seconde source
+
+Tours de course listés par Jolpica, premier tour exclu, et nombre d'entre eux retrouvés chez OpenF1 au même temps, à 1 ms près. Une course est confirmée à partir de 99 %.
+
+- Unité : tours
+- Exclusions : Premier tour, que les deux sources ne mesurent pas depuis le même instant.
+- Sources : OpenF1, Jolpica
+- Limites : Les deux sources partent du même chronométrage officiel : l'accord écarte une perte ou une erreur de transmission, pas une erreur commune.
+- Colonnes : `mart_lap_agreement.reference_laps`, `mart_lap_agreement.confirmed_laps`, `mart_lap_agreement.is_confirmed`
 
 ### Avant et après filtrage des tours
 

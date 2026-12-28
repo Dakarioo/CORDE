@@ -38,6 +38,8 @@ SETTINGS = {
     "min_laps_for_pace": ("quality", "INTEGER"),
     "max_telemetry_gap_ms": ("quality", "INTEGER"),
     "sector_sum_tolerance_ms": ("quality", "INTEGER"),
+    "lap_reference_tolerance_ms": ("quality", "INTEGER"),
+    "min_confirmed_laps_pct": ("quality", "DOUBLE"),
     "full_throttle_pct": ("driving", "INTEGER"),
     "closed_throttle_pct": ("driving", "INTEGER"),
     "brake_merge_ms": ("driving", "INTEGER"),
