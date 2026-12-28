@@ -275,12 +275,17 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
             tolerance=0.01,  # `mart_sector` écarte ces tours : quelques-uns ne faussent rien
         ),
         Check(
-            "official_laps", "réconciliation", "error", "Tours chronométrés OpenF1 égaux aux tours officiels",
-            """SELECT count(*), count(*) FILTER (n <> laps), any_value(driver_id || ' ' || n || '/' || laps)
+            "official_laps", "réconciliation", "error", "Tours terminés chez OpenF1 égaux aux tours officiels",
+            # Un tour est terminé s'il a un temps, ou si un autre le suit : le premier tour de Monaco 2024, coupé par un
+            # drapeau rouge, n'a pas de temps. 0 tour pour un disqualifié : valeur non renseignée par Jolpica.
+            """WITH finished AS (
+                SELECT session_id, driver_id, count(*) FILTER (lap_time_ms IS NOT NULL OR lap_number < last_lap) AS n
+                FROM (SELECT *, max(lap_number) OVER (PARTITION BY session_id, driver_id) AS last_lap FROM t_lap)
+                GROUP BY ALL)
+            SELECT count(*), count(*) FILTER (n <> laps), any_value(driver_id || ' ' || n || '/' || laps)
                 FILTER (n <> laps)
-            FROM (SELECT r.driver_id, r.laps, (SELECT count(*) FROM t_lap l WHERE l.session_id = r.session_id
-                AND l.driver_id = r.driver_id AND l.lap_time_ms IS NOT NULL) AS n FROM t_race_result r
-                WHERE NOT (position_text = 'D' AND laps = 0))""",  # 0 tour : valeur non renseignée par Jolpica
+            FROM (SELECT driver_id, laps, coalesce(n, 0) AS n FROM t_race_result LEFT JOIN finished
+                USING (session_id, driver_id) WHERE NOT (position_text = 'D' AND laps = 0))""",
             tolerance=0.1,
         ),
         Check(
@@ -314,14 +319,22 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
         ),
         Check(
             "result_reference", "réconciliation", "error", "Position, tours, points et temps identiques chez OpenF1",
+            # Austin 2023 : OpenF1 donne 0 point à des pilotes qu'il classe de la 2e à la 10e place. Ce zéro n'apprend rien.
             """SELECT count(*), count(*) FILTER (differs), any_value(k) FILTER (differs) FROM (
                 SELECT concat_ws('|', session_id, driver_id) AS k,
                     (o.position IS NOT NULL AND o.position <> coalesce(r.position, q.position))
-                    OR (r.laps IS NOT NULL AND o.laps <> r.laps) OR (o.points <> r.points)
+                    OR (r.laps IS NOT NULL AND o.laps <> r.laps)
+                    OR (o.points <> r.points AND NOT (o.points = 0 AND o.position <= 10))
                     OR (o.total_time_ms <> r.total_time_ms) IS TRUE AS differs
                 FROM t_result_reference o LEFT JOIN t_race_result r USING (session_id, driver_id)
                 LEFT JOIN t_qualifying_result q USING (session_id, driver_id))""",
             tolerance=0.1,
+        ),
+        Check(
+            "points_reference", "réconciliation", "warn", "Points de la course identiques chez OpenF1",
+            """SELECT count(o.points), count(*) FILTER (o.points <> r.points),
+                any_value(driver_id || ' ' || o.points || '/' || r.points) FILTER (o.points <> r.points)
+            FROM t_result_reference o JOIN t_race_result r USING (session_id, driver_id)""",
         ),
         Check(
             "outcome_reference", "réconciliation", "warn", "Disqualifications et forfaits identiques chez OpenF1",

@@ -42,6 +42,7 @@ DEFECTS = {
     "official_laps": ("race_result", patch("laps", 50, pl.lit(True))),
     "lap_time_reference": ("lap_reference", patch("lap_time_ms", pl.col("lap_time_ms") + 5, pl.lit(True))),
     "result_reference": ("result_reference", patch("position", 1, pl.lit(True))),
+    "points_reference": ("race_result", patch("points", pl.col("points") + 1, ANTONELLI)),
     "qualifying_best": ("lap", patch("is_deleted", False, pl.lit(True))),
     "fastest_lap": ("race_result", patch("fastest_lap_ms", pl.col("fastest_lap_ms") + 1, pl.lit(True))),
     "corrected_laps": ("lap", patch("correction", pl.lit("renumbered"), LAP_20)),
@@ -103,6 +104,30 @@ def test_la_completude_ne_compte_que_les_valeurs_attendues(workshop):
     lake.write("missing_value", excused, season=2026, event=EVENT)
     engine.build()
     assert engine.check(EVENT).completeness_pct == 100
+
+
+def test_un_tour_sans_temps_mais_suivi_d_un_autre_est_bien_termine(workshop):
+    """Monaco 2024 : drapeau rouge au premier tour. OpenF1 liste les 78 tours du vainqueur, le premier sans temps."""
+    lake, engine = Lake(workshop.settings.silver_dir), workshop.engine()
+    laps = lake.read("lap", season=2026, event=EVENT)
+    lake.write("lap", patch("lap_time_ms", None, RACE & (pl.col("lap_number") == 1))(laps), season=2026, event=EVENT)
+    engine.build()
+    assert engine.check(EVENT).status_of("official_laps") == "pass"
+    lake.write("lap", laps.filter(~(RACE & (pl.col("lap_number") == 1))), season=2026, event=EVENT)
+    engine.build()
+    assert engine.check(EVENT).status_of("official_laps") == "fail"  # un tour absent reste un tour perdu
+
+
+@pytest.mark.parametrize(("points", "status"), [(0.0, "pass"), (3.0, "fail")])
+def test_des_points_oublies_par_openf1_alertent_sans_bloquer(workshop, points, status):
+    """Austin 2023 : OpenF1 donne 0 point du 2e au 10e, contre son classement. Des points faux bloquent toujours."""
+    lake, engine = Lake(workshop.settings.silver_dir), workshop.engine()
+    reference = lake.read("result_reference", season=2026, event=EVENT)
+    scorers = RACE & pl.col("position").is_between(2, 10)
+    lake.write("result_reference", patch("points", points, scorers)(reference), season=2026, event=EVENT)
+    engine.build()
+    report = engine.check(EVENT)
+    assert (report.status_of("result_reference"), report.status_of("points_reference")) == (status, "warn")
 
 
 def test_un_temps_de_stand_tronque_au_dixieme_n_est_pas_une_anomalie(workshop):

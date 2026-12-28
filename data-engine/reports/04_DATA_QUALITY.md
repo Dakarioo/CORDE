@@ -27,12 +27,13 @@ Le rapport complet est écrit dans `data/quality/<grand prix>.json`. Un résumé
 | `lap_window` | Les tours commencent-ils pendant la séance ? | Bloque |
 | `lap_chronology` | Un tour commence-t-il quand le précédent finit, à 1 s près ? | Alerte |
 | `sector_sum` | La somme des secteurs donne-t-elle le tour, à 2 ms près ? | Bloque |
-| `official_laps` | OpenF1 compte-t-il le nombre officiel de tours ? | Bloque au-delà de 10 % |
+| `official_laps` | OpenF1 compte-t-il le nombre officiel de tours terminés ? | Bloque au-delà de 10 % |
 | `lap_time_reference` | OpenF1 et Jolpica donnent-ils le même temps, à 1 ms près ? | Bloque au-delà de 1 % |
 | `corrected_laps` | Des tours ont-ils été rétablis ? | Alerte |
 | `first_lap_reference` | Quel est l'écart au premier tour ? | Constat |
 | `race_total` | Le total est-il la somme des tours, plus des secondes entières de pénalité ? | Alerte |
 | `result_reference` | Les deux sources donnent-elles le même résultat ? | Bloque au-delà de 10 % |
+| `points_reference` | OpenF1 donne-t-il les mêmes points ? | Alerte |
 | `qualifying_best` | Le meilleur tour valide est-il le temps officiel ? | Bloque au-delà de 10 % |
 | `fastest_lap` | Même question en course | Bloque au-delà de 10 % |
 | `pit_lane_reference` | Les temps de voie des stands concordent-ils ? | Alerte |
