@@ -37,22 +37,35 @@ const types = {
 } // prettier-ignore
 // Les fichiers dont le nom commence par un point ne sont pas envoyés par l'action officielle.
 const names = Object.keys(inventory).filter((name) => !name.split('/').some((part) => part.startsWith('.')))
-const queue = [...names]
 let bytes = 0
-await Promise.all(
-  Array.from({ length: 12 }, async () => {
-    for (let name = queue.pop(); name; name = queue.pop()) {
-      const isPage = name.endsWith('index.html')
-      const response = await get(fresh(isPage ? name.slice(0, -'index.html'.length) : name))
-      const body = Buffer.from(await response.arrayBuffer())
-      bytes += body.length
-      check(response.status === 200, `${name} : statut ${response.status}`)
-      check(createHash('sha256').update(body).digest('hex') === inventory[name].sha256, `${name} : contenu différent`)
-      const type = types[name.split('.').at(-1)]
-      if (type) check(response.headers.get('content-type')?.includes(type), `${name} : type ${response.headers.get('content-type')}`) // prettier-ignore
-    }
-  }),
-)
+/** Écarts d'un fichier avec l'artefact contrôlé, à une adresse que le réseau de diffusion n'a pas encore vue. */
+async function differences(name) {
+  const response = await get(fresh(name.endsWith('index.html') ? name.slice(0, -'index.html'.length) : name))
+  const body = Buffer.from(await response.arrayBuffer())
+  if (response.status !== 200) return [`${name} : statut ${response.status}`]
+  if (createHash('sha256').update(body).digest('hex') !== inventory[name].sha256) return [`${name} : contenu différent`]
+  const type = response.headers.get('content-type')
+  const expected = types[name.split('.').at(-1)]
+  if (expected && !type?.includes(expected)) return [`${name} : type ${type}`]
+  bytes += body.length
+  return []
+}
+// Les serveurs de GitHub ne basculent pas tous au même instant : un écart ne compte que s'il dure trois minutes.
+let differing = new Map(names.map((name) => [name, []]))
+for (let round = 0; differing.size && round < 13; round++) {
+  if (round) await pause(15_000)
+  const queue = [...differing.keys()]
+  differing = new Map()
+  await Promise.all(
+    Array.from({ length: 12 }, async () => {
+      for (let name = queue.pop(); name; name = queue.pop()) {
+        const found = await differences(name).catch((error) => [`${name} : ${error.message}`])
+        if (found.length) differing.set(name, found)
+      }
+    }),
+  )
+}
+problems.push(...[...differing.values()].flat())
 
 /**
  * Les pages telles que les visiteurs les reçoivent, sans paramètre. Le réseau de diffusion peut servir l'ancienne jusqu'à
