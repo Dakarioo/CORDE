@@ -1,4 +1,4 @@
-# CORDE · Phase 00
+# CORDE
 
 *Le sport automobile, à la donnée près.*
 
@@ -24,6 +24,16 @@ Ouvrir [le laboratoire](http://127.0.0.1:5173/) ou l’adresse affichée par Vit
 - [Favoris](http://127.0.0.1:5173/#favoris) regroupe les éléments choisis. L’export JSON inclut aussi les notes et les réglages des six directions.
 
 Le dossier identite est à conserver entier. Le laboratoire importe les dossiers voisins directions et assets. Aucun compte, serveur de données ou service distant n’est nécessaire à l’exécution.
+
+## Site
+
+L’application de [web](web/README.md) raconte la monoplace C–01 en 3D, au rythme du défilement, puis ouvre les analyses du moteur : pilotes, écuries, Grands Prix, télémétrie, stratégies et tendances. Sa version publique utilise un championnat fictif. État et limites : [bilan de la phase 04](web/reports/PHASE_04_FINAL_REPORT.md).
+
+```powershell
+cd "C:\Users\anton\Desktop\Data_projets\CORDE\web"
+npm install
+npm run dev
+```
 
 ## Moteur de données
 

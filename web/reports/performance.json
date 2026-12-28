@@ -1,0 +1,133 @@
+{
+  "budgets": [
+    {
+      "name": "JavaScript du premier écran",
+      "kb": 133.8,
+      "budget": 145,
+      "ok": true
+    },
+    {
+      "name": "JavaScript de la 3D et de l’animation, chargé après",
+      "kb": 321.3,
+      "budget": 330,
+      "ok": true
+    },
+    {
+      "name": "Plus gros morceau d’une page de données",
+      "kb": 7.9,
+      "budget": 20,
+      "ok": true
+    },
+    {
+      "name": "Feuilles de style",
+      "kb": 8.5,
+      "budget": 20,
+      "ok": true
+    },
+    {
+      "name": "Modèle 3D",
+      "kb": 563,
+      "budget": 600,
+      "ok": true
+    },
+    {
+      "name": "Plus gros fichier de données",
+      "kb": 23.4,
+      "budget": 60,
+      "ok": true
+    },
+    {
+      "name": "Images de repli, les onze",
+      "kb": 672.9,
+      "budget": 750,
+      "ok": true
+    }
+  ],
+  "data": {
+    "files": 410,
+    "total_kb": 1493,
+    "median_kb": 2.8
+  },
+  "site_kb": 3322.1,
+  "machine": {
+    "processeur": "Intel(R) Core(TM) Ultra 9 185H",
+    "graphique": "ANGLE (Intel, Intel(R) Arc(TM) Graphics (0x00007D55) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "navigateur": "Chrome 159.0.8154.113",
+    "mesure": "2026-12-28"
+  },
+  "fluidite": {
+    "bureau 1440 × 900": {
+      "images": 719,
+      "mediane_ms": 8.3,
+      "p95_ms": 8.4,
+      "pire_ms": 9,
+      "au_dela_de_34_ms_pct": 0
+    },
+    "bureau, processeur ralenti 4 fois": {
+      "images": 703,
+      "mediane_ms": 8.3,
+      "p95_ms": 8.4,
+      "pire_ms": 25,
+      "au_dela_de_34_ms_pct": 0
+    },
+    "téléphone 390 × 844, processeur ralenti 4 fois": {
+      "images": 702,
+      "mediane_ms": 8.3,
+      "p95_ms": 8.4,
+      "pire_ms": 25,
+      "au_dela_de_34_ms_pct": 0
+    }
+  },
+  "chargement": {
+    "bureau, /": {
+      "fcp_ms": 300,
+      "lcp_ms": 740,
+      "blocage_ms": 0,
+      "cls": 0,
+      "recu_kb": 1123.9
+    },
+    "bureau, /telemetrie": {
+      "fcp_ms": 332,
+      "lcp_ms": 648,
+      "blocage_ms": 0,
+      "cls": 0,
+      "recu_kb": 234.1
+    },
+    "telephone, /": {
+      "fcp_ms": 868,
+      "lcp_ms": 1368,
+      "blocage_ms": 255,
+      "cls": 0,
+      "recu_kb": 1123.9
+    },
+    "telephone, /paddock": {
+      "fcp_ms": 812,
+      "lcp_ms": 1464,
+      "blocage_ms": 134,
+      "cls": 0,
+      "recu_kb": 230.5
+    },
+    "telephone, /telemetrie": {
+      "fcp_ms": 860,
+      "lcp_ms": 1140,
+      "blocage_ms": 122,
+      "cls": 0,
+      "recu_kb": 234.1
+    },
+    "telephone, /strategies": {
+      "fcp_ms": 892,
+      "lcp_ms": 1200,
+      "blocage_ms": 97,
+      "cls": 0,
+      "recu_kb": 257.6
+    }
+  },
+  "memoire_mo_apres_chaque_visite": [
+    9.8,
+    10.5,
+    10.8,
+    11,
+    11.3,
+    11.4
+  ]
+}
