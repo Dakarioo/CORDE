@@ -10,18 +10,34 @@ test.describe('GitHub Pages', () => {
       expect(await response.text()).toContain(`<title>${title} · CORDE</title>`)
     }
   })
-  test('ouvre une adresse profonde par 404.html, puis la recharge', async ({ page }) => {
-    const response = await page.goto('pilotes/drv_okonjo?saison=2042')
-    expect(response!.status()).toBe(404)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Dara Okonjo')
-    await page.reload()
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Dara Okonjo')
+  test('ouvre une fiche partagée dans une session neuve, avec ses paramètres, puis la recharge', async ({ page }) => {
+    for (const [path, title, name] of [
+      ['pilotes/drv_okonjo?saison=2042', 'Dara Okonjo · CORDE', 'Dara Okonjo'],
+      ['ecuries/con_halcyon?saison=2041', 'Halcyon · CORDE', 'Halcyon'],
+      ['grands-prix/2043/evt_20430628?vue=rythme', 'Grand Prix de Port-Lumière 2043 · CORDE', 'Port-Lumière'],
+    ]) {
+      const response = await page.goto(path)
+      expect(response!.status(), path).toBe(200)
+      for (const visit of ['ouverture', 'rechargement']) {
+        await expect(page.getByRole('heading', { level: 1 }), visit).toContainText(name)
+        await expect(page, visit).toHaveTitle(title)
+        expect(new URL(page.url()).search, visit).toBe(path.slice(path.indexOf('?')))
+        await page.reload()
+      }
+    }
   })
-  test('ne sort jamais du sous-chemin du dépôt', async ({ page }) => {
+  test('annonce une adresse inconnue par un vrai statut 404 et une page utile', async ({ page }) => {
+    const response = await page.goto('pilotes/drv_inconnu')
+    expect(response!.status()).toBe(404)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Sortie de piste/)
+    await page.getByRole('link', { name: 'Retour au Paddock' }).click()
+    await expect(page).toHaveTitle('Le Paddock · CORDE')
+  })
+  test('ne sort jamais du sous-chemin du dépôt', async ({ page, baseURL }) => {
     const outside: string[] = []
     page.on('request', (request) => {
       const { origin, pathname, protocol } = new URL(request.url())
-      if (protocol.startsWith('http') && (origin !== 'http://127.0.0.1:4180' || !pathname.startsWith('/CORDE/')))
+      if (protocol.startsWith('http') && (origin !== new URL(baseURL!).origin || !pathname.startsWith('/CORDE/')))
         outside.push(request.url())
     })
     for (const path of ['', 'paddock', 'telemetrie']) {
@@ -34,10 +50,11 @@ test.describe('GitHub Pages', () => {
     }
     expect(outside).toEqual([])
   })
-  test('n’a aucun lien interne mort', async ({ page }) => {
+  test('n’a aucun lien interne mort', async ({ page, baseURL }) => {
     const seen = new Set<string>()
     for (const { path } of STATIC_ROUTES) {
       await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       await expect(page.locator('.loading')).toHaveCount(0)
       for (const href of await page
         .locator('main a[href^="/CORDE/"]')
@@ -48,7 +65,7 @@ test.describe('GitHub Pages', () => {
     // Une adresse par famille et par page suffit : toutes partagent le même code, seules les données changent.
     const families = new Map([...seen].map((href) => [href.replace(/\d+|_\w+/g, '#'), href]))
     for (const href of families.values()) {
-      await page.goto(`http://127.0.0.1:4180${href}`)
+      expect((await page.goto(new URL(href, baseURL).href))!.status(), href).toBe(200)
       await expect(page.getByRole('heading', { level: 1 }), href).toHaveCount(1)
       await expect(page.getByRole('heading', { level: 1 }), href).not.toContainText('Sortie de piste')
       await expect(page.getByRole('alert'), href).toHaveCount(0)
@@ -60,16 +77,19 @@ test('affiche toujours l’origine fictive des données', async ({ page }) => {
   for (const path of ['', 'paddock', 'telemetrie']) {
     await page.goto(path)
     await expect(page.locator('header .mode')).toHaveText('Démonstration')
-    await expect(page.locator('footer')).toContainText('fictif')
+    await expect(page.getByRole('contentinfo')).toContainText('fictif')
   }
 })
 
-test('navigue au clavier, déplace le focus et revient en arrière', async ({ page }) => {
+test('navigue au clavier, déplace le focus et revient en arrière', async ({ page, browserName }) => {
   await page.goto('paddock')
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused()
-  await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeInViewport()
+  // Réglage d'origine de WebKit : Tab saute les liens. Le lien reçoit donc le focus directement dans ce moteur.
+  const skip = page.getByRole('link', { name: 'Aller au contenu' })
+  if (browserName === 'webkit') await skip.focus()
+  else await page.keyboard.press('Tab')
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#contenu$/)
   await page
@@ -145,6 +165,29 @@ test('isole un fichier en panne et le recharge à la demande', async ({ page }) 
   await page.getByRole('button', { name: 'Réessayer' }).click()
   await expect(page.getByRole('heading', { name: 'Rythme de course' })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('prend la nouvelle version quand le site est republié pendant la visite', async ({ page }) => {
+  let missing = 0
+  await page.goto('mentions')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  await page.route(/\/assets\/History-[^/]+\.js/, (route) =>
+    missing++ ? route.continue() : route.fulfill({ status: 404 }),
+  )
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Histoire' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Histoire')
+  await expect(page).toHaveURL(/\/histoire\/?$/)
+  expect(missing).toBeGreaterThan(1)
+})
+
+test('reste navigable quand un fichier de code manque pour de bon', async ({ page }) => {
+  await page.route(/\/assets\/(History|manifest\.schema)-[^/]+\.js/, (route) => route.fulfill({ status: 404 }))
+  await page.goto('histoire')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Arrêt imprévu')
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Paddock' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Donnée indisponible')
+  await page.getByRole('link', { name: 'CORDE, accueil' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('le sport automobile')
 })
 
 test('refuse une version de contrat inconnue sans casser la page', async ({ page }) => {

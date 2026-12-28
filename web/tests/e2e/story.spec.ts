@@ -50,6 +50,18 @@ async function open(page: Page) {
   await page.goto('')
   await expect(story(page)).toHaveAttribute('data-status', 'live')
 }
+/** Une machine lente baisse la finesse de l'image en cours de route. Deux images ne se comparent qu'une fois ce choix fait. */
+const settle = (page: Page) =>
+  page.evaluate(async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.scene-canvas canvas')!
+    let width = canvas.width
+    for (let image = 0, steady = 0; steady < 40; image++) {
+      window.scrollTo({ top: 1200 + 400 * Math.sin(image / 6), behavior: 'instant' })
+      await new Promise(requestAnimationFrame)
+      steady = canvas.width === width ? steady + 1 : 0
+      width = canvas.width
+    }
+  })
 /** Place le défilement à une fraction du récit et attend la fin de l'inertie. */
 async function scrollTo(page: Page, p: number) {
   await page.evaluate((p) => {
@@ -91,6 +103,7 @@ test('suit le défilement réel, à l’aller comme au retour, sans recharger le
   const problems = watch(page)
   await countDraws(page)
   await open(page)
+  await settle(page)
   const stops = [0, 0.2, 0.44, 0.7, 1]
   const forward = []
   const shots: Buffer[] = []
@@ -152,6 +165,17 @@ test('supporte un changement de taille pendant le récit', async ({ page }) => {
   await expect(story(page)).toHaveAttribute('data-status', 'live')
   expect((await state(page)).percent).toBe('44 %')
   expect(problems).toEqual([])
+})
+
+test('montre les images fixes si le modèle ne se charge pas, puis relance la 3D', async ({ page }) => {
+  let down = true
+  await page.route(/\.glb$/, (route) => (down ? route.fulfill({ status: 503 }) : route.continue()))
+  await page.goto('')
+  await expect(story(page)).toHaveAttribute('data-status', 'lost')
+  await expect(page.getByRole('img', { name: /Monoplace C–01/ })).toBeVisible()
+  down = false
+  await page.getByRole('button', { name: 'Relancer la 3D' }).click()
+  await expect(story(page)).toHaveAttribute('data-status', 'live')
 })
 
 test('survit à la perte du contexte graphique, puis relance la 3D', async ({ page }) => {
