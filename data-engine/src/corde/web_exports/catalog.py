@@ -22,6 +22,7 @@ from corde.models.publication import (
     SeasonResultsFile,
     SeasonsIndex,
 )
+from corde.web_exports.performance import PerformanceExporter
 from corde.web_exports.reader import GoldReader
 
 SCOPE_NOTE = "Totaux des seules saisons chargées, indiquées dans `loaded_seasons` : ce n'est pas un palmarès complet."
@@ -41,6 +42,7 @@ class CatalogExporter(GoldReader):
         """`published` : séances publiées en détail, par Grand Prix."""
         seasons = self.seasons
         origin = self.season_origin(seasons)
+        performance = PerformanceExporter(self._gold, self._settings)
         files: dict[str, PublishedFile] = {
             "metrics.json": self._metrics(origin),
             "seasons/index.json": self._seasons(origin, published),
@@ -48,12 +50,15 @@ class CatalogExporter(GoldReader):
             "constructors/index.json": self._constructors(origin, seasons),
             "circuits/index.json": self._circuits(origin, seasons),
         }
+        if any(season["finished"] for season in files["seasons/index.json"].model_dump()["seasons"]):
+            files["history/trends.json"] = performance.trends()
         for season in seasons:
             folder, season_origin = f"seasons/{season}", self.season_origin([season])
             files[f"{folder}/season.json"] = self._season(season_origin, season, published)
             files[f"{folder}/drivers.json"] = self._season_drivers(season_origin, season)
             files[f"{folder}/constructors.json"] = self._season_constructors(season_origin, season)
             files[f"{folder}/results.json"] = self._season_results(season_origin, season)
+            files |= {f"{folder}/{name}": file for name, file in performance.season_files(season).items()}
         for circuit in self.rows("SELECT * FROM dim_circuit ORDER BY circuit_id"):
             files[f"circuits/{circuit['circuit_id']}.json"] = self._circuit(origin, seasons, circuit)
         return files
@@ -180,6 +185,7 @@ class CatalogExporter(GoldReader):
             editions=table("mart_circuit_event", "season, event_id"),
             drivers=table("mart_circuit", "points DESC, driver_id"),
             constructors=table("mart_constructor_circuit", "points DESC, constructor_id"),
+            profiles=table("mart_circuit_profile", "season, event_id"),
         )
 
     def _metrics(self, origin: dict[str, Any]) -> MetricsFile:

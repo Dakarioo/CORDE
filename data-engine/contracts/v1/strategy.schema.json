@@ -77,6 +77,52 @@
             }
           ],
           "title": "Positions Gained"
+        },
+        "stop_laps": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Stop Laps",
+          "type": "array"
+        },
+        "neutralised_stops": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Arrêts sous voiture de sécurité, réelle ou virtuelle",
+          "title": "Neutralised Stops"
+        },
+        "places_vs_expected": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Places gagnées face à l'arrivée attendue depuis la grille ; pas un effet",
+          "title": "Places Vs Expected"
+        },
+        "relative_pace_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relative Pace Pct"
         }
       },
       "required": [
@@ -214,10 +260,11 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "default": "1.1.0",
+      "default": "1.2.0",
       "enum": [
         "1.0.0",
-        "1.1.0"
+        "1.1.0",
+        "1.2.0"
       ],
       "title": "Schema Version",
       "type": "string"

@@ -4,9 +4,17 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from corde.transformations.identity import IdentityConflict, IdentityMap, event_id, match_drivers, match_race_session
+from corde.transformations.identity import (
+    IdentityConflict,
+    IdentityMap,
+    event_id,
+    match_drivers,
+    match_race_session,
+    race_start,
+)
 from corde.transformations.merged_laps import separate_merged_laps
 from corde.transformations.parsing import duration_ms, instant, utc_offset_minutes
+from corde.transformations.silver import _phase_starts
 from corde.transformations.track import neutralisations, resolve_deletions, worst_status
 
 
@@ -224,3 +232,42 @@ def test_un_autre_manque_n_est_jamais_invente(reference):
     rows = separate_merged_laps(QATAR, reference)
     assert [row["lap_number"] for row in rows] == [20, 21, 23]
     assert all(row["correction"] is None for row in rows)
+
+
+# --- Écarts des sources relevés pendant la reprise d'historique ------------------------------------------------------
+
+
+def test_un_pilote_absent_du_classement_de_qualifications_est_identifie_par_la_course():
+    """Jolpica omet STR et BEA dans les qualifications du 12/09/2026 : leur course suffit à les reconnaître."""
+    received = [{"driver_number": 18, "name_acronym": "STR"}]
+    with pytest.raises(IdentityConflict):
+        match_drivers(received, [], "evt_Q")
+    assert match_drivers(received, [], "evt_Q", [official(18, "STR", "stroll")])[18]["Driver"]["driverId"] == "stroll"
+
+
+def started(at, phase):
+    return {
+        "category": "SessionStatus", "message": "SESSION STARTED", "date": f"2026-05-02T{at}+00:00",
+        "qualifying_phase": phase,
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("phases", "expected"),
+    [
+        ((1, 2, 3), [1, 2, 3]),
+        ((None, 2, 3), [1, 2, 3]),  # Miami 2026 : Q1 non annoncée
+        ((None, None, 2, 3), [1, 1, 2, 3]),  # Q1 interrompue puis reprise
+        ((1, 2, None, 3), [1, 2, 2, 3]),  # reprise de Q2 sans phase
+        ((None, None), []),  # rien d'annoncé : aucune phase inventée
+    ],
+)
+def test_une_phase_non_annoncee_se_deduit_de_ses_voisines(phases, expected):
+    messages = [started(f"20:{10 * index:02}:00", phase) for index, phase in enumerate(phases)]
+    assert [phase for _, phase in _phase_starts(messages)] == expected
+
+
+def test_a_las_vegas_la_date_locale_annoncee_est_ramenee_a_l_instant_reel():
+    start = race_start({"date": "2024-11-23", "time": "06:00:00Z"})
+    assert match_race_session(start, [race_session(9644, "2024-11-24T06:00:00+00:00")])["session_key"] == 9644
+    assert race_start({"date": "2025-11-23", "time": "04:00:00Z"}) == datetime(2025, 11, 23, 4, tzinfo=UTC)

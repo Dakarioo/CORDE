@@ -160,3 +160,56 @@ def test_les_contrats_et_l_archive(corde, tmp_path):
     with tarfile.open(path) as archive:
         assert {name.split("/")[0] for name in archive.getnames()} == {"bronze", "silver", "journal"}
     assert hashlib.sha256(path.read_bytes()).hexdigest() in text
+
+
+# --- Phase 03 ----------------------------------------------------------------------------------------------------
+
+
+def test_les_droits_non_etablis_bloquent_la_mise_en_ligne(corde, tmp_path, monkeypatch):
+    output = tmp_path / "output.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    code, text = corde("rights")
+    assert code == 0 and text.count("BLOQUÉE") == 2
+    assert output.read_text(encoding="utf-8") == "public=false\n"
+    # Une seule source autorisée ne suffit pas : les exports mêlent les deux.
+    for name, expected in (("jolpica", False), ("openf1", True)):
+        source = corde.workshop.settings.sources[name]
+        corde.workshop.settings.sources[name] = source.model_copy(update={"public_redistribution": True})
+        assert corde.workshop.settings.can_publish_data is expected
+
+
+def test_une_analyse_sort_en_json_a_l_ecran_ou_dans_un_fichier(corde, tmp_path):
+    options = ("analyze", "laps", "event=2026-12-06", "session=Q", "driver_a=ANT", "driver_b=RUS")
+    code, text = corde(*options)
+    assert code == 0 and json.loads(text)["results"]["lap_time_delta_ms"] == 87
+    target = tmp_path / "tours.json"
+    assert corde(*options, "--output", str(target))[0] == 0
+    assert json.loads(target.read_text(encoding="utf-8")) == json.loads(text)
+
+
+def test_une_analyse_impossible_s_explique_sans_trace_d_erreur(corde):
+    code, text = corde("analyze", "drivers", "season=2026", "driver_a=ANT", "driver_b=XXX")
+    assert (code, "pilote « XXX » inconnu" in text, "Traceback" in text) == (1, True, False)
+    with pytest.raises(SystemExit):
+        corde("analyze", "drivers", "season")
+
+
+def test_la_telemetrie_d_un_tour_se_demande_par_code_et_numero(corde):
+    code, _ = corde("telemetry", "--race-date", "2026-12-06", "--session", "Q", "--laps", "ANT:19,RUS:16")
+    assert code == 0
+    code, text = corde("telemetry", "--race-date", "2026-12-06", "--session", "R", "--laps", "ANT:99")
+    assert (code, "tour 99" in text) == (1, True)
+    with pytest.raises(SystemExit):
+        corde("telemetry", "--race-date", "2026-12-06", "--session", "R", "--laps", "ANT")
+
+
+def test_la_couverture_se_lit_en_json(corde):
+    code, text = corde("coverage")
+    assert code == 0 and [row["season"] for row in json.loads(text)["seasons"]] == [2025, 2026]
+
+
+def test_la_reprise_d_historique_passe_par_la_ligne_de_commande(corde):
+    code, text = corde("refresh", "--season", "2026", "--backfill", "--max-events", "1")
+    # Aucune réponse enregistrée pour le Qatar : il échoue et la publication en place ne bouge pas.
+    assert code == 1 and "ÉCHEC evt_20261129" in text and "Publication inchangée" in text
+    assert [item.event_id for item in corde.workshop.engine().releases.current().partitions] == [EVENT]

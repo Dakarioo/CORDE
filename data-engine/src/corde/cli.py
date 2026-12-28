@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -18,9 +19,12 @@ from corde.engine import Engine, Refreshed, replay
 from corde.ingestion.collect import IncompletePages, MissingOffline
 from corde.ingestion.event import NotYetAvailable, SessionMissing, UnknownEvent
 from corde.models.raw import SchemaChanged
+from corde.performance import NoData, PerformanceEngine, UnknownSubject
+from corde.performance.commands import ANALYSES, ANALYSES_HELP, run_analysis
 from corde.quality.checks import QualityReport
 from corde.reporting import write_report
 from corde.storage.archive import write_archive
+from corde.storage.files import write_atomic
 from corde.storage.lake import SchemaMismatch
 from corde.storage.lock import AlreadyRunning, exclusive
 from corde.transformations.identity import IdentityConflict
@@ -35,6 +39,8 @@ EXPECTED_ERRORS = (
     MissingOffline,
     IdentityConflict,
     UnknownEvent,
+    UnknownSubject,
+    NoData,
     NotYetAvailable,
     SessionMissing,
     PublicationRejected,
@@ -95,10 +101,13 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_argument("--offline", action="store_true", help="n'utiliser que les réponses déjà en Bronze")
         sub.add_argument("--force", action="store_true", help="redemander même ce qui est en cache")
 
-    def race(sub: argparse.ArgumentParser) -> None:
+    def race_date(sub: argparse.ArgumentParser) -> None:
         sub.add_argument(
             "--race-date", type=date.fromisoformat, required=True, help="date UTC de la course, AAAA-MM-JJ"
         )
+
+    def race(sub: argparse.ArgumentParser) -> None:
+        race_date(sub)
         sub.add_argument("--sessions", type=_sessions, default=["Q", "R"], help="Q, R ou Q,R")
 
     demo = command("demo", _recorded(_demo), "Preuve de fonctionnement complète décrite dans config/demo.toml")
@@ -115,6 +124,22 @@ def _parser() -> argparse.ArgumentParser:
     refresh.add_argument("--backfill", action="store_true", help="remonter aussi aux Grands Prix anciens manquants")
     refresh.add_argument("--max-events", type=int, help="nombre maximal de Grands Prix pour cette exécution")
     refresh.add_argument("--dry-run", action="store_true", help="afficher le plan sans collecter les Grands Prix")
+
+    telemetry = command("telemetry", _recorded(_telemetry), "Ajoute la télémétrie de tours choisis, en course aussi")
+    race_date(telemetry)
+    telemetry.add_argument("--session", choices=["Q", "R"], required=True)
+    telemetry.add_argument(
+        "--laps", type=_laps, required=True, help="CODE:TOUR séparés par une virgule : ANT:12,RUS:14"
+    )
+    network(telemetry)
+
+    command("rights", _rights, "Droits de mise en ligne des données de chaque source")
+    command("coverage", _coverage, "Couverture par saison : chargé, publié, manquant, coût estimé du reste (JSON)")
+
+    analyze = command("analyze", _analyze, "Analyse de performance, en JSON")
+    analyze.add_argument("analysis", choices=sorted(ANALYSES))
+    analyze.add_argument("options", nargs="*", type=_option, metavar="nom=valeur", help=ANALYSES_HELP)
+    analyze.add_argument("--output", type=Path, help="fichier à écrire au lieu de la sortie standard")
 
     command("maintain", _recorded(_maintain), "Entretien : corrections anciennes, intégrité de Bronze, contrôles")
 
@@ -156,6 +181,20 @@ def _sessions(text: str) -> list[str]:
     return codes
 
 
+def _laps(text: str) -> list[tuple[str, int]]:
+    try:
+        return [(code, int(lap)) for code, lap in (part.split(":") for part in _codes(text))]
+    except ValueError:
+        raise argparse.ArgumentTypeError("tours attendus sous la forme ANT:12,RUS:14") from None
+
+
+def _option(text: str) -> tuple[str, str]:
+    name, found, value = text.partition("=")
+    if not found:
+        raise argparse.ArgumentTypeError(f"`{text}` : écrire nom=valeur")
+    return name, value
+
+
 def _instant(text: str) -> datetime:
     moment = datetime.fromisoformat(text)
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
@@ -192,7 +231,53 @@ def _refresh(engine: Engine, arguments: argparse.Namespace) -> int:
     limit = arguments.max_events or engine.settings.pipeline["refresh"]["max_events"]
     print(f"{len(due)} Grand(s) Prix à traiter, {min(len(due), limit)} pour cette exécution")
     _show_due(due[:limit])
-    return 0 if arguments.dry_run else _show_refreshed(engine, engine.refresh(data, due[:limit]))
+    if arguments.dry_run:
+        return 0
+    process = engine.backfill if arguments.backfill else engine.refresh
+    return _show_refreshed(engine, process(data, due[:limit]))
+
+
+def _telemetry(engine: Engine, arguments: argparse.Namespace) -> int:
+    requested = [(arguments.session, code, lap) for code, lap in arguments.laps]
+    event = engine.ingest(arguments.race_date, [arguments.session], laps=requested)
+    engine.build()
+    _show_quality(engine.check(event))
+    _show_collection(engine)
+    return 0
+
+
+def _rights(settings: Settings, _: argparse.Namespace) -> int:
+    for name, source in settings.sources.items():
+        print(f"{name} : {'autorisée' if source.public_redistribution else 'BLOQUÉE'}. {source.redistribution}")
+    allowed = settings.can_publish_data
+    print("Mise en ligne des données : " + ("autorisée" if allowed else "bloquée, droits non établis"))
+    _output("public", allowed)
+    return 0
+
+
+def _output(name: str, value: bool) -> None:
+    """Transmet une décision au workflow GitHub Actions en cours, s'il y en a un."""
+    if output := os.environ.get("GITHUB_OUTPUT"):
+        with Path(output).open("a", encoding="utf-8") as handle:
+            handle.write(f"{name}={'true' if value else 'false'}\n")
+
+
+def _coverage(settings: Settings, _: argparse.Namespace) -> int:
+    print(json.dumps(Engine(settings).coverage(), ensure_ascii=False, indent=2))
+    return 0
+
+
+def _analyze(settings: Settings, arguments: argparse.Namespace) -> int:
+    """Une analyse en JSON : la même que rendent les méthodes de `PerformanceEngine`."""
+    options = {name: value for name, value in arguments.options}
+    with PerformanceEngine.open(settings) as performance:
+        text = run_analysis(performance, arguments.analysis, options).model_dump_json(indent=2)
+    if arguments.output:
+        write_atomic(arguments.output, text.encode())
+        print(arguments.output)
+    else:
+        print(text)
+    return 0
 
 
 def _maintain(engine: Engine, _: argparse.Namespace) -> int:
@@ -221,9 +306,7 @@ def _due(settings: Settings, _: argparse.Namespace) -> int:
     due = Engine(settings).plan_from_publication()
     print(f"{len(due)} Grand(s) Prix à traiter d'après le calendrier publié")
     _show_due(due)
-    if output := os.environ.get("GITHUB_OUTPUT"):
-        with Path(output).open("a", encoding="utf-8") as handle:
-            handle.write(f"due={'true' if due else 'false'}\n")
+    _output("due", bool(due))
     return 0
 
 

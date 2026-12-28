@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ConstructorTrend": {
+      "additionalProperties": false,
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "events": {
+          "title": "Events",
+          "type": "integer"
+        },
+        "starts": {
+          "title": "Starts",
+          "type": "integer"
+        },
+        "common_points": {
+          "title": "Common Points",
+          "type": "integer"
+        },
+        "common_points_share_pct": {
+          "title": "Common Points Share Pct",
+          "type": "number"
+        },
+        "retirement_rate_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Retirement Rate Pct"
+        },
+        "median_best_qualifying_gap_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Best Qualifying Gap Pct"
+        },
+        "median_best_relative_pace_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Best Relative Pace Pct"
+        },
+        "median_teammate_pace_gap_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Teammate Pace Gap Pct"
+        },
+        "events_with_pace": {
+          "title": "Events With Pace",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "season",
+        "constructor_id",
+        "events",
+        "starts",
+        "common_points",
+        "common_points_share_pct",
+        "retirement_rate_pct",
+        "median_best_qualifying_gap_pct",
+        "median_best_relative_pace_pct",
+        "median_teammate_pace_gap_pct",
+        "events_with_pace"
+      ],
+      "title": "ConstructorTrend",
+      "type": "object"
+    },
+    "DriverTrend": {
+      "additionalProperties": false,
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constructors",
+          "type": "array"
+        },
+        "starts": {
+          "title": "Starts",
+          "type": "integer"
+        },
+        "common_points": {
+          "title": "Common Points",
+          "type": "integer"
+        },
+        "common_points_per_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Common Points Per Start"
+        },
+        "classified_rate_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Classified Rate Pct"
+        },
+        "median_finish": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Finish"
+        },
+        "median_qualifying_gap_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Qualifying Gap Pct"
+        },
+        "median_relative_pace_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Relative Pace Pct"
+        },
+        "events_with_pace": {
+          "title": "Events With Pace",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "season",
+        "driver_id",
+        "constructors",
+        "starts",
+        "common_points",
+        "common_points_per_start",
+        "classified_rate_pct",
+        "median_finish",
+        "median_qualifying_gap_pct",
+        "median_relative_pace_pct",
+        "events_with_pace"
+      ],
+      "title": "DriverTrend",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.2.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0",
+        "1.2.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "calculation_version": {
+      "title": "Calculation Version",
+      "type": "string"
+    },
+    "method": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Method",
+      "type": "array"
+    },
+    "kind": {
+      "const": "trends",
+      "default": "trends",
+      "title": "Kind",
+      "type": "string"
+    },
+    "seasons": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Seasons",
+      "type": "array"
+    },
+    "incomplete": {
+      "description": "Saisons en cours ou chargées en partie",
+      "items": {
+        "type": "string"
+      },
+      "title": "Incomplete",
+      "type": "array"
+    },
+    "drivers": {
+      "items": {
+        "$ref": "#/$defs/DriverTrend"
+      },
+      "title": "Drivers",
+      "type": "array"
+    },
+    "constructors": {
+      "items": {
+        "$ref": "#/$defs/ConstructorTrend"
+      },
+      "title": "Constructors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "calculation_version",
+    "method",
+    "seasons",
+    "incomplete",
+    "drivers",
+    "constructors"
+  ],
+  "title": "TrendsFile",
+  "type": "object"
+}

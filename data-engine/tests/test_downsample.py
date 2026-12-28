@@ -6,7 +6,8 @@ from itertools import pairwise
 
 import pytest
 
-from corde.web_exports.downsample import select
+from corde.analytics.telemetry import AlignedSample
+from corde.web_exports.downsample import select, time_error
 
 
 @dataclass(frozen=True)
@@ -77,3 +78,13 @@ def test_les_bords_d_un_trou_sont_gardes_et_le_trou_est_signale():
     chosen = reduce(points)
     assert chosen.gaps == [(49 * 240.0, 50 * 240.0 + 3000)]
     assert {49, 50} <= set(chosen.indexes)
+
+
+def test_l_erreur_de_temps_annoncee_est_celle_d_une_lecture_a_meme_position():
+    """Trois mesures : à mi-distance l'horloge marque 1 500 ms, une droite entre les bords en lirait 1 000."""
+    samples = [
+        AlignedSample(at, position, 0.0, 200.0, 100, 0, 8, 11_000)
+        for at, position in ((0.0, 0.0), (1500.0, 0.5), (2000.0, 1.0))
+    ]
+    assert time_error(samples, [0, 2]) == pytest.approx(500)
+    assert time_error(samples, [0, 1, 2]) == 0

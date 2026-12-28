@@ -454,18 +454,19 @@ Une ligne : une annulation de temps annoncée. Partition : Grand Prix. Clé : `s
 
 #### `telemetry_lap`
 
-Une ligne : un tour dont la télémétrie est échantillonnée. Partition : Grand Prix. Clé : `session_id`, `driver_id`.
+Une ligne : un tour dont la télémétrie est échantillonnée. Partition : Grand Prix. Clé : `session_id`, `driver_id`, `lap_number`.
 
 | Colonne | Type | Unité | Vide admis | Plage | Description |
 | --- | --- | --- | --- | --- | --- |
 | `session_id` | String | | non | | Séance |
 | `driver_id` | String | | non | | Pilote |
-| `lap_number` | Int32 | | non | | Tour échantillonné : meilleur tour valide du pilote |
+| `lap_number` | Int32 | | non | | Tour échantillonné : meilleur tour valide du pilote, ou tour demandé |
 | `is_featured` | Boolean | | non | | Tour retenu pour la comparaison publiée |
+| `is_requested` | Boolean | | oui | | Tour ajouté à la demande et conservé ensuite |
 
 #### `telemetry_car`
 
-Une ligne : un échantillon voiture (environ 4 Hz). Partition : Grand Prix. Clé : `session_id`, `driver_id`, `recorded_at`.
+Une ligne : un échantillon voiture (environ 4 Hz). Partition : Grand Prix. Clé : `session_id`, `driver_id`, `lap_number`, `recorded_at`.
 
 | Colonne | Type | Unité | Vide admis | Plage | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -482,7 +483,7 @@ Une ligne : un échantillon voiture (environ 4 Hz). Partition : Grand Prix. Clé
 
 #### `telemetry_position`
 
-Une ligne : une position sur la piste (environ 4 Hz). Partition : Grand Prix. Clé : `session_id`, `driver_id`, `recorded_at`.
+Une ligne : une position sur la piste (environ 4 Hz). Partition : Grand Prix. Clé : `session_id`, `driver_id`, `lap_number`, `recorded_at`.
 
 | Colonne | Type | Unité | Vide admis | Plage | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -530,7 +531,7 @@ Une ligne : une ressource utilisée pour un Grand Prix. Partition : Grand Prix. 
 | `event_id` | String | | non | | Grand Prix |
 | `provider` | String | | non | | Fournisseur |
 | `resource` | String | | non | | Endpoint |
-| `scope` | String | | non | | `season`, `event`, `Q`, `R` ou une fenêtre de télémétrie |
+| `scope` | String | | non | | `season`, `Q`, `R`, ou un tour : `Q:pilote`, `R:pilote:tour` |
 | `record_count` | Int32 | | non | | Enregistrements lus |
 | `collected_at` | instant UTC | UTC | non | | Première collecte de ce contenu |
 | `checked_at` | instant UTC | UTC | non | | Dernière interrogation du fournisseur |

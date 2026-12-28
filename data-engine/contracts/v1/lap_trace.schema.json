@@ -146,6 +146,19 @@
           "description": "Écart maximal après interpolation linéaire",
           "title": "Max Speed Error Kmh",
           "type": "number"
+        },
+        "max_time_error_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Écart maximal sur l'instant de passage à une position : borne l'erreur d'un delta",
+          "title": "Max Time Error Ms"
         }
       },
       "required": [
@@ -188,10 +201,11 @@
   "description": "Un tour, en colonnes parallèles. Frein et rapport valent jusqu'au point suivant ; le reste s'interpole.",
   "properties": {
     "schema_version": {
-      "default": "1.1.0",
+      "default": "1.2.0",
       "enum": [
         "1.0.0",
-        "1.1.0"
+        "1.1.0",
+        "1.2.0"
       ],
       "title": "Schema Version",
       "type": "string"
@@ -229,8 +243,11 @@
       "type": "string"
     },
     "session": {
-      "const": "Q",
       "default": "Q",
+      "enum": [
+        "Q",
+        "R"
+      ],
       "title": "Session",
       "type": "string"
     },

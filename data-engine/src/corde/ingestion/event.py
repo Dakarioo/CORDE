@@ -13,7 +13,6 @@ from corde import __version__
 from corde.config import Settings
 from corde.ingestion.collect import Collected, Collector, MissingOffline
 from corde.ingestion.journal import LOADED, UNCHANGED, Journal, Load
-from corde.models.silver import TABLES
 from corde.storage.lake import Lake
 from corde.transformations.identity import IdentityMap, race_start
 from corde.transformations.silver import (
@@ -51,6 +50,22 @@ class NotYetAvailable(Exception):
 
 class SessionMissing(Exception):
     """Même manque, longtemps après la séance : ce n'est plus un retard mais une anomalie à signaler."""
+
+
+# Séance, code du pilote et numéro du tour dont la télémétrie est demandée.
+LapRequest = tuple[str, str, int]
+
+
+@dataclass(frozen=True)
+class _Target:
+    session: str
+    driver_id: str
+    car_number: int
+    lap_number: int
+    start: datetime
+    end: datetime
+    is_featured: bool = False
+    is_requested: bool = False
 
 
 @dataclass(frozen=True)
@@ -99,8 +114,11 @@ class EventPipeline:
         *,
         is_published: bool = False,
         force: Collection[str] = (),
+        laps: Collection[LapRequest] = (),
     ) -> EventRef:
         """`compare` : deux pilotes dont la comparaison sera publiée ; par défaut, la première ligne.
+
+        `laps` : tours à échantillonner en plus des meilleurs tours de qualifications.
 
         `is_published` : ces séances sont déjà en ligne. Tant qu'elles ne le sont pas, une réponse incomplète ne doit
         pas rester en cache : elle est redemandée bien plus tôt. `force` : séances à redemander sans condition.
@@ -111,6 +129,8 @@ class EventPipeline:
             for code, session in event.sessions.items()
         }
         inputs = {code: self._session_inputs(event, session, options[code]) for code, session in event.sessions.items()}
+        if "Q" in inputs and "R" in inputs:
+            inputs["Q"][0].race_results.extend(inputs["R"][0].official)
         started = datetime.now(UTC)
         builder = EventBuilder(event, self.identity)
         provenance = [_source(event, source, "season") for source in data.sources]
@@ -118,10 +138,9 @@ class EventPipeline:
             received, sources = inputs[code]
             provenance += [_source(event, source, code) for source in sources]
             builder.add_session(session, received)
-        if "Q" in event.sessions:
-            for window, sources in self._telemetry(event.sessions["Q"], builder, compare, options["Q"]):
-                provenance += [_source(event, source, f"Q:{window.driver_id}") for source in sources]
-                builder.add_telemetry(window)
+        for window, sources in self._telemetry(event, builder, compare, laps, options):
+            provenance += [_source(event, source, telemetry_scope(window)) for source in sources]
+            builder.add_telemetry(window)
         frames = builder.frames() | {"provenance": frame("provenance", provenance)}
         self._write(frames, started, event.season, event.event_id)
         return event
@@ -200,57 +219,101 @@ class EventPipeline:
         return inputs, sources
 
     def _telemetry(
-        self, session: SessionRef, builder: EventBuilder, compare: list[str] | None, options: dict[str, Any]
+        self,
+        event: EventRef,
+        builder: EventBuilder,
+        compare: list[str] | None,
+        requested: Collection[LapRequest],
+        options: dict[str, dict[str, Any]],
     ) -> Iterator[tuple[TelemetryWindow, list[Collected]]]:
-        """Meilleur tour valide de qualifications des premiers classés, demandé par fenêtre de temps."""
+        """Tours échantillonnés, demandés par fenêtre de temps : jamais une séance entière."""
         margin = timedelta(seconds=self.settings.pipeline["telemetry"]["window_margin_s"])
-        laps = pl.DataFrame(builder.rows["lap"], schema=TABLES["lap"].schema, orient="row")
-        entries = {row["code"]: row for row in builder.rows["entry"] if row["session_id"] == session.session_id}
-        ranks = {row["driver_id"]: row["position"] for row in builder.rows["qualifying_result"]}
-        ranked = sorted(entries, key=lambda code: ranks[entries[code]["driver_id"]])
-        compare = compare or ranked[:2]
-        for code in compare:
-            if code not in entries:
-                raise UnknownEvent(f"{code} n'a pas participé à {session.session_id}")
-        limit = self.settings.pipeline["telemetry"]["drivers"]
-        for code in dict.fromkeys([*compare, *ranked[:limit]]):
-            entry = entries[code]
-            best = (
-                laps.filter(
-                    (pl.col("session_id") == session.session_id)
-                    & (pl.col("driver_id") == entry["driver_id"])
-                    & ~pl.col("is_deleted")
-                    & pl.col("lap_time_ms").is_not_null()
-                    & pl.col("started_at").is_not_null()
-                )
-                .sort("lap_time_ms", "lap_number")
-                .head(1)
-                .to_dicts()
-            )
-            if not best:
-                continue
-            start: datetime = best[0]["started_at"]
-            end = start + timedelta(milliseconds=best[0]["lap_time_ms"])
+        for target in self._sampled(event, builder, compare, requested):
+            session = event.sessions[target.session]
             scope = {
-                "session_key": session.openf1_key, "driver_number": entry["car_number"],
-                "since": start - margin, "until": end + margin,
+                "session_key": session.openf1_key, "driver_number": target.car_number,
+                "since": target.start - margin, "until": target.end + margin,
             }  # fmt: skip
             try:
-                car = self.collector.collect("openf1", "car_data", **options, **scope)
-                location = self.collector.collect("openf1", "location", **options, **scope)
+                car = self.collector.collect("openf1", "car_data", **options[target.session], **scope)
+                location = self.collector.collect("openf1", "location", **options[target.session], **scope)
             except MissingOffline:
                 # Rejeu hors ligne d'une collecte qui couvrait moins de pilotes : on reconstruit avec ce qui existe.
-                self.journal.write("telemetry_skipped", session_id=session.session_id, driver=code)
+                self.journal.write("telemetry_skipped", session_id=session.session_id, driver=target.driver_id)
                 continue
             window = TelemetryWindow(
                 session.session_id,
-                entry["driver_id"],
-                best[0]["lap_number"],
+                target.driver_id,
+                target.lap_number,
                 car.records,
                 location.records,
-                is_featured=code in compare,
+                is_featured=target.is_featured,
+                is_requested=target.is_requested,
             )
             yield window, [car, location]
+
+    def _sampled(
+        self, event: EventRef, builder: EventBuilder, compare: list[str] | None, requested: Collection[LapRequest]
+    ) -> list[_Target]:
+        """Meilleur tour valide de qualifications des premiers classés, puis tours demandés, maintenant ou avant."""
+        laps = {
+            (row["session_id"], row["driver_id"], row["lap_number"]): row
+            for row in sorted(builder.rows["lap"], key=lambda row: (row["lap_time_ms"] or 0, row["lap_number"]))
+            if row["lap_time_ms"] is not None and row["started_at"] is not None
+        }
+        entries = {(row["session_id"], row["code"]): row for row in builder.rows["entry"]}
+
+        def target(session: str, entry: dict[str, Any], lap: dict[str, Any], **flags: bool) -> _Target:
+            end = lap["started_at"] + timedelta(milliseconds=lap["lap_time_ms"])
+            return _Target(
+                session, entry["driver_id"], entry["car_number"], lap["lap_number"], lap["started_at"], end, **flags
+            )
+
+        found: dict[tuple[str, str, int], _Target] = {}
+        if qualifying := event.sessions.get("Q"):
+            session_id = qualifying.session_id
+            present = {code: row for (session, code), row in entries.items() if session == session_id}
+            ranks = {row["driver_id"]: row["position"] for row in builder.rows["qualifying_result"]}
+            ranked = sorted(present, key=lambda code: ranks.get(present[code]["driver_id"], len(present)))
+            compare = compare or ranked[:2]
+            for code in compare:
+                if code not in present:
+                    raise UnknownEvent(f"{code} n'a pas participé à {session_id}")
+            for code in dict.fromkeys([*compare, *ranked[: self.settings.pipeline["telemetry"]["drivers"]]]):
+                entry = present[code]
+                valid = [lap for key, lap in laps.items() if key[:2] == (session_id, entry["driver_id"])]
+                best = next((lap for lap in valid if not lap["is_deleted"]), None)
+                if best:
+                    key = (session_id, entry["driver_id"], best["lap_number"])
+                    found[key] = target("Q", entry, best, is_featured=code in compare)
+        wanted = [
+            (f"{event.event_id}_{session}", entries[f"{event.event_id}_{session}", code]["driver_id"], number)
+            if (f"{event.event_id}_{session}", code) in entries
+            else (f"{event.event_id}_{session}", code, number)
+            for session, code, number in requested
+        ]
+        cars = {(row["session_id"], row["driver_id"]): row for row in builder.rows["entry"]}
+        for key in dict.fromkeys(wanted):
+            if key not in laps:
+                raise UnknownEvent(f"{key[0]} : tour {key[2]} de {key[1]} absent ou non chronométré")
+        # Un tour demandé autrefois peut avoir disparu d'une séance corrigée : il n'est alors plus conservé.
+        kept = [key for key in self._requested_before(event) if key in laps]
+        for key in dict.fromkeys([*wanted, *kept]):
+            if key not in found:
+                found[key] = target(key[0].rsplit("_", 1)[1], cars[key[:2]], laps[key], is_requested=True)
+        return list(found.values())
+
+    def _requested_before(self, event: EventRef) -> list[tuple[str, str, int]]:
+        known = self.lake.read("telemetry_lap", season=event.season, event=event.event_id)
+        if "is_requested" not in known.columns:  # partition écrite avant l'ajout de la colonne
+            return []
+        return known.filter(pl.col("is_requested")).select("session_id", "driver_id", "lap_number").rows()
+
+
+def telemetry_scope(window: TelemetryWindow) -> str:
+    """Portée de collecte d'un tour : `Q:pilote`, ou `R:pilote:tour` pour un tour demandé."""
+    scope = f"{window.session_id.rsplit('_', 1)[1]}:{window.driver_id}"
+    return f"{scope}:{window.lap_number}" if window.is_requested else scope
 
 
 def _source(event: EventRef, source: Collected, scope: str) -> dict[str, Any]:

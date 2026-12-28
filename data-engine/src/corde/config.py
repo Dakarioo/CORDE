@@ -22,6 +22,8 @@ class SourceConfig(BaseModel):
     licence: str
     licence_url: str
     attribution: str
+    public_redistribution: bool
+    redistribution: str
 
 
 @dataclass(frozen=True)
@@ -53,6 +55,11 @@ class Settings:
     @cached_property
     def sources(self) -> dict[str, SourceConfig]:
         return {name: SourceConfig(**values) for name, values in self._toml("sources.toml").items()}
+
+    @property
+    def can_publish_data(self) -> bool:
+        """Droits établis pour toutes les sources : condition de toute mise en ligne de données."""
+        return all(source.public_redistribution for source in self.sources.values())
 
     @cached_property
     def pipeline(self) -> dict[str, Any]:

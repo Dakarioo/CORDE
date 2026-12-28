@@ -33,7 +33,10 @@ def test_l_arborescence_couvre_ce_que_le_site_doit_lire(site):
           for name in ("season", "drivers", "constructors", "results")),
         f"{EVENT_FOLDER}/event.json", f"{EVENT_FOLDER}/R/strategy.json", f"{EVENT_FOLDER}/Q/telemetry.json",
         *(f"{EVENT_FOLDER}/{code}/{name}.json" for code in "QR" for name in ("results", "laps", "sectors")),
-        *(f"{EVENT_FOLDER}/Q/telemetry/drv_{name}.json" for name in ("antonelli", "russell")),
+        *(f"{EVENT_FOLDER}/Q/telemetry/{name}.json" for name in ("index", "drv_antonelli", "drv_russell")),
+        f"{EVENT_FOLDER}/R/pace.json", f"{EVENT_FOLDER}/R/stints.json", "history/trends.json",
+        *(f"seasons/{year}/{name}.json" for year in (2025, 2026)
+          for name in ("performance", "teammates", "strategies")),
     }  # fmt: skip
     assert expected <= site.keys()
 
@@ -120,9 +123,29 @@ def test_une_publication_de_la_phase_01_reste_lisible_et_se_complete(workshop):
     data, _ = engine.plan(2026)
     [result] = engine.refresh(data, []).results
     assert result.is_new
-    assert (result.manifest.schema_version, result.manifest.seasons) == ("1.1.0", [2025, 2026])
+    assert (result.manifest.schema_version, result.manifest.seasons) == ("1.2.0", [2025, 2026])
     kept = json.loads((result.folder / "v1" / EVENT_FOLDER / "event.json").read_bytes())
     assert kept["schema_version"] == "1.0.0"  # repris tel quel : son contrat est toujours valide
+
+
+def test_une_publication_au_contrat_1_1_0_reste_valide(site):
+    """Les champs et fichiers de la phase 03 sont tous facultatifs : un site déjà en ligne n'est pas à refaire."""
+    added = {
+        "strategy": lambda content: [
+            driver.pop(name) for driver in content["drivers"]
+            for name in ("stop_laps", "neutralised_stops", "places_vs_expected", "relative_pace_pct")
+        ],
+        "lap_trace": lambda content: (content.pop("session"), content["reduction"].pop("max_time_error_ms")),
+        "circuit": lambda content: content.pop("profiles"),
+    }  # fmt: skip
+    seen = set()
+    for path, content in json.loads(json.dumps(site)).items():
+        if content["kind"] in added:
+            added[content["kind"]](content)
+            FILE_KINDS[content["kind"]].model_validate(content | {"schema_version": "1.1.0"})
+            seen.add(content["kind"])
+        assert path and content["schema_version"] == "1.2.0"
+    assert seen == added.keys()
 
 
 def test_perdre_une_saison_est_refuse(workshop):

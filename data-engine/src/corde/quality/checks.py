@@ -235,9 +235,16 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
                     (SELECT count(*) FROM t_race_result r WHERE r.session_id = s.session_id)
                     + (SELECT count(*) FROM t_qualifying_result q WHERE q.session_id = s.session_id) AS results
                 FROM t_session s)
-            SELECT count(*), count(*) FILTER (least(entries, laps, stints, weather, results) = 0 OR entries <> results),
-                any_value(present::VARCHAR) FILTER (least(entries, laps, stints, weather, results) = 0
-                    OR entries <> results) FROM present""",
+            SELECT count(*), count(*) FILTER (wrong), any_value(k) FILTER (wrong) FROM (
+                SELECT least(entries, laps, stints, weather, results) = 0 OR entries < results
+                    OR (code = 'R' AND entries <> results) AS wrong, present::VARCHAR AS k FROM present)""",
+        ),
+        Check(
+            "qualifying_listed", "complétude", "warn", "Chaque pilote des qualifications figure au classement officiel",
+            """SELECT count(*), count(*) FILTER (absent), string_agg(driver_id, ', ') FILTER (absent) FROM (
+                SELECT driver_id, NOT EXISTS (SELECT 1 FROM t_qualifying_result q WHERE q.session_id = e.session_id
+                    AND q.driver_id = e.driver_id) AS absent
+                FROM t_entry e JOIN t_session s USING (session_id) WHERE s.code = 'Q')""",
         ),
         Check(
             "lap_sequence", "complétude", "error", "Tours numérotés sans trou à partir de 1",

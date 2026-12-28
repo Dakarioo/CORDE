@@ -7,6 +7,7 @@ Grand Prix (celui de Bahreïn s'est couru à Sepang en 2026).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,6 +15,13 @@ from corde.transformations.parsing import instant
 
 PREFIX = {"driver": "drv", "constructor": "con", "circuit": "cir"}
 MATCH_TOLERANCE = timedelta(hours=3)
+# À Las Vegas, Jolpica associe parfois la date locale à l'heure UTC, soit un jour d'écart. Dates corrigées d'après les
+# séances d'OpenF1, dont chaque tour est horodaté (relevé du 28/12/2026).
+LOCAL_DATES = {
+    "2023-11-17T08:00:00+00:00": "2023-11-18T08:00:00+00:00",  # qualifications
+    "2024-11-22T06:00:00+00:00": "2024-11-23T06:00:00+00:00",  # qualifications
+    "2024-11-23T06:00:00+00:00": "2024-11-24T06:00:00+00:00",  # course
+}
 
 
 class IdentityConflict(Exception):
@@ -37,7 +45,8 @@ class IdentityMap:
 def race_start(race: dict[str, Any]) -> datetime:
     """Départ prévu. Les courses anciennes n'ont pas d'heure : minuit UTC est alors retenu."""
     if time := race.get("time"):
-        return instant(f"{race['date']}T{time.replace('Z', '+00:00')}")
+        announced = f"{race['date']}T{time.replace('Z', '+00:00')}"
+        return instant(LOCAL_DATES.get(announced, announced))
     return datetime.fromisoformat(race["date"]).replace(tzinfo=UTC)
 
 
@@ -66,10 +75,17 @@ def match_race_session(start: datetime, sessions: list[dict[str, Any]]) -> dict[
 
 
 def match_drivers(
-    openf1_drivers: list[dict[str, Any]], official: list[dict[str, Any]], session: str
+    openf1_drivers: list[dict[str, Any]],
+    official: list[dict[str, Any]],
+    session: str,
+    race_results: Iterable[dict[str, Any]] = (),
 ) -> dict[int, dict[str, Any]]:
-    """Associe chaque numéro OpenF1 de la séance à la ligne officielle Jolpica, code à trois lettres à l'appui."""
-    by_number = {int(row["number"]): row for row in official}
+    """Associe chaque numéro OpenF1 de la séance à la ligne officielle Jolpica, code à trois lettres à l'appui.
+
+    Jolpica oublie parfois un pilote dans les qualifications (STR et BEA le 12/09/2026). Les résultats de la course du
+    même Grand Prix, `race_results`, suffisent alors à l'identifier ; son rang en qualifications reste inconnu.
+    """
+    by_number = {int(row["number"]): row for row in (*race_results, *official)}
     matched = {}
     for driver in openf1_drivers:
         number, acronym = driver["driver_number"], driver["name_acronym"]

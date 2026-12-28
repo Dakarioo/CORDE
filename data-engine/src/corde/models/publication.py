@@ -6,6 +6,7 @@ Un fichier écrit par une version mineure précédente reste valable : une publi
 
     1.0.0   saison, Grand Prix, résultats, tours, tracé comparé
     1.1.0   index, statistiques de saison, circuits, secteurs, stratégies, tracés par pilote, définitions
+    1.2.0   comparaisons : index de télémétrie, rythme, relais, pilotes, coéquipiers et stratégies de saison, tendances
 """
 
 from __future__ import annotations
@@ -15,8 +16,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "1.1.0"
-SchemaVersion = Literal["1.0.0", "1.1.0"]
+SCHEMA_VERSION = "1.2.0"
+SchemaVersion = Literal["1.0.0", "1.1.0", "1.2.0"]
 
 Milliseconds = Annotated[int, Field(description="Durée en millisecondes")]
 MissingReason = Literal["absent", "not_applicable", "not_provided", "invalid"]
@@ -343,6 +344,14 @@ class DriverStrategy(Contract):
     fastest_stationary_ms: Milliseconds | None
     finish: str
     positions_gained: int | None
+    stop_laps: list[int] = []
+    neutralised_stops: Annotated[
+        int | None, Field(description="Arrêts sous voiture de sécurité, réelle ou virtuelle")
+    ] = None
+    places_vs_expected: Annotated[
+        float | None, Field(description="Places gagnées face à l'arrivée attendue depuis la grille ; pas un effet")
+    ] = None
+    relative_pace_pct: float | None = None
 
 
 class StrategyGroup(Contract):
@@ -385,6 +394,10 @@ class Reduction(Contract):
     kept: int
     critical: Annotated[int, Field(description="Points imposés : freinages, rapports, extrêmes, bords de trou")]
     max_speed_error_kmh: Annotated[float, Field(description="Écart maximal après interpolation linéaire")]
+    max_time_error_ms: Annotated[
+        float | None,
+        Field(description="Écart maximal sur l'instant de passage à une position : borne l'erreur d'un delta"),
+    ] = None
 
 
 class LapTraceFile(PublishedFile):
@@ -393,7 +406,7 @@ class LapTraceFile(PublishedFile):
     kind: Literal["lap_trace"] = "lap_trace"
     season: int
     event_id: str
-    session: Literal["Q"] = "Q"
+    session: Literal["Q", "R"] = "Q"
     driver_id: str
     lap: int
     lap_time_ms: Milliseconds
@@ -621,6 +634,24 @@ class CircuitConstructor(Contract):
     points: float
 
 
+class CircuitProfile(Contract):
+    """Édition chargée en détail : ce qui caractérise la course et le tour de qualifications."""
+
+    season: int
+    event_id: str
+    neutralised_laps_pct: float
+    green_stops: int | None
+    median_pit_lane_ms: Milliseconds | None
+    median_stationary_ms: Milliseconds | None
+    mean_stops: float | None
+    had_wet_tyres: bool | None
+    grid_finish_correlation: float | None
+    telemetry_laps: int | None
+    median_full_throttle_pct: float | None
+    median_braking_pct: float | None
+    median_top_speed_kmh: int | None
+
+
 class CircuitFile(PublishedFile):
     kind: Literal["circuit"] = "circuit"
     circuit: Circuit
@@ -628,6 +659,300 @@ class CircuitFile(PublishedFile):
     editions: list[CircuitEdition]
     drivers: list[CircuitDriver]
     constructors: list[CircuitConstructor]
+    profiles: list[CircuitProfile] = []
+
+
+# --- Comparaisons ---------------------------------------------------------------------------------------
+
+
+class Estimate(Contract):
+    """Écart B moins A. Sans intervalle, les groupes indépendants sont trop peu nombreux pour en donner un."""
+
+    estimate: float
+    low: float | None
+    high: float | None
+    excludes_zero: bool | None
+    observations: int
+    groups: Annotated[int, Field(description="Grands Prix, ou blocs de tours, rééchantillonnés ensemble")]
+
+
+class ComparisonFile(PublishedFile):
+    """Fichier issu d'une analyse : `method` dit comment, `calculation_version` change avec les formules."""
+
+    calculation_version: str
+    method: list[str]
+
+
+class TelemetryUncertainty(Contract):
+    """Erreur probable de l'écart entre deux repères, estimée de deux façons indépendantes."""
+
+    landmark_checks: int
+    landmark_error_median_ms: float | None
+    landmark_error_p90_ms: float | None
+    coordinate_checks: int
+    coordinate_gap_median_ms: float | None
+    coordinate_gap_p90_ms: float | None
+
+
+class BrakingZone(Contract):
+    zone: int
+    start_ms: int
+    duration_ms: int
+    onset_uncertainty_ms: Annotated[int | None, Field(description="Temps écoulé depuis la dernière mesure sans frein")]
+    start_position: float
+    earliest_position: Annotated[float | None, Field(description="Début le plus précoce possible")]
+    start_distance_m: int
+    entry_speed_kmh: int
+    min_speed_kmh: int
+    touches_gap: Annotated[bool, Field(description="Un trou de mesure touche la phase : valeurs peu sûres")]
+
+
+class DrivingProfile(Contract):
+    mean_throttle_pct: float | None
+    throttle_stddev_pct: float | None
+    partial_throttle_pct: float | None
+    throttle_brake_overlap_pct: float | None
+    full_throttle_releases: int
+    braking_phases: int
+    median_braking_ms: int | None
+    largest_speed_drop_kmh: int | None
+    speed_p10_kmh: int
+    speed_p50_kmh: int
+    speed_p90_kmh: int
+
+
+class TelemetryLapEntry(Contract):
+    driver_id: str
+    lap: int
+    lap_time_ms: Milliseconds
+    path: Annotated[str, Field(description="Tracé du tour, relatif au dossier du Grand Prix")]
+    is_requested: Annotated[bool, Field(description="Tour ajouté à la demande, et non meilleur tour du pilote")]
+    clock_offset_ms: Annotated[float | None, Field(description="Correction d'horloge appliquée ; vide : non vérifiée")]
+    clock_spread_ms: float | None
+    profile: DrivingProfile
+    braking_zones: list[BrakingZone]
+    gear_share_pct: Annotated[dict[str, float], Field(description="Part du temps par rapport")]
+    speed_share_pct: Annotated[dict[str, float], Field(description="Part du temps par tranche, borne basse en km/h")]
+
+
+class TelemetryIndexFile(PublishedFile):
+    """Tours comparables d'une séance. Deux tracés se comparent à même `position` : l'écart est la différence des
+    `at_ms` interpolés."""
+
+    kind: Literal["telemetry_index"] = "telemetry_index"
+    season: int
+    event_id: str
+    session: Literal["Q", "R"]
+    uncertainty: TelemetryUncertainty | None
+    laps: list[TelemetryLapEntry]
+
+
+class PaceStep(Contract):
+    laps: int
+    mean_ms: Milliseconds
+    median_ms: Milliseconds
+    stddev_ms: Milliseconds | None
+    iqr_ms: Milliseconds
+
+
+class PaceFilters(Contract):
+    timed: PaceStep | None = None
+    structural: PaceStep | None = None
+    representative: PaceStep | None = None
+
+
+class RelativePace(Contract):
+    driver_id: str
+    constructor_id: str
+    relative_laps: int
+    relative_pace_pct: Annotated[float, Field(description="Négatif : plus rapide que la voiture médiane au même tour")]
+    relative_iqr_pct: float
+    gap_to_best_pace_pct: float
+    qualifying_gap_pct: float | None
+    effective_observations: Annotated[float | None, Field(description="Tours indépendants équivalents")]
+    detrended_stddev_ms: Milliseconds | None
+    filters: Annotated[PaceFilters, Field(description="Même pilote avant et après chaque étape de filtrage")]
+    lap: list[int]
+    relative_pct: Annotated[list[float | None], Field(description="Par tour ; vide si le tour est écarté")]
+    exclusion: list[str | None]
+
+
+class TeammatePace(Contract):
+    constructor_id: str
+    driver_a: str
+    driver_b: str
+    paired_laps: int
+    delta_pct: Estimate
+
+
+class ExcludedLaps(Contract):
+    reason: str
+    count: int
+
+
+class RacePaceFile(ComparisonFile):
+    kind: Literal["race_pace"] = "race_pace"
+    season: int
+    event_id: str
+    session: Literal["R"] = "R"
+    drivers: list[RelativePace]
+    teammates: list[TeammatePace]
+    excluded_laps: list[ExcludedLaps]
+
+
+class StintEvolution(Contract):
+    driver_id: str
+    stint_number: int
+    compound: str | None
+    first_lap: int
+    last_lap: int
+    tyre_age_at_start_laps: int | None
+    pace_laps: int
+    median_ms: Milliseconds | None
+    trend_ms_per_lap: float | None
+    trend_r2: float | None
+    relative_laps: int | None
+    relative_pace_pct: float | None
+    early_to_late_pct: Annotated[float | None, Field(description="Dernier tiers moins premier tiers du relais")]
+    relative_trend_pct_per_lap: float | None
+    change_from_previous_stint_pct: float | None
+
+
+class CompoundPace(Contract):
+    compound: str
+    condition: Literal["dry", "wet", "unknown"]
+    drivers: int
+    laps: int
+    median_ms: Milliseconds
+    relative_pace_pct: float | None
+    median_tyre_age_laps: float | None
+
+
+class CompoundPair(Contract):
+    """Pilotes ayant roulé avec les deux gommes. Le moment de la course et l'âge des gommes restent mêlés à l'écart."""
+
+    compound_a: str
+    compound_b: str
+    drivers: int
+    delta_pct: Annotated[float, Field(description="B moins A ; positif = B plus lente")]
+    drivers_slower_on_b: int
+    tyre_age_difference_laps: float | None
+
+
+class StintsFile(ComparisonFile):
+    kind: Literal["stint_evolution"] = "stint_evolution"
+    season: int
+    event_id: str
+    session: Literal["R"] = "R"
+    stints: list[StintEvolution]
+    compounds: list[CompoundPace]
+    compound_pairs: list[CompoundPair]
+
+
+class DriverEvents(Contract):
+    """Colonnes parallèles à `events` ; vide partout où le pilote était absent."""
+
+    driver_id: str
+    constructor_id: list[str | None]
+    qualifying_position: list[int | None]
+    qualifying_gap_pct: list[float | None]
+    grid: list[int | None]
+    rank: list[int | None]
+    outcome: list[Literal["classified", "retired", "disqualified", "did_not_start"] | None]
+    common_points: Annotated[list[int | None], Field(description="Même barème pour toutes les saisons, sprints exclus")]
+    relative_pace_pct: list[float | None]
+
+
+class SeasonPerformanceFile(ComparisonFile):
+    """Données atomiques : elles suffisent à comparer deux pilotes quelconques, sans fichier par paire."""
+
+    kind: Literal["season_performance"] = "season_performance"
+    season: int
+    events: list[str]
+    points_scale: list[int]
+    drivers: list[DriverEvents]
+
+
+class TeammateDuel(Contract):
+    constructor_id: str
+    driver_a: str
+    driver_b: str
+    races: int
+    qualifying_a_ahead: int
+    qualifying_b_ahead: int
+    race_a_ahead: int
+    race_b_ahead: int
+    qualifying_delta_pct: Estimate | None
+    race_pace_delta_pct: Estimate | None
+
+
+class SeasonTeammatesFile(ComparisonFile):
+    kind: Literal["season_teammates"] = "season_teammates"
+    season: int
+    duels: list[TeammateDuel]
+
+
+class StopGroup(Contract):
+    stops: int
+    drivers: int
+    events: int
+    median_finish: float
+    mean_places_vs_expected: float | None
+    relative_pace_pct: float | None
+    with_neutralised_stop_pct: float
+
+
+class GridExpectation(Contract):
+    classified: int
+    slope: float
+    intercept: float
+    r2: float
+
+
+class SeasonStrategiesFile(ComparisonFile):
+    kind: Literal["season_strategies"] = "season_strategies"
+    season: int
+    by_stops: list[StopGroup]
+    grid_expectation: GridExpectation | None
+
+
+class DriverTrend(Contract):
+    season: int
+    driver_id: str
+    constructors: list[str]
+    starts: int
+    common_points: int
+    common_points_per_start: float | None
+    classified_rate_pct: float | None
+    median_finish: float | None
+    median_qualifying_gap_pct: float | None
+    median_relative_pace_pct: float | None
+    events_with_pace: int
+
+
+class ConstructorTrend(Contract):
+    season: int
+    constructor_id: str
+    events: int
+    starts: int
+    common_points: int
+    common_points_share_pct: float
+    retirement_rate_pct: float | None
+    median_best_qualifying_gap_pct: float | None
+    median_best_relative_pace_pct: float | None
+    median_teammate_pace_gap_pct: float | None
+    events_with_pace: int
+
+
+class TrendsFile(ComparisonFile):
+    kind: Literal["trends"] = "trends"
+    seasons: list[int]
+    incomplete: Annotated[list[str], Field(description="Saisons en cours ou chargées en partie")]
+    drivers: list[DriverTrend]
+    constructors: list[ConstructorTrend]
+
+
+# --- Définitions ----------------------------------------------------------------------------------------
 
 
 class MetricDefinition(Contract):
@@ -704,4 +1029,11 @@ FILE_KINDS: dict[str, type[PublishedFile]] = {
     "circuits_index": CircuitsIndex,
     "circuit": CircuitFile,
     "metrics": MetricsFile,
+    "telemetry_index": TelemetryIndexFile,
+    "race_pace": RacePaceFile,
+    "stint_evolution": StintsFile,
+    "season_performance": SeasonPerformanceFile,
+    "season_teammates": SeasonTeammatesFile,
+    "season_strategies": SeasonStrategiesFile,
+    "trends": TrendsFile,
 }

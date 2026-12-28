@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import Protocol
 
+from corde.analytics.telemetry import AlignedSample
+
 
 class Measure(Protocol):
     at_ms: float
@@ -73,3 +75,15 @@ def _worst(samples: Sequence[Measure], kept: list[int]) -> tuple[float, int | No
             if gap > error:
                 error, worst = gap, index
     return error, worst
+
+
+def time_error(samples: Sequence[AlignedSample], kept: list[int]) -> float:
+    """Plus grande erreur sur l'instant de passage à une position : ce que la réduction ajoute à un écart de temps."""
+    error = 0.0
+    for left, right in pairwise(kept):
+        a, b = samples[left], samples[right]
+        for index in range(left + 1, right):
+            if b.position > a.position:
+                share = (samples[index].position - a.position) / (b.position - a.position)
+                error = max(error, abs(samples[index].at_ms - (a.at_ms + share * (b.at_ms - a.at_ms))))
+    return error

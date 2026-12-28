@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Estimate": {
+      "additionalProperties": false,
+      "description": "Écart B moins A. Sans intervalle, les groupes indépendants sont trop peu nombreux pour en donner un.",
+      "properties": {
+        "estimate": {
+          "title": "Estimate",
+          "type": "number"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Low"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "High"
+        },
+        "excludes_zero": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Excludes Zero"
+        },
+        "observations": {
+          "title": "Observations",
+          "type": "integer"
+        },
+        "groups": {
+          "description": "Grands Prix, ou blocs de tours, rééchantillonnés ensemble",
+          "title": "Groups",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "estimate",
+        "low",
+        "high",
+        "excludes_zero",
+        "observations",
+        "groups"
+      ],
+      "title": "Estimate",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "TeammateDuel": {
+      "additionalProperties": false,
+      "properties": {
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "driver_a": {
+          "title": "Driver A",
+          "type": "string"
+        },
+        "driver_b": {
+          "title": "Driver B",
+          "type": "string"
+        },
+        "races": {
+          "title": "Races",
+          "type": "integer"
+        },
+        "qualifying_a_ahead": {
+          "title": "Qualifying A Ahead",
+          "type": "integer"
+        },
+        "qualifying_b_ahead": {
+          "title": "Qualifying B Ahead",
+          "type": "integer"
+        },
+        "race_a_ahead": {
+          "title": "Race A Ahead",
+          "type": "integer"
+        },
+        "race_b_ahead": {
+          "title": "Race B Ahead",
+          "type": "integer"
+        },
+        "qualifying_delta_pct": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Estimate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "race_pace_delta_pct": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Estimate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "constructor_id",
+        "driver_a",
+        "driver_b",
+        "races",
+        "qualifying_a_ahead",
+        "qualifying_b_ahead",
+        "race_a_ahead",
+        "race_b_ahead",
+        "qualifying_delta_pct",
+        "race_pace_delta_pct"
+      ],
+      "title": "TeammateDuel",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.2.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0",
+        "1.2.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "calculation_version": {
+      "title": "Calculation Version",
+      "type": "string"
+    },
+    "method": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Method",
+      "type": "array"
+    },
+    "kind": {
+      "const": "season_teammates",
+      "default": "season_teammates",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "duels": {
+      "items": {
+        "$ref": "#/$defs/TeammateDuel"
+      },
+      "title": "Duels",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "calculation_version",
+    "method",
+    "season",
+    "duels"
+  ],
+  "title": "SeasonTeammatesFile",
+  "type": "object"
+}

@@ -20,7 +20,8 @@ from corde.models.publication import (
     TelemetryFile,
 )
 from corde.quality.checks import QualityReport
-from corde.web_exports.downsample import select
+from corde.web_exports.downsample import select, time_error
+from corde.web_exports.performance import PerformanceExporter
 from corde.web_exports.reader import GoldReader
 
 PACE_NOTES = [
@@ -84,8 +85,13 @@ class EventExporter(GoldReader):
                 files[f"{folder}/R/strategy.json"] = self._strategy(season, event_id, session_id)
             if telemetry := self._telemetry(season, event_id, session_id):
                 files[f"{folder}/{code}/telemetry.json"] = telemetry
-            for trace in self._traces(season, event_id, session_id):
-                files[f"{folder}/{code}/telemetry/{trace.driver_id}.json"] = trace
+            paths = {}
+            for trace, is_requested in self._traces(season, event_id, code):
+                name = f"{trace.driver_id}-{trace.lap}" if is_requested else trace.driver_id
+                paths[trace.driver_id, trace.lap] = f"{code}/telemetry/{name}.json"
+                files[f"{folder}/{paths[trace.driver_id, trace.lap]}"] = trace
+            compared = PerformanceExporter(self._gold, self._settings).event_files(season, event_id, code, paths)
+            files |= {f"{folder}/{code}/{name}": file for name, file in compared.items()}
         return files
 
     def _event(self, season: int, event_id: str, report: QualityReport) -> EventFile:
@@ -302,7 +308,10 @@ class EventExporter(GoldReader):
             session_id,
         )
         drivers = self.rows(
-            "SELECT * EXCLUDE (session_id, stints, position) FROM mart_strategy WHERE session_id = ? ORDER BY position",
+            """SELECT s.* EXCLUDE (session_id, stints, position), d.stop_laps, d.neutralised_stops, d.places_vs_expected,
+                d.relative_pace_pct
+            FROM mart_strategy s JOIN mart_strategy_detail d USING (session_id, driver_id)
+            WHERE session_id = ? ORDER BY s.position""",
             session_id,
         )
         origin = self.event_origin(event_id, "R")
@@ -310,14 +319,16 @@ class EventExporter(GoldReader):
             **origin, notes=STRATEGY_NOTES, season=season, event_id=event_id, groups=groups, drivers=drivers
         )
 
-    def _traces(self, season: int, event_id: str, session_id: str) -> list[LapTraceFile]:
-        """Un fichier par pilote échantillonné, réduit aux mesures qui portent l'information."""
-        limits = self._settings.pipeline
+    def _traces(self, season: int, event_id: str, code: str) -> list[tuple[LapTraceFile, bool]]:
+        """Un fichier par tour échantillonné, réduit aux mesures utiles. Le booléen signale un tour demandé."""
+        limits, session_id = self._settings.pipeline, f"{event_id}_{code}"
         traces = []
         for lap in self.rows(
             """
-            SELECT m.* EXCLUDE (session_id, intervals), [l.sector1_ms, l.sector1_ms + l.sector2_ms] AS sector_ends_ms
+            SELECT m.* EXCLUDE (session_id, intervals), [l.sector1_ms, l.sector1_ms + l.sector2_ms] AS sector_ends_ms,
+                coalesce(t.is_requested, false) AS is_requested
             FROM mart_telemetry_lap m JOIN fact_lap l USING (session_id, driver_id, lap_number)
+            JOIN silver.telemetry_lap t USING (session_id, driver_id, lap_number)
             WHERE session_id = ? ORDER BY m.lap_time_ms, driver_id
             """,
             session_id,
@@ -325,9 +336,10 @@ class EventExporter(GoldReader):
             rows = self.rows(
                 """SELECT at_ms, position, estimated_distance_m AS distance_m, speed_kmh, throttle_pct, brake_pct, gear,
                     engine_rpm AS rpm, x, y FROM fact_telemetry_sample
-                WHERE session_id = ? AND driver_id = ? ORDER BY sample""",
+                WHERE session_id = ? AND driver_id = ? AND lap_number = ? ORDER BY sample""",
                 session_id,
                 lap["driver_id"],
+                lap["lap_number"],
             )
             places = [(row.pop("x"), row.pop("y")) for row in rows]
             samples = [AlignedSample(**row) for row in rows]
@@ -340,34 +352,41 @@ class EventExporter(GoldReader):
             kept = [samples[index] for index in chosen.indexes]
             driver_id, lap_number, lap_time_ms = (lap.pop(name) for name in ("driver_id", "lap_number", "lap_time_ms"))
             ends = [value for value in lap.pop("sector_ends_ms") if value is not None]
+            is_requested = lap.pop("is_requested")
+            scope = f"{code}:{driver_id}:{lap_number}" if is_requested else f"{code}:{driver_id}"
             traces.append(
-                LapTraceFile(
-                    **self.event_origin(event_id, f"Q:{driver_id}"),
-                    notes=TRACE_NOTES,
-                    season=season,
-                    event_id=event_id,
-                    driver_id=driver_id,
-                    lap=lap_number,
-                    lap_time_ms=lap_time_ms,
-                    sector_ends_ms=ends,
-                    profile=lap,
-                    reduction={
-                        "received": len(samples),
-                        "kept": len(kept),
-                        "critical": chosen.critical,
-                        "max_speed_error_kmh": round(chosen.max_speed_error_kmh, 2),
-                    },
-                    at_ms=[round(sample.at_ms) for sample in kept],
-                    position=[round(sample.position, 5) for sample in kept],
-                    distance_m=[round(sample.distance_m) for sample in kept],
-                    speed_kmh=[round(sample.speed_kmh, 1) for sample in kept],
-                    **{
-                        name: [getattr(sample, name) for sample in kept]
-                        for name in ("throttle_pct", "brake_pct", "gear", "rpm")
-                    },
-                    x=[_whole(places[index][0]) for index in chosen.indexes],
-                    y=[_whole(places[index][1]) for index in chosen.indexes],
-                    gaps=[(round(start), round(end)) for start, end in chosen.gaps],
+                (
+                    LapTraceFile(
+                        **self.event_origin(event_id, scope),
+                        notes=TRACE_NOTES,
+                        season=season,
+                        event_id=event_id,
+                        session=code,
+                        driver_id=driver_id,
+                        lap=lap_number,
+                        lap_time_ms=lap_time_ms,
+                        sector_ends_ms=ends,
+                        profile=lap,
+                        reduction={
+                            "received": len(samples),
+                            "kept": len(kept),
+                            "critical": chosen.critical,
+                            "max_speed_error_kmh": round(chosen.max_speed_error_kmh, 2),
+                            "max_time_error_ms": round(time_error(samples, chosen.indexes), 1),
+                        },
+                        at_ms=[round(sample.at_ms) for sample in kept],
+                        position=[round(sample.position, 5) for sample in kept],
+                        distance_m=[round(sample.distance_m) for sample in kept],
+                        speed_kmh=[round(sample.speed_kmh, 1) for sample in kept],
+                        **{
+                            name: [getattr(sample, name) for sample in kept]
+                            for name in ("throttle_pct", "brake_pct", "gear", "rpm")
+                        },
+                        x=[_whole(places[index][0]) for index in chosen.indexes],
+                        y=[_whole(places[index][1]) for index in chosen.indexes],
+                        gaps=[(round(start), round(end)) for start, end in chosen.gaps],
+                    ),
+                    is_requested,
                 )
             )
         return traces

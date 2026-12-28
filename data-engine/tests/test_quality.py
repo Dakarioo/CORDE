@@ -38,6 +38,7 @@ DEFECTS = {
         patch("message", pl.lit("CAR 12 (ANT) TIME 1:24.940 WILL BE REINSTATED"), pl.col("message_number") == 1),
     ),
     "session_complete": ("weather", lambda f: f.filter(~RACE)),
+    "qualifying_listed": ("qualifying_result", lambda f: f.filter(~ANTONELLI)),
     "outcome_reference": ("result_reference", patch("outcome", pl.lit("dsq"), ANTONELLI)),
     "classification_order": ("race_result", patch("total_time_ms", pl.col("total_time_ms") + 900_000, ANTONELLI)),
     "season_reference": ("race_result", patch("grid", 19, ANTONELLI)),

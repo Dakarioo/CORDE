@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "DriverEvents": {
+      "additionalProperties": false,
+      "description": "Colonnes parallèles à `events` ; vide partout où le pilote était absent.",
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructor_id": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Constructor Id",
+          "type": "array"
+        },
+        "qualifying_position": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Qualifying Position",
+          "type": "array"
+        },
+        "qualifying_gap_pct": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Qualifying Gap Pct",
+          "type": "array"
+        },
+        "grid": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Grid",
+          "type": "array"
+        },
+        "rank": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Rank",
+          "type": "array"
+        },
+        "outcome": {
+          "items": {
+            "anyOf": [
+              {
+                "enum": [
+                  "classified",
+                  "retired",
+                  "disqualified",
+                  "did_not_start"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Outcome",
+          "type": "array"
+        },
+        "common_points": {
+          "description": "Même barème pour toutes les saisons, sprints exclus",
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Common Points",
+          "type": "array"
+        },
+        "relative_pace_pct": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Relative Pace Pct",
+          "type": "array"
+        }
+      },
+      "required": [
+        "driver_id",
+        "constructor_id",
+        "qualifying_position",
+        "qualifying_gap_pct",
+        "grid",
+        "rank",
+        "outcome",
+        "common_points",
+        "relative_pace_pct"
+      ],
+      "title": "DriverEvents",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Données atomiques : elles suffisent à comparer deux pilotes quelconques, sans fichier par paire.",
+  "properties": {
+    "schema_version": {
+      "default": "1.2.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0",
+        "1.2.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "calculation_version": {
+      "title": "Calculation Version",
+      "type": "string"
+    },
+    "method": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Method",
+      "type": "array"
+    },
+    "kind": {
+      "const": "season_performance",
+      "default": "season_performance",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "events": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "points_scale": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Points Scale",
+      "type": "array"
+    },
+    "drivers": {
+      "items": {
+        "$ref": "#/$defs/DriverEvents"
+      },
+      "title": "Drivers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "calculation_version",
+    "method",
+    "season",
+    "events",
+    "points_scale",
+    "drivers"
+  ],
+  "title": "SeasonPerformanceFile",
+  "type": "object"
+}

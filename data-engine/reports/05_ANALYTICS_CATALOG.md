@@ -213,6 +213,146 @@ Vitesses extrêmes et moyenne, part du temps à pleine charge (accélérateur à
 - Limites : Mesuré aux fins de secteur et à l'arrivée, estimé entre les deux. `drift_before_anchoring_ms` donne l'erreur qu'aurait produite l'absence de calage.
 - Colonnes : `mart_telemetry_comparison.lap_time_delta_ms`, `mart_telemetry_comparison.is_anchored_on_sectors`, `mart_telemetry_comparison.drift_before_anchoring_ms`, `mart_telemetry_delta.position`, `mart_telemetry_delta.delta_ms`
 
+### Rythme relatif
+
+Écart, tour par tour, entre le temps du pilote et la médiane des tours retenus des voitures au même numéro de tour et sur le même état de piste, puis médiane sur la course ou le relais. Négatif : plus rapide que la voiture médiane. L'écart au meilleur rapporte ce rythme à celui du pilote le plus rapide de la course.
+
+- Unité : % de la médiane du peloton
+- Exclusions : Tours incomplets, premier tour, voiture de sécurité réelle ou virtuelle, drapeau rouge, entrée et sortie des stands, tours au-delà de 1,07 fois la médiane du pilote sur cet état de piste, et tours où moins de cinq voitures ont un tour retenu.
+- Sources : OpenF1, Jolpica
+- Limites : Carburant et évolution de la piste sont à peu près communs à un même numéro de tour, mais l'âge des gommes et le trafic ne le sont pas. Un pilote à un tour de retard est comparé au même numéro de tour, disputé un peu plus tard.
+- Colonnes : `mart_relative_pace.relative_pace_pct`, `mart_relative_pace.relative_iqr_pct`, `mart_relative_pace.relative_laps`, `mart_relative_pace.gap_to_best_pace_pct`, `mart_relative_pace.is_reliable`, `mart_relative_pace.conditions`, `mart_driver_event.relative_pace_pct`, `mart_driver_event.relative_laps`, `mart_driver_event.has_reliable_pace`, `mart_strategy_detail.relative_pace_pct`
+
+### Avant et après filtrage des tours
+
+Moyenne, médiane, écart type et écart interquartile du même pilote à trois étapes : tous les tours chronométrés (`timed`), sans les tours perturbés (`structural`), sans les tours très lents (`representative`). Le nombre de tours écartés est donné par motif.
+
+- Unité : ms, tours
+- Exclusions : Aucune à la première étape ; les motifs sont ceux de `mart_lap_exclusion.exclusion`.
+- Sources : OpenF1
+- Limites : Un tour porte un seul motif, le premier rencontré : une entrée aux stands sous voiture de sécurité est comptée sous voiture de sécurité.
+- Colonnes : `mart_lap_filter.filter`, `mart_lap_filter.laps`, `mart_lap_filter.mean_ms`, `mart_lap_filter.median_ms`, `mart_lap_filter.stddev_ms`, `mart_lap_filter.iqr_ms`, `mart_lap_exclusion.exclusion`, `mart_lap_exclusion.laps`
+
+### Évolution dans un relais
+
+Rythme relatif médian du dernier tiers du relais moins celui du premier tiers, pente du rythme relatif par tour, et écart au relais précédent. Positif : le pilote perd du temps face au peloton.
+
+- Unité : %, % par tour
+- Exclusions : Tours écartés du rythme relatif ; relais de moins de cinq tours retenus.
+- Sources : OpenF1
+- Limites : Le peloton use aussi ses gommes et change de relais : une valeur nulle dit que le pilote évolue comme les autres. Ce n'est pas une mesure de la dégradation des pneus.
+- Colonnes : `mart_stint_evolution.relative_laps`, `mart_stint_evolution.relative_pace_pct`, `mart_stint_evolution.early_to_late_pct`, `mart_stint_evolution.relative_trend_pct_per_lap`, `mart_stint_evolution.change_from_previous_stint_pct`
+
+### Rythme par gomme
+
+Rythme médian de chaque gomme, puis écart entre deux gommes chez les seuls pilotes ayant roulé avec les deux : le niveau de la voiture et du pilote s'annule. Positif : la gomme B est plus lente.
+
+- Unité : %, ms, tours
+- Exclusions : Tours écartés du rythme ; pilotes ayant moins de cinq tours retenus sur l'une des deux gommes ; gommes d'états de piste différents.
+- Sources : OpenF1
+- Limites : Association, pas effet : la gomme dépend du moment de la course, de l'âge du train et de la stratégie. La différence d'âge médiane est donnée à côté.
+- Colonnes : `mart_compound_pace.compound`, `mart_compound_pace.condition`, `mart_compound_pace.drivers`, `mart_compound_pace.laps`, `mart_compound_pace.median_ms`, `mart_compound_pace.relative_pace_pct`, `mart_compound_pace.median_tyre_age_laps`, `mart_compound_pair.compound_a`, `mart_compound_pair.compound_b`, `mart_compound_pair.drivers`, `mart_compound_pair.delta_pct`, `mart_compound_pair.drivers_slower_on_b`, `mart_compound_pair.tyre_age_difference_laps`
+
+### Bilan d'un pilote par course
+
+Grille, arrivée, issue, qualifications et points d'un pilote pour une course. Toutes les comparaisons de saison partent de cette table.
+
+- Unité : place, %, points
+- Exclusions : Sprints.
+- Sources : Jolpica
+- Limites : Le rang d'un pilote non classé est celui du tableau officiel : il ne mesure pas une performance.
+- Colonnes : `mart_driver_event.grid`, `mart_driver_event.rank`, `mart_driver_event.finish`, `mart_driver_event.outcome`, `mart_driver_event.status`, `mart_driver_event.points`, `mart_driver_event.laps`, `mart_driver_event.qualifying_position`, `mart_driver_event.qualifying_gap_pct`, `mart_driver_event.qualifying_phase`
+
+### Points au barème commun
+
+Points recalculés avec le même barème pour toutes les saisons : 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 aux dix premiers classés.
+
+- Unité : points
+- Exclusions : Sprints et point du meilleur tour, dont l'existence a varié ; pilotes non classés.
+- Sources : Jolpica
+- Limites : Ce ne sont pas les points officiels. Ils mesurent un résultat, pas la vitesse de la voiture.
+- Colonnes : `mart_driver_event.common_points`, `mart_driver_trend.common_points`, `mart_driver_trend.common_points_per_start`, `mart_constructor_trend.common_points`, `mart_constructor_trend.common_points_share_pct`
+
+### Arrivée attendue depuis la grille
+
+Droite ajustée entre la place de grille et la place d'arrivée des pilotes classés d'une saison. `places_vs_expected` est la place attendue moins la place obtenue : positif si le pilote arrive devant ce que la grille laissait attendre.
+
+- Unité : places
+- Exclusions : Pilotes non classés et départs des stands.
+- Sources : Jolpica
+- Limites : Description de la saison, pas une prévision. Le coefficient de détermination (`r2`) dit quelle part des arrivées la grille suffit à décrire.
+- Colonnes : `mart_grid_expectation.classified`, `mart_grid_expectation.slope`, `mart_grid_expectation.intercept`, `mart_grid_expectation.r2`, `mart_strategy_detail.places_vs_expected`, `mart_strategy_season.mean_places_vs_expected`
+
+### Détail d'une stratégie
+
+Enchaînement des gommes, tours d'arrêt, arrêts effectués sous voiture de sécurité, et circonstances qui rendent la course peu comparable : pneus pluie, suspension, gomme inconnue.
+
+- Unité : tours, arrêts
+- Exclusions : Attente dans la voie des stands sous drapeau rouge.
+- Sources : OpenF1, Jolpica
+- Limites : Association, pas effet : grille, niveau de la voiture, trafic et neutralisations pèsent à la fois sur le choix et sur l'arrivée.
+- Colonnes : `mart_strategy_detail.sequence`, `mart_strategy_detail.stops`, `mart_strategy_detail.stop_laps`, `mart_strategy_detail.neutralised_stops`, `mart_strategy_detail.used_wet_tyres`, `mart_strategy_detail.has_unknown_tyre`, `mart_strategy_detail.was_suspended`, `mart_strategy_detail.outcome`, `mart_strategy_detail.grid`, `mart_strategy_detail.rank`
+
+### Stratégies d'une saison par nombre d'arrêts
+
+Pilotes classés réunis par nombre d'arrêts sur l'ensemble de la saison, avec leur arrivée médiane, leur rythme relatif médian et la part de ceux qui se sont arrêtés sous voiture de sécurité.
+
+- Unité : pilotes, places, %
+- Exclusions : Courses suspendues ; pilotes ayant chaussé des pneus pluie ou dont une gomme est inconnue ; pilotes non classés.
+- Sources : OpenF1, Jolpica
+- Limites : Association, pas effet. Les circuits qui demandent un ou deux arrêts ne sont pas les mêmes : la comparaison la plus proche reste celle de deux coéquipiers dans une même course.
+- Colonnes : `mart_strategy_season.stops`, `mart_strategy_season.drivers`, `mart_strategy_season.events`, `mart_strategy_season.median_finish`, `mart_strategy_season.relative_pace_pct`, `mart_strategy_season.with_neutralised_stop_pct`
+
+### Tendances d'une saison à l'autre
+
+Médianes par saison : écart de qualifications au meilleur temps de la phase, rythme relatif en course, place à l'arrivée. Pour une écurie, la meilleure de ses voitures est retenue à chaque course, et l'écart entre coéquipiers est donné à part.
+
+- Unité : %, places, courses
+- Exclusions : Rythme : courses non chargées en détail et pilotes ayant moins de cinq tours comparables.
+- Sources : Jolpica, OpenF1
+- Limites : Le nombre de courses disposant du rythme (`events_with_pace`) varie selon les saisons. Un changement d'écurie ou de règlement se mêle à l'évolution du pilote.
+- Colonnes : `mart_driver_trend.starts`, `mart_driver_trend.classified_rate_pct`, `mart_driver_trend.median_finish`, `mart_driver_trend.median_qualifying_gap_pct`, `mart_driver_trend.median_relative_pace_pct`, `mart_driver_trend.events_with_pace`, `mart_constructor_trend.events`, `mart_constructor_trend.starts`, `mart_constructor_trend.retirement_rate_pct`, `mart_constructor_trend.median_best_qualifying_gap_pct`, `mart_constructor_trend.median_best_relative_pace_pct`, `mart_constructor_trend.median_teammate_pace_gap_pct`, `mart_constructor_trend.events_with_pace`
+
+### Caractère d'un circuit
+
+Pour chaque édition chargée : part de tours neutralisés, temps de stand médian sous drapeau vert, arrêts par pilote classé, corrélation des rangs de grille et d'arrivée, puis part du tour à pleine charge et au freinage sur les meilleurs tours de qualifications.
+
+- Unité : %, ms, km/h
+- Exclusions : Arrêts sous neutralisation pour les temps de stand ; pilotes non classés pour la corrélation ; tours ajoutés à la demande pour la télémétrie.
+- Sources : OpenF1, Jolpica
+- Limites : Une course ne suffit pas à caractériser un circuit. Le règlement 2026 change la gestion de l'énergie : pleine charge et vitesse de pointe ne se comparent pas aux saisons précédentes.
+- Colonnes : `mart_circuit_profile.neutralised_laps_pct`, `mart_circuit_profile.green_stops`, `mart_circuit_profile.median_pit_lane_ms`, `mart_circuit_profile.median_stationary_ms`, `mart_circuit_profile.mean_stops`, `mart_circuit_profile.had_wet_tyres`, `mart_circuit_profile.grid_finish_correlation`, `mart_circuit_profile.telemetry_laps`, `mart_circuit_profile.median_full_throttle_pct`, `mart_circuit_profile.median_braking_pct`, `mart_circuit_profile.median_top_speed_kmh`
+
+### Profil de conduite d'un tour
+
+Accélérateur moyen et sa dispersion, part du temps à charge partielle, part où accélérateur et frein sont actionnés ensemble, nombre de fois où la pleine charge est relâchée, freinages, vitesses aux 10e, 50e et 90e centiles, puis part du temps par rapport et par tranche de vitesse.
+
+- Unité : % du temps, km/h, ms
+- Exclusions : Intervalles de plus de 1 500 ms sans mesure ; valeurs hors domaine. Seuils dans `[driving]` : pleine charge à partir de 99 %, accélérateur fermé jusqu'à 1 %.
+- Sources : OpenF1
+- Limites : Mesures à environ 4 Hz : un geste plus court qu'un quart de seconde peut manquer. Le profil décrit ce qui a été mesuré, pas l'intention du pilote ni ses réglages.
+- Colonnes : `mart_driving_profile.mean_throttle_pct`, `mart_driving_profile.throttle_stddev_pct`, `mart_driving_profile.partial_throttle_pct`, `mart_driving_profile.throttle_brake_overlap_pct`, `mart_driving_profile.full_throttle_releases`, `mart_driving_profile.braking_phases`, `mart_driving_profile.median_braking_ms`, `mart_driving_profile.largest_speed_drop_kmh`, `mart_driving_profile.speed_p10_kmh`, `mart_driving_profile.speed_p50_kmh`, `mart_driving_profile.speed_p90_kmh`, `mart_lap_distribution.dimension`, `mart_lap_distribution.bucket`, `mart_lap_distribution.share_pct`
+
+### Phases de freinage
+
+Appuis sur le frein, réunis s'ils sont séparés de moins de 300 ms : début, durée, vitesse d'entrée et vitesse minimale. Le vrai début se trouve entre `earliest_position` (dernière mesure sans frein) et `start_position` (première mesure avec frein).
+
+- Unité : ms, m, km/h
+- Exclusions : Aucune ; `touches_gap` signale une phase bordée ou coupée par un trou de mesure.
+- Sources : OpenF1
+- Limites : La source donne le frein par tout ou rien, à environ 4 Hz : le point de freinage n'est connu qu'à un quart de seconde près, soit une vingtaine de mètres à 300 km/h. Deux débuts plus proches que cela ne se distinguent pas.
+- Colonnes : `mart_braking_zone.zone`, `mart_braking_zone.start_ms`, `mart_braking_zone.duration_ms`, `mart_braking_zone.onset_uncertainty_ms`, `mart_braking_zone.start_position`, `mart_braking_zone.earliest_position`, `mart_braking_zone.start_distance_m`, `mart_braking_zone.entry_speed_kmh`, `mart_braking_zone.min_speed_kmh`, `mart_braking_zone.touches_gap`
+
+### Incertitude de l'écart progressif
+
+Deux contrôles indépendants, face au tour le plus rapide de la séance. Repères : erreur commise à une fin de secteur quand on la retire du calage. Coordonnées : désaccord avec l'écart obtenu par les seules positions de la voiture, sans la vitesse.
+
+- Unité : ms
+- Exclusions : Tours sans temps de secteur ou dont les mesures ne couvrent pas tout le tour ; points situés dans un trou.
+- Sources : OpenF1
+- Limites : Le second contrôle est lui-même bruité : il majore plutôt l'erreur. Aux fins de secteur et à l'arrivée, l'écart est chronométré et n'est pas concerné.
+- Colonnes : `mart_telemetry_uncertainty.landmark_checks`, `mart_telemetry_uncertainty.landmark_error_median_ms`, `mart_telemetry_uncertainty.landmark_error_p90_ms`, `mart_telemetry_uncertainty.coordinate_checks`, `mart_telemetry_uncertainty.coordinate_gap_median_ms`, `mart_telemetry_uncertainty.coordinate_gap_p90_ms`
+
 <!-- dictionnaire : fin -->
 
 ## Exemples et lecture

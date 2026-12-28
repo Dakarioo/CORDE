@@ -120,7 +120,8 @@ def test_une_correction_officielle_ne_change_que_les_fichiers_concernes(workshop
     changed = {path.removeprefix(f"seasons/2026/{EVENT}/") for path in after if after[path] != before[path]}
     assert result.is_new
     # Les tours et les relais n'ont pas bougé ; seule leur provenance, datée par séance, change.
-    assert changed == {"event.json", "R/results.json", "R/laps.json", "R/sectors.json", "R/strategy.json"}
+    names = ("results", "laps", "sectors", "strategy", "pace", "stints")
+    assert changed == {"event.json", *(f"R/{name}.json" for name in names)}
 
 
 def test_les_qualifications_seules_sont_publiables_puis_completees(tmp_path, built):

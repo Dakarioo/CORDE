@@ -326,6 +326,153 @@
       "title": "CircuitEdition",
       "type": "object"
     },
+    "CircuitProfile": {
+      "additionalProperties": false,
+      "description": "Édition chargée en détail : ce qui caractérise la course et le tour de qualifications.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "neutralised_laps_pct": {
+          "title": "Neutralised Laps Pct",
+          "type": "number"
+        },
+        "green_stops": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Green Stops"
+        },
+        "median_pit_lane_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Pit Lane Ms"
+        },
+        "median_stationary_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Stationary Ms"
+        },
+        "mean_stops": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Stops"
+        },
+        "had_wet_tyres": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Had Wet Tyres"
+        },
+        "grid_finish_correlation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Grid Finish Correlation"
+        },
+        "telemetry_laps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Telemetry Laps"
+        },
+        "median_full_throttle_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Full Throttle Pct"
+        },
+        "median_braking_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Braking Pct"
+        },
+        "median_top_speed_kmh": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Top Speed Kmh"
+        }
+      },
+      "required": [
+        "season",
+        "event_id",
+        "neutralised_laps_pct",
+        "green_stops",
+        "median_pit_lane_ms",
+        "median_stationary_ms",
+        "mean_stops",
+        "had_wet_tyres",
+        "grid_finish_correlation",
+        "telemetry_laps",
+        "median_full_throttle_pct",
+        "median_braking_pct",
+        "median_top_speed_kmh"
+      ],
+      "title": "CircuitProfile",
+      "type": "object"
+    },
     "Provenance": {
       "additionalProperties": false,
       "properties": {
@@ -391,10 +538,11 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "default": "1.1.0",
+      "default": "1.2.0",
       "enum": [
         "1.0.0",
-        "1.1.0"
+        "1.1.0",
+        "1.2.0"
       ],
       "title": "Schema Version",
       "type": "string"
@@ -452,6 +600,14 @@
         "$ref": "#/$defs/CircuitConstructor"
       },
       "title": "Constructors",
+      "type": "array"
+    },
+    "profiles": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CircuitProfile"
+      },
+      "title": "Profiles",
       "type": "array"
     }
   },

@@ -371,18 +371,20 @@ TABLES: dict[str, Table] = {
             SESSION_DRIVER,
         ),
         Table(
-            "telemetry_lap", "event", "un tour dont la télémétrie est échantillonnée", ("session_id", "driver_id"),
+            "telemetry_lap", "event", "un tour dont la télémétrie est échantillonnée",
+            ("session_id", "driver_id", "lap_number"),
             {
                 "session_id": _id("Séance"),
                 "driver_id": _id("Pilote"),
-                "lap_number": Column(pl.Int32, "Tour échantillonné : meilleur tour valide du pilote"),
+                "lap_number": Column(pl.Int32, "Tour échantillonné : meilleur tour valide du pilote, ou tour demandé"),
                 "is_featured": Column(pl.Boolean, "Tour retenu pour la comparaison publiée"),
+                "is_requested": Column(pl.Boolean, "Tour ajouté à la demande et conservé ensuite", nullable=True),
             },
             SESSION_DRIVER,
         ),
         Table(
             "telemetry_car", "event", "un échantillon voiture (environ 4 Hz)",
-            ("session_id", "driver_id", "recorded_at"),
+            ("session_id", "driver_id", "lap_number", "recorded_at"),
             {
                 "session_id": _id("Séance"),
                 "driver_id": _id("Pilote"),
@@ -399,7 +401,7 @@ TABLES: dict[str, Table] = {
         ),
         Table(
             "telemetry_position", "event", "une position sur la piste (environ 4 Hz)",
-            ("session_id", "driver_id", "recorded_at"),
+            ("session_id", "driver_id", "lap_number", "recorded_at"),
             {
                 "session_id": _id("Séance"),
                 "driver_id": _id("Pilote"),
@@ -442,7 +444,7 @@ TABLES: dict[str, Table] = {
                 "event_id": _id("Grand Prix"),
                 "provider": Column(pl.String, "Fournisseur"),
                 "resource": Column(pl.String, "Endpoint"),
-                "scope": Column(pl.String, "`season`, `event`, `Q`, `R` ou une fenêtre de télémétrie"),
+                "scope": Column(pl.String, "`season`, `Q`, `R`, ou un tour : `Q:pilote`, `R:pilote:tour`"),
                 "record_count": Column(pl.Int32, "Enregistrements lus"),
                 "collected_at": Column(UTC_INSTANT, "Première collecte de ce contenu", "UTC"),
                 "checked_at": Column(UTC_INSTANT, "Dernière interrogation du fournisseur", "UTC"),

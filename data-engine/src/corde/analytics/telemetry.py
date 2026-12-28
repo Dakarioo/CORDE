@@ -47,6 +47,7 @@ class TracePoint:
     throttle_pct: int | None
     brake_pct: int | None
     gear: int | None
+    rpm: int | None = None
 
 
 @dataclass(frozen=True)
@@ -131,6 +132,7 @@ class _Profile:
             throttle_pct=held.throttle_pct,
             brake_pct=held.brake_pct,
             gear=held.gear,
+            rpm=held.rpm,
         )
 
 
@@ -178,6 +180,27 @@ def compare(laps: list[SampledLap], points: int, max_gap_ms: float = 1500) -> Co
         own = [0.0, *(mark[number] for mark in marks), profile.length]
         traces.append([profile.point(position, interpolate(shared, own, position)) for position in grid])
     return Comparison(traces, _drift(profiles, marks) if marks and len(profiles) > 1 else None)
+
+
+def held_out_errors(laps: list[SampledLap], max_gap_ms: float = 1500) -> list[float]:
+    """Erreur commise à chaque fin de secteur quand on la retire des repères, par rapport au premier tour.
+
+    Entre deux repères, l'écart n'est mesuré par rien. Retirer un repère connu donne l'ordre de grandeur de cette
+    erreur, plutôt majoré : l'intervalle sans repère est alors plus long que dans le calcul publié.
+    """
+    if len({len(lap.sector_ends_ms) for lap in laps}) != 1 or not laps[0].sector_ends_ms:
+        return []
+    reference, *others = [_Profile(lap, max_gap_ms) for lap in laps]
+    errors = []
+    for removed, reference_end in enumerate(reference.lap.sector_ends_ms):
+        for other in others:
+            known = [
+                [0.0, *(p.distance_at(end) for n, end in enumerate(p.lap.sector_ends_ms) if n != removed), p.length]
+                for p in (reference, other)
+            ]
+            distance = interpolate(*known, reference.distance_at(reference_end))
+            errors.append(other.moment_at(distance) - other.lap.sector_ends_ms[removed])
+    return errors
 
 
 def _drift(profiles: list[_Profile], marks: list[list[float]]) -> float:

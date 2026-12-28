@@ -14,7 +14,8 @@ from corde.analytics.gold import build_gold, connect
 from corde.config import Settings
 from corde.connectors.http import AccessRestricted
 from corde.ingestion.collect import Collector, MissingOffline
-from corde.ingestion.event import EventPipeline, NotYetAvailable, SeasonData
+from corde.ingestion.coverage import describe_coverage
+from corde.ingestion.event import EventPipeline, LapRequest, NotYetAvailable, SeasonData
 from corde.ingestion.journal import Journal
 from corde.ingestion.refresh import (
     CORRECTED,
@@ -73,7 +74,13 @@ class Engine:
                 self.journal.write("history_unknown", season=season)  # pas encore collectée à la date rejouée
 
     def ingest(
-        self, race_date: date, sessions: list[str], compare: list[str] | None = None, *, force: Collection[str] = ()
+        self,
+        race_date: date,
+        sessions: list[str],
+        compare: list[str] | None = None,
+        *,
+        force: Collection[str] = (),
+        laps: Collection[LapRequest] = (),
     ) -> str:
         """Une séance déjà en ligne est conservée même si elle n'est pas demandée."""
         self.load_history(race_date.year)
@@ -81,7 +88,9 @@ class Engine:
         online = self._partitions().get(f"evt_{race_date:%Y%m%d}")
         codes = sorted({*sessions, *(online.sessions if online else [])})
         compare = compare or self._featured(online)
-        event = self.pipeline.load_event(data, race_date, codes, compare, is_published=bool(online), force=force)
+        event = self.pipeline.load_event(
+            data, race_date, codes, compare, is_published=bool(online), force=force, laps=laps
+        )
         return event.event_id
 
     def plan(self, season: int, *, backfill: bool = False) -> tuple[SeasonData, list[Due]]:
@@ -196,9 +205,28 @@ class Engine:
             self._publish_into(done, [])
         return done
 
-    def _process(self, done: Refreshed, data: SeasonData, due: list[Due]) -> None:
+    def backfill(self, data: SeasonData, due: list[Due]) -> Refreshed:
+        """Reprise d'historique par lot : tout est collecté, puis Gold est construit et publié une seule fois.
+
+        Un Grand Prix en échec ou refusé par les contrôles n'empêche pas les autres. Une interruption ne perd rien : les
+        réponses déjà reçues sont en Bronze et la commande suivante ne redemande que le reste.
+        """
+        done = Refreshed()
+        loaded = self._process(done, data, due, publish=False)
+        self.build()
+        valid = []
+        for event in loaded:
+            report = self.check(event)
+            if report.blocking:
+                self._failed(done, event, QualityBlocked(report))
+            else:
+                valid.append(event)
+        self._publish_into(done, valid, build=False)
+        return done
+
+    def _process(self, done: Refreshed, data: SeasonData, due: list[Due], *, publish: bool = True) -> list[str]:
         """Traite chaque Grand Prix séparément : l'échec de l'un n'empêche pas les autres d'être publiés."""
-        online = self._partitions()
+        online, loaded = self._partitions(), []
         for item in due:
             known = online.get(item.event_id)
             try:
@@ -218,11 +246,15 @@ class Engine:
             except Exception as error:
                 self._failed(done, item.event_id, error)
             else:
-                self._publish_into(done, [item.event_id])
+                loaded.append(item.event_id)
+                if publish:
+                    self._publish_into(done, [item.event_id])
+        return loaded
 
-    def _publish_into(self, done: Refreshed, events: list[str]) -> None:
+    def _publish_into(self, done: Refreshed, events: list[str], *, build: bool = True) -> None:
         try:
-            self.build()
+            if build:
+                self.build()
             done.results.append(self.publish(events))
         except Exception as error:
             self._failed(done, ", ".join(events) or "catalogue", error)
@@ -268,6 +300,9 @@ class Engine:
 
     def _local_events(self) -> list[str]:
         return sorted(path.parent.name.removeprefix("event=") for path in self.pipeline.lake.files("session"))
+
+    def coverage(self) -> dict[str, Any]:
+        return describe_coverage(self.settings, self._partitions().keys(), self.collector.now())
 
     # État publié
 

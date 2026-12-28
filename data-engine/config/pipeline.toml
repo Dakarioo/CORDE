@@ -1,5 +1,5 @@
 [http]
-user_agent = "corde-data-engine/0.2.0"
+user_agent = "corde-data-engine/0.3.0"
 max_attempts = 5
 backoff_base_s = 1.0
 backoff_cap_s = 60.0
@@ -45,6 +45,31 @@ grid_points = 300
 # Tracé d'un tour : budget de points et erreur admise sur la vitesse. Les points critiques passent toujours.
 trace_max_points = 220
 trace_speed_tolerance_kmh = 3.0
+# Sous ce nombre de tours échantillonnés dans un Grand Prix, aucun consensus ne permet de vérifier leurs horloges.
+clock_min_laps = 3
+
+[driving]
+# Seuils descriptifs, sur des pédales échantillonnées à environ 4 Hz. Ils ne disent rien de l'intention du pilote.
+full_throttle_pct = 99
+closed_throttle_pct = 1
+# Deux appuis séparés par moins que cela forment un seul freinage : une mesure isolée à 0 ne le coupe pas en deux.
+brake_merge_ms = 300
+# Bornes des tranches de vitesse, en km/h.
+speed_bands_kmh = [100, 150, 200, 250, 300]
+
+[comparison]
+# Un tour se compare à la médiane du peloton au même numéro de tour, si au moins autant de voitures y ont un tour retenu.
+field_min_cars = 5
+# Barème commun appliqué à toutes les saisons, sprints et point du meilleur tour exclus (il a disparu en 2025).
+points_scale = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+# Intervalles : rééchantillonnage de groupes entiers (relais découpés en blocs, ou Grands Prix), tirage fixe.
+interval_level = 0.95
+resamples = 2000
+seed = 20261228
+min_groups = 5
+block_laps = 5
+# Écart à la médiane, en écarts types robustes, au-delà duquel une valeur est signalée.
+outlier_limit = 5.0
 
 [publication]
 max_file_gzip_kb = 250

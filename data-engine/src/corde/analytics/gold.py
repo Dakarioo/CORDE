@@ -3,23 +3,38 @@
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass, replace
 from importlib import resources
 from itertools import groupby
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 import duckdb
 import polars as pl
 
-from corde.analytics.telemetry import NotEnoughSamples, Sample, SampledLap, align, compare, interpolate
+from corde.analytics.clock import Track, clock_offsets, coordinate_delta, shift
+from corde.analytics.statistics import quantile
+from corde.analytics.telemetry import NotEnoughSamples, Sample, SampledLap, align, compare, held_out_errors
 from corde.config import Settings
 from corde.models.silver import TABLES
 from corde.storage.lake import Lake
 
 SQL_FILES = ("01_dimensions.sql", "02_facts.sql", "03_marts.sql", "04_season_marts.sql")
-AFTER_TELEMETRY = "05_telemetry_marts.sql"
+AFTER_TELEMETRY = ("05_telemetry_marts.sql", "06_performance_marts.sql")
 # Seuils copiés dans la table `setting`, que les requêtes lisent.
-SETTINGS = ("slow_lap_ratio", "min_laps_for_pace", "max_telemetry_gap_ms", "sector_sum_tolerance_ms")
+SETTINGS = {
+    "slow_lap_ratio": ("quality", "DOUBLE"),
+    "min_laps_for_pace": ("quality", "INTEGER"),
+    "max_telemetry_gap_ms": ("quality", "INTEGER"),
+    "sector_sum_tolerance_ms": ("quality", "INTEGER"),
+    "full_throttle_pct": ("driving", "INTEGER"),
+    "closed_throttle_pct": ("driving", "INTEGER"),
+    "brake_merge_ms": ("driving", "INTEGER"),
+    "speed_bands_kmh": ("driving", "INTEGER[]"),
+    "field_min_cars": ("comparison", "INTEGER"),
+    "points_scale": ("comparison", "INTEGER[]"),
+}
 SQL_TYPES: dict[Any, str] = {
     pl.String: "VARCHAR", pl.Int32: "INTEGER", pl.Int64: "BIGINT", pl.Float64: "DOUBLE", pl.Boolean: "BOOLEAN",
     pl.Date: "DATE",
@@ -42,16 +57,16 @@ def build_gold(settings: Settings) -> Path:
     try:
         with connect(draft) as gold:
             _load_silver(gold, Lake(settings.silver_dir))
-            quality = settings.pipeline["quality"]
+            options = settings.pipeline
             gold.execute(
-                "CREATE TABLE setting AS SELECT ?::DOUBLE AS slow_lap_ratio, ?::INTEGER AS min_laps_for_pace, "
-                "?::INTEGER AS max_telemetry_gap_ms, ?::INTEGER AS sector_sum_tolerance_ms",
-                [quality[name] for name in SETTINGS],
+                f"CREATE TABLE setting AS SELECT {', '.join(f'?::{kind} AS {n}' for n, (_, kind) in SETTINGS.items())}",
+                [options[section][name] for name, (section, _) in SETTINGS.items()],
             )
             for name in SQL_FILES:
                 gold.execute(_sql(name))
-            _telemetry(gold, settings.pipeline["telemetry"]["grid_points"], quality["max_telemetry_gap_ms"])
-            gold.execute(_sql(AFTER_TELEMETRY))
+            _telemetry(gold, options["telemetry"], options["quality"]["max_telemetry_gap_ms"])
+            for name in AFTER_TELEMETRY:
+                gold.execute(_sql(name))
         os.replace(draft, target)
     finally:
         draft.unlink(missing_ok=True)
@@ -77,10 +92,23 @@ def _load_silver(gold: duckdb.DuckDBPyConnection, lake: Lake) -> None:
             )
 
 
-def _telemetry(gold: duckdb.DuckDBPyConnection, points: int, max_gap_ms: int) -> None:
-    """Mesures situées sur le tour pour chaque pilote échantillonné ; tracé et écarts pour les tours comparés.
+@dataclass(frozen=True)
+class Run:
+    """Un tour échantillonné et ses positions, dans le temps du chronométrage quand son horloge a pu être vérifiée."""
 
-    Dans une comparaison, le tour le plus rapide sert de référence.
+    session_id: str
+    driver_id: str
+    lap_number: int
+    is_featured: bool
+    lap: SampledLap
+    track: Track
+
+
+def _telemetry(gold: duckdb.DuckDBPyConnection, options: dict[str, Any], max_gap_ms: int) -> None:
+    """Mesures situées sur le tour pour chaque tour échantillonné ; tracé et écarts pour les tours comparés.
+
+    Dans une comparaison, le tour le plus rapide sert de référence. Les horloges se vérifient sur tout le Grand Prix :
+    les lignes de chronométrage sont les mêmes en qualifications et en course.
     """
     gold.execute(
         """
@@ -94,6 +122,13 @@ def _telemetry(gold: duckdb.DuckDBPyConnection, points: int, max_gap_ms: int) ->
             estimated_distance_m DOUBLE, speed_kmh DOUBLE, throttle_pct INTEGER, brake_pct INTEGER, gear INTEGER,
             engine_rpm INTEGER, x DOUBLE, y DOUBLE
         );
+        CREATE TABLE fact_telemetry_clock (
+            session_id VARCHAR, driver_id VARCHAR, lap_number INTEGER, offset_ms DOUBLE, spread_ms DOUBLE, lines INTEGER
+        );
+        CREATE TABLE mart_telemetry_uncertainty (
+            session_id VARCHAR, landmark_checks INTEGER, landmark_error_median_ms DOUBLE, landmark_error_p90_ms DOUBLE,
+            coordinate_checks INTEGER, coordinate_gap_median_ms DOUBLE, coordinate_gap_p90_ms DOUBLE
+        );
         CREATE TABLE mart_telemetry_comparison (
             session_id VARCHAR, driver_a VARCHAR, driver_b VARCHAR, lap_time_delta_ms INTEGER,
             is_anchored_on_sectors BOOLEAN, drift_before_anchoring_ms DOUBLE
@@ -103,88 +138,137 @@ def _telemetry(gold: duckdb.DuckDBPyConnection, points: int, max_gap_ms: int) ->
         );
         """
     )
-    laps = gold.execute(
-        """
-        SELECT session_id, driver_id, lap_number, lap_time_ms, sector1_ms, sector2_ms,
-            coalesce(t.is_featured, true) AS is_featured
-        FROM silver.lap SEMI JOIN silver.telemetry_car USING (session_id, driver_id, lap_number)
-        LEFT JOIN silver.telemetry_lap t USING (session_id, driver_id, lap_number)
-        ORDER BY session_id, lap_time_ms, driver_id
-        """
+    events = gold.execute(
+        "SELECT DISTINCT event_id FROM silver.telemetry_lap JOIN silver.session USING (session_id) ORDER BY 1"
     ).fetchall()
-    for session_id, group in groupby(laps, key=lambda row: row[0]):
-        runs, sampled, tracks = [], [], []
-        for run in group:
-            _, driver_id, lap_number, lap_time_ms, sector1, sector2, _ = run
-            key = [session_id, driver_id, lap_number]
-            car = _samples(gold, "telemetry_car", "speed_kmh, throttle_pct, brake_pct, gear, engine_rpm", key)
-            ends = (sector1, sector1 + sector2) if sector1 and sector2 else ()
-            lap = SampledLap([Sample(*row) for row in car if row[1] is not None], lap_time_ms, ends)
-            track = list(zip(*_samples(gold, "telemetry_position", "x, y", key), strict=True))
-            runs.append(run)
-            sampled.append(lap)
-            tracks.append(track)
-        _aligned_samples(gold, session_id, runs, sampled, tracks, max_gap_ms)
-        featured = [number for number, run in enumerate(runs) if run[6]]
-        runs, sampled, tracks = ([items[number] for number in featured] for items in (runs, sampled, tracks))
-        try:
-            if not all(tracks):
-                raise NotEnoughSamples("aucune position")
-            comparison = compare(sampled, points, max_gap_ms)
-            rows = [
-                (
-                    session_id, driver_id, lap_number, index, point.position, point.distance_m, point.elapsed_ms,
-                    point.in_gap, point.speed_kmh, point.throttle_pct, point.brake_pct, point.gear,
-                    interpolate(moments, xs, point.elapsed_ms), interpolate(moments, ys, point.elapsed_ms),
-                )
-                for (_, driver_id, lap_number, *_), trace, (moments, xs, ys) in zip(
-                    runs, comparison.traces, tracks, strict=True
-                )
-                for index, point in enumerate(trace)
-            ]  # fmt: skip
-        except NotEnoughSamples:
-            continue  # pas de tracé pour cette séance : le contrôle `telemetry_available` le signale
-        _insert(gold, "fact_telemetry_trace", rows)
-        for number in range(1, len(runs)):
-            pair = (session_id, runs[0][1], runs[number][1])
-            drift = comparison.drift_before_anchoring_ms
-            gap = runs[number][3] - runs[0][3]
-            _insert(gold, "mart_telemetry_comparison", [(*pair, gap, drift is not None, drift)])
-            grid = enumerate(zip(comparison.traces[0], comparison.delta(number), strict=True))
-            _insert(gold, "mart_telemetry_delta", [(*pair, index, point.position, gap) for index, (point, gap) in grid])
+    for (event_id,) in events:
+        runs = _on_time(gold, load_runs(gold, event_id), options["clock_min_laps"])
+        for session_id, group in groupby(runs, key=lambda run: run.session_id):
+            laps = list(group)
+            _aligned_samples(gold, laps, max_gap_ms)
+            _uncertainty(gold, session_id, laps, options["grid_points"], max_gap_ms)
+            _compared(gold, session_id, [run for run in laps if run.is_featured], options["grid_points"], max_gap_ms)
 
 
-def _aligned_samples(
-    gold: duckdb.DuckDBPyConnection,
-    session_id: str,
-    runs: list[tuple[Any, ...]],
-    sampled: list[SampledLap],
-    tracks: list[list[tuple[Any, ...]]],
-    max_gap_ms: int,
+def load_runs(gold: duckdb.DuckDBPyConnection, event_id: str) -> list[Run]:
+    """Tours échantillonnés d'un Grand Prix, du plus rapide au plus lent dans chaque séance."""
+    car = _by_lap(gold, event_id, "telemetry_car", "speed_kmh, throttle_pct, brake_pct, gear, engine_rpm")
+    places = _by_lap(gold, event_id, "telemetry_position", "x, y")
+    rows = gold.execute(
+        """
+        SELECT session_id, driver_id, lap_number, lap_time_ms, sector1_ms, sector2_ms, t.is_featured
+        FROM silver.telemetry_lap t JOIN silver.lap USING (session_id, driver_id, lap_number)
+        JOIN silver.session s USING (session_id) WHERE s.event_id = ? ORDER BY session_id, lap_time_ms, driver_id
+        """,
+        [event_id],
+    ).fetchall()
+    runs = []
+    for session_id, driver_id, lap_number, lap_time_ms, sector1, sector2, is_featured in rows:
+        key = (session_id, driver_id, lap_number)
+        if key not in car:
+            continue
+        ends = (sector1, sector1 + sector2) if sector1 and sector2 else ()
+        lap = SampledLap([Sample(*row) for row in car[key] if row[1] is not None], lap_time_ms, ends)
+        times, xs, ys = (list(column) for column in zip(*places[key], strict=True)) if key in places else ([], [], [])
+        runs.append(Run(*key, is_featured, lap, Track(times, xs, ys)))
+    return runs
+
+
+def _by_lap(gold: duckdb.DuckDBPyConnection, event_id: str, table: str, columns: str) -> dict[Any, list[Any]]:
+    rows = gold.execute(
+        f"""
+        SELECT session_id, driver_id, lap_number, epoch_us(t.recorded_at - l.started_at) / 1000.0 AS at_ms, {columns}
+        FROM silver.{table} t JOIN silver.lap l USING (session_id, driver_id, lap_number)
+        WHERE starts_with(session_id, ?) ORDER BY ALL
+        """,
+        [f"{event_id}_"],
+    ).fetchall()
+    return {key: [row[3:] for row in group] for key, group in groupby(rows, key=lambda row: row[:3])}
+
+
+def _on_time(gold: duckdb.DuckDBPyConnection, runs: list[Run], min_laps: int) -> list[Run]:
+    """Replace chaque tour dans le temps du chronométrage et consigne la correction appliquée."""
+    corrected, rows = [], []
+    for run, clock in zip(runs, clock_offsets([(run.lap, run.track) for run in runs], min_laps), strict=True):
+        if clock is None:
+            corrected.append(run)
+            continue
+        rows.append((run.session_id, run.driver_id, run.lap_number, clock.offset_ms, clock.spread_ms, clock.lines))
+        corrected.append(replace(run, lap=shift(run.lap, clock.offset_ms), track=run.track.shifted(clock.offset_ms)))
+    if rows:
+        _insert(gold, "fact_telemetry_clock", rows)
+    return corrected
+
+
+def _compared(gold: duckdb.DuckDBPyConnection, session_id: str, runs: list[Run], points: int, max_gap_ms: int) -> None:
+    try:
+        if not runs or not all(run.track.times for run in runs):
+            raise NotEnoughSamples("aucune position")
+        comparison = compare([run.lap for run in runs], points, max_gap_ms)
+        rows = [
+            (
+                session_id, run.driver_id, run.lap_number, index, point.position, point.distance_m, point.elapsed_ms,
+                point.in_gap, point.speed_kmh, point.throttle_pct, point.brake_pct, point.gear,
+                *run.track.at(point.elapsed_ms),
+            )
+            for run, trace in zip(runs, comparison.traces, strict=True)
+            for index, point in enumerate(trace)
+        ]  # fmt: skip
+    except NotEnoughSamples:
+        return  # pas de tracé pour cette séance : le contrôle `telemetry_available` le signale
+    _insert(gold, "fact_telemetry_trace", rows)
+    reference, *others = runs
+    for number, run in enumerate(others, start=1):
+        pair = (session_id, reference.driver_id, run.driver_id)
+        drift = comparison.drift_before_anchoring_ms
+        gap = run.lap.lap_time_ms - reference.lap.lap_time_ms
+        _insert(gold, "mart_telemetry_comparison", [(*pair, gap, drift is not None, drift)])
+        grid = enumerate(zip(comparison.traces[0], comparison.delta(number), strict=True))
+        _insert(gold, "mart_telemetry_delta", [(*pair, index, point.position, gap) for index, (point, gap) in grid])
+
+
+def _uncertainty(
+    gold: duckdb.DuckDBPyConnection, session_id: str, runs: list[Run], points: int, max_gap_ms: int
 ) -> None:
-    covered = [number for number, lap in enumerate(sampled) if _covers(lap)]
+    """Erreur probable d'un écart entre deux repères, par deux contrôles indépendants, face au tour le plus rapide."""
+    usable = [run for run in runs if run.lap.sector_ends_ms and _covers(run.lap)]
+    if len(usable) < 2:
+        return
+    laps = [run.lap for run in usable]
+    landmarks = [abs(error) for error in held_out_errors(laps, max_gap_ms)]
+    comparison = compare(laps, points, max_gap_ms)
+    moments = [point.elapsed_ms for point in comparison.traces[0]]
+    gaps = [
+        abs(found - expected)
+        for number, run in enumerate(usable[1:], start=1)
+        for found, expected in zip(
+            coordinate_delta(usable[0].track, run.track, moments), comparison.delta(number), strict=True
+        )
+        if found is not None and expected is not None
+    ]
+    row = [session_id]
+    for errors in (landmarks, gaps):
+        row += [len(errors), median(errors) if errors else None, quantile(errors, 0.9) if errors else None]
+    _insert(gold, "mart_telemetry_uncertainty", [tuple(row)])
+
+
+def _aligned_samples(gold: duckdb.DuckDBPyConnection, runs: list[Run], max_gap_ms: int) -> None:
+    covered = [run for run in runs if _covers(run.lap)]
     # Un tour sans temps de secteur ne peut pas être calé : le mêler aux autres les priverait tous de repères.
     for is_anchored in (True, False):
-        usable = [number for number in covered if bool(sampled[number].sector_ends_ms) == is_anchored]
+        usable = [run for run in covered if bool(run.lap.sector_ends_ms) == is_anchored]
         if usable:
-            _insert(gold, "fact_telemetry_sample", _sample_rows(session_id, usable, runs, sampled, tracks, max_gap_ms))
+            _insert(gold, "fact_telemetry_sample", _sample_rows(usable, max_gap_ms))
 
 
-def _sample_rows(
-    session_id: str,
-    usable: list[int],
-    runs: list[tuple[Any, ...]],
-    sampled: list[SampledLap],
-    tracks: list[list[tuple[Any, ...]]],
-    max_gap_ms: int,
-) -> list[tuple[Any, ...]]:
+def _sample_rows(runs: list[Run], max_gap_ms: int) -> list[tuple[Any, ...]]:
     return [
         (
-            session_id, runs[number][1], runs[number][2], index, sample.at_ms, sample.position, sample.distance_m,
+            run.session_id, run.driver_id, run.lap_number, index, sample.at_ms, sample.position, sample.distance_m,
             sample.speed_kmh, sample.throttle_pct, sample.brake_pct, sample.gear, sample.rpm,
-            _located(tracks[number], 1, sample.at_ms), _located(tracks[number], 2, sample.at_ms),
+            *(run.track.at(sample.at_ms) if run.track.covers(sample.at_ms) else (None, None)),
         )
-        for number, samples in zip(usable, align([sampled[number] for number in usable], max_gap_ms), strict=True)
+        for run, samples in zip(runs, align([run.lap for run in runs], max_gap_ms), strict=True)
         for index, sample in enumerate(samples)
     ]  # fmt: skip
 
@@ -192,24 +276,6 @@ def _sample_rows(
 def _covers(lap: SampledLap) -> bool:
     moments = [sample.at_ms for sample in lap.samples]
     return len(moments) > 1 and min(moments) <= 0 and max(moments) >= lap.lap_time_ms
-
-
-def _located(track: list[tuple[Any, ...]], axis: int, moment: float) -> float | None:
-    """Coordonnée à un instant donné ; vide si les positions ne le couvrent pas."""
-    if not track or not track[0][0] <= moment <= track[0][-1]:
-        return None
-    return interpolate(track[0], track[axis], moment)
-
-
-def _samples(gold: duckdb.DuckDBPyConnection, table: str, columns: str, key: list[Any]) -> list[tuple[Any, ...]]:
-    return gold.execute(
-        f"""
-        SELECT epoch_us(t.recorded_at - l.started_at) / 1000.0 AS at_ms, {columns}
-        FROM silver.{table} t JOIN silver.lap l USING (session_id, driver_id, lap_number)
-        WHERE session_id = ? AND driver_id = ? AND lap_number = ? ORDER BY at_ms
-        """,
-        key,
-    ).fetchall()
 
 
 def _insert(gold: duckdb.DuckDBPyConnection, table: str, rows: list[tuple[Any, ...]]) -> None:

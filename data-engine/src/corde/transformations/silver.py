@@ -67,6 +67,7 @@ class SessionInputs:
     pit: list[Row] = field(default_factory=list)
     reference_laps: list[Row] = field(default_factory=list)
     reference_pits: list[Row] = field(default_factory=list)
+    race_results: list[Row] = field(default_factory=list)  # course du même Grand Prix, pour identifier un pilote
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ class TelemetryWindow:
     car_data: list[Row]
     location: list[Row]
     is_featured: bool = True
+    is_requested: bool = False
 
 
 def frame(table: str, rows: Iterable[Row]) -> pl.DataFrame:
@@ -319,7 +321,7 @@ class EventBuilder:
     # Séances
 
     def add_session(self, session: SessionRef, inputs: SessionInputs) -> None:
-        matched = match_drivers(inputs.drivers, inputs.official, session.session_id)
+        matched = match_drivers(inputs.drivers, inputs.official, session.session_id, inputs.race_results)
         ids = {number: self.identity.internal("driver", row["Driver"]["driverId"]) for number, row in matched.items()}
         self.rows["session"].append(
             {
@@ -373,7 +375,7 @@ class EventBuilder:
                 {
                     "session_id": session.session_id,
                     "driver_id": ids[row["driver_number"]],
-                    "position": row["position"],
+                    "position": row["position"] if isinstance(row["position"], int) else None,
                     "laps": row["number_of_laps"],
                     "points": row.get("points") if race else None,
                     "total_time_ms": seconds_to_ms(row.get("duration")) if race else None,
@@ -441,8 +443,7 @@ class EventBuilder:
             for number, row in enumerate(ordered, start=1)
         ]
         self.rows["race_control"] += messages
-        phases = [(instant(row["date"]), row["qualifying_phase"]) for row in ordered if _starts_phase(row)]
-        self._phases = phases if session.code == "Q" else []
+        self._phases = _phase_starts(ordered) if session.code == "Q" else []
         return messages
 
     def _weather(self, session: SessionRef, raw: list[Row]) -> None:
@@ -648,12 +649,14 @@ class EventBuilder:
         for row in window.location:
             recorded_at = instant(row["date"])
             if None in (row["x"], row["y"], row["z"]):
-                key = (window.session_id, window.driver_id, recorded_at)
+                key = (window.session_id, window.driver_id, window.lap_number, recorded_at)
                 self._reject("telemetry_position", key, "incomplete", row)
                 continue
             position = {"recorded_at": recorded_at, "x": row["x"], "y": row["y"], "z": row["z"]}
             self.rows["telemetry_position"].append(base | position)
-        self.rows["telemetry_lap"].append(base | {"is_featured": window.is_featured})
+        self.rows["telemetry_lap"].append(
+            base | {"is_featured": window.is_featured, "is_requested": window.is_requested}
+        )
 
     def frames(self) -> Frames:
         """Tables terminées. Les lignes strictement identiques sont réunies et consignées comme rejetées."""
@@ -675,8 +678,22 @@ def _key_text(value: Any) -> str:
     return value.isoformat() if isinstance(value, datetime) else str(value)
 
 
-def _starts_phase(row: Row) -> bool:
-    return row["category"] == "SessionStatus" and row["message"] == "SESSION STARTED" and bool(row["qualifying_phase"])
+def _phase_starts(messages: list[Row]) -> list[tuple[datetime, int]]:
+    """Départs de phase et reprises après interruption, dans l'ordre.
+
+    En 2026, OpenF1 n'indique pas toujours la phase pendant Q1 (Suzuka, Miami, Montréal). Un départ sans phase reprend
+    la précédente ; s'il n'y en a pas, il appartient à celle qui précède la première phase annoncée.
+    """
+    starts = [row for row in messages if row["category"] == "SessionStatus" and row["message"] == "SESSION STARTED"]
+    announced = [row["qualifying_phase"] for row in starts if row["qualifying_phase"]]
+    if not announced:
+        return []
+    phase = announced[0] if starts[0]["qualifying_phase"] else max(announced[0] - 1, 1)
+    found = []
+    for row in starts:
+        phase = row["qualifying_phase"] or phase
+        found.append((instant(row["date"]), phase))
+    return found
 
 
 def _phase_at(phases: list[tuple[datetime, int]], start: datetime | None) -> int | None:

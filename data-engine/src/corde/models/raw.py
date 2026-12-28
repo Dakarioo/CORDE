@@ -10,7 +10,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 from functools import cache
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -116,7 +116,7 @@ class OpenF1RaceControl(Raw):
 class OpenF1SessionResult(Raw):
     session_key: int
     driver_number: int
-    position: int | None
+    position: int | Literal["RT"] | None  # « RT » : abandon en qualifications, vu à Singapour 2026
     number_of_laps: int | None
     dnf: bool
     dns: bool

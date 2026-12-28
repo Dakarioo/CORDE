@@ -1,0 +1,483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Estimate": {
+      "additionalProperties": false,
+      "description": "Écart B moins A. Sans intervalle, les groupes indépendants sont trop peu nombreux pour en donner un.",
+      "properties": {
+        "estimate": {
+          "title": "Estimate",
+          "type": "number"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Low"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "High"
+        },
+        "excludes_zero": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Excludes Zero"
+        },
+        "observations": {
+          "title": "Observations",
+          "type": "integer"
+        },
+        "groups": {
+          "description": "Grands Prix, ou blocs de tours, rééchantillonnés ensemble",
+          "title": "Groups",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "estimate",
+        "low",
+        "high",
+        "excludes_zero",
+        "observations",
+        "groups"
+      ],
+      "title": "Estimate",
+      "type": "object"
+    },
+    "ExcludedLaps": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "count"
+      ],
+      "title": "ExcludedLaps",
+      "type": "object"
+    },
+    "PaceFilters": {
+      "additionalProperties": false,
+      "properties": {
+        "timed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PaceStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "structural": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PaceStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "representative": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PaceStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PaceFilters",
+      "type": "object"
+    },
+    "PaceStep": {
+      "additionalProperties": false,
+      "properties": {
+        "laps": {
+          "title": "Laps",
+          "type": "integer"
+        },
+        "mean_ms": {
+          "description": "Durée en millisecondes",
+          "title": "Mean Ms",
+          "type": "integer"
+        },
+        "median_ms": {
+          "description": "Durée en millisecondes",
+          "title": "Median Ms",
+          "type": "integer"
+        },
+        "stddev_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Stddev Ms"
+        },
+        "iqr_ms": {
+          "description": "Durée en millisecondes",
+          "title": "Iqr Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "laps",
+        "mean_ms",
+        "median_ms",
+        "stddev_ms",
+        "iqr_ms"
+      ],
+      "title": "PaceStep",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "RelativePace": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "relative_laps": {
+          "title": "Relative Laps",
+          "type": "integer"
+        },
+        "relative_pace_pct": {
+          "description": "Négatif : plus rapide que la voiture médiane au même tour",
+          "title": "Relative Pace Pct",
+          "type": "number"
+        },
+        "relative_iqr_pct": {
+          "title": "Relative Iqr Pct",
+          "type": "number"
+        },
+        "gap_to_best_pace_pct": {
+          "title": "Gap To Best Pace Pct",
+          "type": "number"
+        },
+        "qualifying_gap_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Qualifying Gap Pct"
+        },
+        "effective_observations": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Tours indépendants équivalents",
+          "title": "Effective Observations"
+        },
+        "detrended_stddev_ms": {
+          "anyOf": [
+            {
+              "description": "Durée en millisecondes",
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detrended Stddev Ms"
+        },
+        "filters": {
+          "$ref": "#/$defs/PaceFilters",
+          "description": "Même pilote avant et après chaque étape de filtrage"
+        },
+        "lap": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Lap",
+          "type": "array"
+        },
+        "relative_pct": {
+          "description": "Par tour ; vide si le tour est écarté",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Relative Pct",
+          "type": "array"
+        },
+        "exclusion": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Exclusion",
+          "type": "array"
+        }
+      },
+      "required": [
+        "driver_id",
+        "constructor_id",
+        "relative_laps",
+        "relative_pace_pct",
+        "relative_iqr_pct",
+        "gap_to_best_pace_pct",
+        "qualifying_gap_pct",
+        "effective_observations",
+        "detrended_stddev_ms",
+        "filters",
+        "lap",
+        "relative_pct",
+        "exclusion"
+      ],
+      "title": "RelativePace",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "TeammatePace": {
+      "additionalProperties": false,
+      "properties": {
+        "constructor_id": {
+          "title": "Constructor Id",
+          "type": "string"
+        },
+        "driver_a": {
+          "title": "Driver A",
+          "type": "string"
+        },
+        "driver_b": {
+          "title": "Driver B",
+          "type": "string"
+        },
+        "paired_laps": {
+          "title": "Paired Laps",
+          "type": "integer"
+        },
+        "delta_pct": {
+          "$ref": "#/$defs/Estimate"
+        }
+      },
+      "required": [
+        "constructor_id",
+        "driver_a",
+        "driver_b",
+        "paired_laps",
+        "delta_pct"
+      ],
+      "title": "TeammatePace",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.2.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0",
+        "1.2.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "calculation_version": {
+      "title": "Calculation Version",
+      "type": "string"
+    },
+    "method": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Method",
+      "type": "array"
+    },
+    "kind": {
+      "const": "race_pace",
+      "default": "race_pace",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "type": "string"
+    },
+    "session": {
+      "const": "R",
+      "default": "R",
+      "title": "Session",
+      "type": "string"
+    },
+    "drivers": {
+      "items": {
+        "$ref": "#/$defs/RelativePace"
+      },
+      "title": "Drivers",
+      "type": "array"
+    },
+    "teammates": {
+      "items": {
+        "$ref": "#/$defs/TeammatePace"
+      },
+      "title": "Teammates",
+      "type": "array"
+    },
+    "excluded_laps": {
+      "items": {
+        "$ref": "#/$defs/ExcludedLaps"
+      },
+      "title": "Excluded Laps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "calculation_version",
+    "method",
+    "season",
+    "event_id",
+    "drivers",
+    "teammates",
+    "excluded_laps"
+  ],
+  "title": "RacePaceFile",
+  "type": "object"
+}

@@ -1,6 +1,6 @@
 [project]
 name = "corde"
-version = "0.2.0"
+version = "0.3.0"
 description = "Moteur de données CORDE : ingestion, qualité, analyse et publication de données de Formule 1"
 readme = "README.md"
 requires-python = ">=3.12"

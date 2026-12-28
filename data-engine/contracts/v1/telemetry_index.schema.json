@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BrakingZone": {
+      "additionalProperties": false,
+      "properties": {
+        "zone": {
+          "title": "Zone",
+          "type": "integer"
+        },
+        "start_ms": {
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "onset_uncertainty_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Temps écoulé depuis la dernière mesure sans frein",
+          "title": "Onset Uncertainty Ms"
+        },
+        "start_position": {
+          "title": "Start Position",
+          "type": "number"
+        },
+        "earliest_position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Début le plus précoce possible",
+          "title": "Earliest Position"
+        },
+        "start_distance_m": {
+          "title": "Start Distance M",
+          "type": "integer"
+        },
+        "entry_speed_kmh": {
+          "title": "Entry Speed Kmh",
+          "type": "integer"
+        },
+        "min_speed_kmh": {
+          "title": "Min Speed Kmh",
+          "type": "integer"
+        },
+        "touches_gap": {
+          "description": "Un trou de mesure touche la phase : valeurs peu sûres",
+          "title": "Touches Gap",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "zone",
+        "start_ms",
+        "duration_ms",
+        "onset_uncertainty_ms",
+        "start_position",
+        "earliest_position",
+        "start_distance_m",
+        "entry_speed_kmh",
+        "min_speed_kmh",
+        "touches_gap"
+      ],
+      "title": "BrakingZone",
+      "type": "object"
+    },
+    "DrivingProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "mean_throttle_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Throttle Pct"
+        },
+        "throttle_stddev_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Throttle Stddev Pct"
+        },
+        "partial_throttle_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Partial Throttle Pct"
+        },
+        "throttle_brake_overlap_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Throttle Brake Overlap Pct"
+        },
+        "full_throttle_releases": {
+          "title": "Full Throttle Releases",
+          "type": "integer"
+        },
+        "braking_phases": {
+          "title": "Braking Phases",
+          "type": "integer"
+        },
+        "median_braking_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Median Braking Ms"
+        },
+        "largest_speed_drop_kmh": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Largest Speed Drop Kmh"
+        },
+        "speed_p10_kmh": {
+          "title": "Speed P10 Kmh",
+          "type": "integer"
+        },
+        "speed_p50_kmh": {
+          "title": "Speed P50 Kmh",
+          "type": "integer"
+        },
+        "speed_p90_kmh": {
+          "title": "Speed P90 Kmh",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mean_throttle_pct",
+        "throttle_stddev_pct",
+        "partial_throttle_pct",
+        "throttle_brake_overlap_pct",
+        "full_throttle_releases",
+        "braking_phases",
+        "median_braking_ms",
+        "largest_speed_drop_kmh",
+        "speed_p10_kmh",
+        "speed_p50_kmh",
+        "speed_p90_kmh"
+      ],
+      "title": "DrivingProfile",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "TelemetryLapEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "driver_id": {
+          "title": "Driver Id",
+          "type": "string"
+        },
+        "lap": {
+          "title": "Lap",
+          "type": "integer"
+        },
+        "lap_time_ms": {
+          "description": "Durée en millisecondes",
+          "title": "Lap Time Ms",
+          "type": "integer"
+        },
+        "path": {
+          "description": "Tracé du tour, relatif au dossier du Grand Prix",
+          "title": "Path",
+          "type": "string"
+        },
+        "is_requested": {
+          "description": "Tour ajouté à la demande, et non meilleur tour du pilote",
+          "title": "Is Requested",
+          "type": "boolean"
+        },
+        "clock_offset_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Correction d'horloge appliquée ; vide : non vérifiée",
+          "title": "Clock Offset Ms"
+        },
+        "clock_spread_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Clock Spread Ms"
+        },
+        "profile": {
+          "$ref": "#/$defs/DrivingProfile"
+        },
+        "braking_zones": {
+          "items": {
+            "$ref": "#/$defs/BrakingZone"
+          },
+          "title": "Braking Zones",
+          "type": "array"
+        },
+        "gear_share_pct": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Part du temps par rapport",
+          "title": "Gear Share Pct",
+          "type": "object"
+        },
+        "speed_share_pct": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Part du temps par tranche, borne basse en km/h",
+          "title": "Speed Share Pct",
+          "type": "object"
+        }
+      },
+      "required": [
+        "driver_id",
+        "lap",
+        "lap_time_ms",
+        "path",
+        "is_requested",
+        "clock_offset_ms",
+        "clock_spread_ms",
+        "profile",
+        "braking_zones",
+        "gear_share_pct",
+        "speed_share_pct"
+      ],
+      "title": "TelemetryLapEntry",
+      "type": "object"
+    },
+    "TelemetryUncertainty": {
+      "additionalProperties": false,
+      "description": "Erreur probable de l'écart entre deux repères, estimée de deux façons indépendantes.",
+      "properties": {
+        "landmark_checks": {
+          "title": "Landmark Checks",
+          "type": "integer"
+        },
+        "landmark_error_median_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Landmark Error Median Ms"
+        },
+        "landmark_error_p90_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Landmark Error P90 Ms"
+        },
+        "coordinate_checks": {
+          "title": "Coordinate Checks",
+          "type": "integer"
+        },
+        "coordinate_gap_median_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Coordinate Gap Median Ms"
+        },
+        "coordinate_gap_p90_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Coordinate Gap P90 Ms"
+        }
+      },
+      "required": [
+        "landmark_checks",
+        "landmark_error_median_ms",
+        "landmark_error_p90_ms",
+        "coordinate_checks",
+        "coordinate_gap_median_ms",
+        "coordinate_gap_p90_ms"
+      ],
+      "title": "TelemetryUncertainty",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Tours comparables d'une séance. Deux tracés se comparent à même `position` : l'écart est la différence des\n`at_ms` interpolés.",
+  "properties": {
+    "schema_version": {
+      "default": "1.2.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0",
+        "1.2.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "kind": {
+      "const": "telemetry_index",
+      "default": "telemetry_index",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "type": "string"
+    },
+    "session": {
+      "enum": [
+        "Q",
+        "R"
+      ],
+      "title": "Session",
+      "type": "string"
+    },
+    "uncertainty": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TelemetryUncertainty"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "laps": {
+      "items": {
+        "$ref": "#/$defs/TelemetryLapEntry"
+      },
+      "title": "Laps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "season",
+    "event_id",
+    "session",
+    "uncertainty",
+    "laps"
+  ],
+  "title": "TelemetryIndexFile",
+  "type": "object"
+}

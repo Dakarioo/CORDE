@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "GridExpectation": {
+      "additionalProperties": false,
+      "properties": {
+        "classified": {
+          "title": "Classified",
+          "type": "integer"
+        },
+        "slope": {
+          "title": "Slope",
+          "type": "number"
+        },
+        "intercept": {
+          "title": "Intercept",
+          "type": "number"
+        },
+        "r2": {
+          "title": "R2",
+          "type": "number"
+        }
+      },
+      "required": [
+        "classified",
+        "slope",
+        "intercept",
+        "r2"
+      ],
+      "title": "GridExpectation",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "licence": {
+          "title": "Licence",
+          "type": "string"
+        },
+        "licence_url": {
+          "title": "Licence Url",
+          "type": "string"
+        },
+        "attribution": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attribution",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sources",
+        "licence",
+        "licence_url",
+        "attribution"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "collected_at": {
+          "description": "Première collecte du contenu utilisé (UTC)",
+          "format": "date-time",
+          "title": "Collected At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "resource",
+        "collected_at"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "StopGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "stops": {
+          "title": "Stops",
+          "type": "integer"
+        },
+        "drivers": {
+          "title": "Drivers",
+          "type": "integer"
+        },
+        "events": {
+          "title": "Events",
+          "type": "integer"
+        },
+        "median_finish": {
+          "title": "Median Finish",
+          "type": "number"
+        },
+        "mean_places_vs_expected": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Places Vs Expected"
+        },
+        "relative_pace_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Relative Pace Pct"
+        },
+        "with_neutralised_stop_pct": {
+          "title": "With Neutralised Stop Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "stops",
+        "drivers",
+        "events",
+        "median_finish",
+        "mean_places_vs_expected",
+        "relative_pace_pct",
+        "with_neutralised_stop_pct"
+      ],
+      "title": "StopGroup",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.2.0",
+      "enum": [
+        "1.0.0",
+        "1.1.0",
+        "1.2.0"
+      ],
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "data_updated_at": {
+      "description": "Dernier changement constaté chez un fournisseur (UTC)",
+      "format": "date-time",
+      "title": "Data Updated At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "notes": {
+      "default": [],
+      "description": "Limites à afficher près des chiffres",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "calculation_version": {
+      "title": "Calculation Version",
+      "type": "string"
+    },
+    "method": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Method",
+      "type": "array"
+    },
+    "kind": {
+      "const": "season_strategies",
+      "default": "season_strategies",
+      "title": "Kind",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "by_stops": {
+      "items": {
+        "$ref": "#/$defs/StopGroup"
+      },
+      "title": "By Stops",
+      "type": "array"
+    },
+    "grid_expectation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GridExpectation"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "data_updated_at",
+    "provenance",
+    "calculation_version",
+    "method",
+    "season",
+    "by_stops",
+    "grid_expectation"
+  ],
+  "title": "SeasonStrategiesFile",
+  "type": "object"
+}

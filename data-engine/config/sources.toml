@@ -1,3 +1,7 @@
+# `public_redistribution` : droit établi, par écrit, de mettre en ligne des données tirées de cette source. Tant qu'une
+# seule valeur est à `false`, aucun workflow ne dépose de données dans une Release ni sur GitHub Pages. Passer une valeur
+# à `true` demande une réponse du fournisseur, à citer dans `redistribution`. L'accès gratuit à l'API n'en est pas une.
+
 # Fournisseurs. Les quotas sont volontairement sous les limites annoncées (limites relevées le 28/12/2026).
 
 [jolpica]
@@ -9,6 +13,8 @@ timeout_s = 30.0
 licence = "CC BY-NC-SA 4.0"
 licence_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 attribution = "Données historiques et résultats : jolpica-f1 (https://github.com/jolpica/jolpica-f1)"
+public_redistribution = false
+redistribution = "CC BY-NC-SA 4.0 : usage non commercial, attribution, partage à l'identique. Mise en ligne d'un jeu dérivé non confirmée par le fournisseur (conditions relues le 28/12/2026)."
 
 [openf1]
 base_url = "https://api.openf1.org/v1"
@@ -19,3 +25,5 @@ timeout_s = 90.0
 licence = "CC BY-NC-SA 4.0"
 licence_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 attribution = "Tours, pneumatiques, météo et télémétrie : OpenF1 (https://openf1.org)"
+public_redistribution = false
+redistribution = "Offre gratuite annoncée pour l'apprentissage, la recherche et les projets de fans non commerciaux ; tout autre usage demande de les contacter. Mise en ligne d'un jeu dérivé non confirmée (site relu le 28/12/2026)."
