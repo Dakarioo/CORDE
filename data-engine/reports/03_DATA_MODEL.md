@@ -118,7 +118,7 @@ Cette partie est générée depuis `src/corde/models/silver.py` et `config/autho
 | `qualifying_result` | Jolpica | OpenF1 | Q1, Q2 et Q3 officiels comparés au meilleur tour valide recalculé. |
 | `standings` | Jolpica | aucun | Classements repris tels quels, jamais recalculés. |
 | `lap` | OpenF1 | Jolpica | Avant 2023, OpenF1 ne couvre pas : Jolpica deviendrait l'autorité (tours depuis 1996, sans secteurs). |
-| `pit_stop` | OpenF1 | Jolpica | OpenF1 distingue voie des stands et immobilisation ; Jolpica ne donne que la voie des stands. |
+| `pit_stop` | OpenF1 | Jolpica | OpenF1 distingue voie des stands et immobilisation ; Jolpica ne donne que la voie des stands. Jolpica prend le relais pour une course dont OpenF1 ne donne aucun arrêt (six premières de 2023) : la colonne `source` le dit. |
 | `stint` | OpenF1 | aucun | Seule source gratuite testée pour les pneumatiques. |
 | `weather` | OpenF1 | aucun | Seule source gratuite testée. |
 | `race_control` | OpenF1 | aucun | Sert aussi à reconnaître les tours annulés et les neutralisations. |
@@ -402,11 +402,12 @@ Une ligne : un passage aux stands. Partition : Grand Prix. Clé : `session_id`, 
 | `session_id` | String | | non | | Séance |
 | `driver_id` | String | | non | | Pilote |
 | `lap_number` | Int32 | | non | | Tour de rentrée |
-| `recorded_at` | instant UTC | UTC | non | | Horodatage OpenF1 |
+| `recorded_at` | instant UTC | UTC | non | | Sortie de la voie des stands |
 | `pit_lane_ms` | Int32 | ms | motivé | | Temps passé dans la voie des stands |
 | `stationary_ms` | Int32 | ms | motivé | | Temps d'immobilisation |
 | `reference_pit_lane_ms` | Int32 | ms | oui | | Voie des stands selon Jolpica (contrôle) |
 | `track_status` | String | | non | | État de piste au milieu du passage ; `red` : course suspendue |
+| `source` | String | | non | | `openf1`, ou `jolpica` quand OpenF1 ne donne aucun arrêt de la course |
 
 #### `weather`
 

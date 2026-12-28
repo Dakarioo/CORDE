@@ -405,7 +405,15 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
             "pit_lane_reference", "réconciliation", "warn", "Temps dans la voie des stands identique chez Jolpica à 0,1 s près",
             """SELECT count(*), count(*) FILTER (gap), any_value(k) FILTER (gap) FROM (
                 SELECT concat_ws('|', driver_id, lap_number) AS k,
-                    reference_pit_lane_ms IS NULL OR abs(pit_lane_ms - reference_pit_lane_ms) >= 100 AS gap FROM t_pit_stop)""",
+                    reference_pit_lane_ms IS NULL OR abs(pit_lane_ms - reference_pit_lane_ms) >= 100 AS gap FROM t_pit_stop
+                    WHERE source = 'openf1')""",
+        ),
+        Check(
+            "pit_stop_source", "complétude", "warn", "Arrêts aux stands fournis par OpenF1",
+            """SELECT count(*), count(*) FILTER (sources IS DISTINCT FROM 'openf1'), any_value(session_id || ' : '
+                || coalesce('arrêts repris de ' || sources, 'aucun arrêt connu')) FILTER (sources IS DISTINCT FROM 'openf1')
+            FROM (SELECT session_id, (SELECT string_agg(DISTINCT source) FROM t_pit_stop p
+                WHERE p.session_id = s.session_id) AS sources FROM t_session s WHERE code = 'R')""",
         ),
         Check(
             "deletion_resolved", "cohérence", "warn", "Chaque temps annulé est rattaché à un tour",

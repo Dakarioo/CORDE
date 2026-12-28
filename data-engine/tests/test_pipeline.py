@@ -285,6 +285,25 @@ def disqualify_last(workshop, **changes):
     workshop.providers.alter |= {"jolpica-results": alter, "jolpica-season_results": alter}
 
 
+def test_sans_arret_chez_openf1_ceux_de_jolpica_prennent_le_relais(workshop):
+    """OpenF1 ne donne aucun arrêt avant juin 2023. Lire « 0 arrêt » fausserait toutes les stratégies."""
+    timing = "SELECT driver_id, lap_number, pit_lane_ms, recorded_at FROM silver.pit_stop ORDER BY ALL"
+    strategies = "SELECT driver_id, stops, pit_lane_total_ms FROM mart_strategy ORDER BY ALL"
+    laps = "SELECT driver_id, lap_number, is_in_lap, pace_exclusion FROM fact_lap ORDER BY ALL"
+    expected, before = query(workshop, timing), (query(workshop, strategies), query(workshop, laps))
+    assert workshop.engine().check(EVENT).status_of("pit_stop_source") == "pass"
+    workshop.providers.alter["openf1-pit-R"] = lambda _: []
+    workshop.run(force=True)
+    found = query(workshop, timing)
+    assert [row[:3] for row in found] == [row[:3] for row in expected] and len(found) == 7
+    # Jolpica arrondit l'heure d'entrée à la seconde inférieure.
+    assert all(abs((a[3] - b[3]).total_seconds()) < 2 for a, b in zip(found, expected, strict=True))
+    assert (query(workshop, strategies), query(workshop, laps)) == before
+    assert query(workshop, "SELECT DISTINCT source, stationary_ms FROM silver.pit_stop") == [("jolpica", None)]
+    report = workshop.engine().check(EVENT)
+    assert report.status_of("pit_stop_source") == "warn" and not report.blocking
+
+
 def test_un_disqualifie_garde_ce_statut_meme_si_la_source_lui_laisse_un_rang(workshop):
     """Belgique 2024 : Jolpica classe Russell 20e, avec le statut « Disqualified »."""
 

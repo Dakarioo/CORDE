@@ -41,6 +41,7 @@ Le rapport complet est écrit dans `data/quality/<grand prix>.json`. Un résumé
 | `deletions_read` | Chaque message d'annulation est-il compris ? | Alerte |
 | `neutralised_share` | Moins de la moitié des tours sont-ils neutralisés ? | Alerte |
 | `weather_cadence` | Y a-t-il un relevé météo toutes les 5 minutes ? | Alerte |
+| `pit_stop_source` | OpenF1 donne-t-il les arrêts aux stands de la course ? | Alerte |
 | `telemetry_available` | La comparaison de télémétrie existe-t-elle ? | Alerte |
 | `telemetry_gap` | Y a-t-il un trou de plus de 1,5 s ? | Alerte |
 | `telemetry_distance` | Les longueurs estimées concordent-elles à 1 % près ? | Alerte |

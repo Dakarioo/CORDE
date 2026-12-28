@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
 import polars as pl
@@ -32,6 +32,9 @@ SESSION_NAMES = {"Q": "Qualifying", "R": "Race"}
 # OpenF1 ne publie le temps d'immobilisation qu'à partir du Grand Prix des États-Unis 2024.
 STATIONARY_TIME_SINCE = datetime(2024, 10, 18, tzinfo=UTC)
 LAST_DRS_SEASON = 2025
+# Qualifications de Melbourne 2023 : OpenF1 applique l'heure d'hiver un jour trop tôt et annonce 6 h UTC au lieu de 5 h.
+# Jolpica et les tours eux-mêmes donnent 5 h. Seul désaccord de ce genre sur 185 séances (28/12/2026).
+SUMMER_TIME_MISSED = {7783: timedelta(hours=1)}
 
 
 @dataclass(frozen=True)
@@ -254,13 +257,14 @@ def locate_event(race: Row, openf1_sessions: list[Row], codes: Iterable[str]) ->
         if len(found) != 1:
             raise IdentityConflict(f"{event} : {len(found)} séance(s) OpenF1 pour {SESSION_NAMES[code]}")
         row = found[0]
+        late = SUMMER_TIME_MISSED.get(row["session_key"], timedelta(0))
         sessions[code] = SessionRef(
             session_id=f"{event}_{code}",
             code=code,
             openf1_key=row["session_key"],
-            starts_at=instant(row["date_start"]),
-            ends_at=instant(row["date_end"]),
-            utc_offset_min=utc_offset_minutes(row["gmt_offset"]),
+            starts_at=instant(row["date_start"]) - late,
+            ends_at=instant(row["date_end"]) - late,
+            utc_offset_min=utc_offset_minutes(row["gmt_offset"]) + late // timedelta(minutes=1),
         )
     return EventRef(event, int(race["season"]), int(race["round"]), race["raceName"], sessions)
 
@@ -358,6 +362,9 @@ class EventBuilder:
         else:
             for row in inputs.official:
                 self._qualifying_result(session, row)
+        if not inputs.pit:
+            stops = self._stops_from_reference(session, inputs.reference_pits, ids)
+            inputs = replace(inputs, pit=stops, reference_pits=[])
         messages = self._race_control(session, inputs.race_control)
         self._weather(session, inputs.weather)
         stints = self._stints(session, inputs.stints, ids)
@@ -497,6 +504,31 @@ class EventBuilder:
             self.rows["stint"].append(stint)
         return by_car
 
+    def _stops_from_reference(self, session: SessionRef, reference: list[Row], ids: dict[int, str]) -> list[Row]:
+        """Arrêts de Jolpica au format d'OpenF1, qui n'en publie aucun avant juin 2023.
+
+        Jolpica donne l'heure locale d'entrée dans la voie des stands, OpenF1 l'instant de sortie : une fois la durée
+        ajoutée, 1,1 s d'écart en médiane sur 3 184 arrêts communs. L'immobilisation reste inconnue.
+        """
+        numbers = {driver_id: number for number, driver_id in ids.items()}
+        offset = timedelta(minutes=session.utc_offset_min)
+        day = (session.starts_at + offset).date()
+        stops = []
+        for row in reference:
+            lane_ms = duration_ms(row.get("duration"))
+            entry = datetime.combine(day, time.fromisoformat(row["time"]), UTC) - offset
+            stops.append(
+                {
+                    "driver_number": numbers[self.identity.internal("driver", row["driverId"])],
+                    "lap_number": int(row["lap"]),
+                    "date": (entry + timedelta(milliseconds=lane_ms or 0)).isoformat(),
+                    "lane_duration": lane_ms and lane_ms / 1000,
+                    "stop_duration": None,
+                    "source": "jolpica",
+                }
+            )
+        return stops
+
     def _pit_stops(
         self,
         session: SessionRef,
@@ -530,6 +562,7 @@ class EventBuilder:
                     "stationary_ms": seconds_to_ms(row["stop_duration"]),
                     "reference_pit_lane_ms": known.get((driver_id, row["lap_number"])),
                     "track_status": worst_status(middle, middle, periods),
+                    "source": row.get("source", "openf1"),
                 },
                 motives,
             )

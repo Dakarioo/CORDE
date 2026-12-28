@@ -60,6 +60,8 @@ Le coût d'un Grand Prix, mesuré sur les réponses conservées, était de 48 re
 | Rang ou nombre de tours laissé à des pilotes disqualifiés | Pilote traité comme classé, ou contrôle en échec | Le statut prime sur le rang |
 | Relais attribués à des voitures absentes, Autriche 2025 | Construction de Silver impossible | Relais mis de côté avec leur motif |
 | Meilleur tour en course pris sur un premier tour ou une entrée aux stands | Désaccord avec le meilleur tour officiel | Règle de la FIA appliquée |
+| Aucun arrêt chez OpenF1 pour les six premières courses de 2023 | « 0 arrêt » lu à tort | Arrêts repris de Jolpica, provenance conservée, alerte |
+| Qualifications de Melbourne 2023 annoncées une heure trop tard | Grand Prix refusé | Horaire corrigé d'après Jolpica et les tours |
 | Phase Q1 non annoncée à Suzuka, Miami et Montréal 2026 | Meilleurs temps de qualifications contredits par la source officielle | Phase déduite des départs voisins |
 | Pilote absent des qualifications chez Jolpica | Collecte refusée | Identification par les résultats de la course |
 | Position « RT » en qualifications à Singapour 2026 | Contrat de source rompu | Valeur admise et documentée |

@@ -14,7 +14,7 @@ from corde.transformations.identity import (
 )
 from corde.transformations.merged_laps import separate_merged_laps
 from corde.transformations.parsing import duration_ms, instant, utc_offset_minutes
-from corde.transformations.silver import _phase_starts
+from corde.transformations.silver import _phase_starts, locate_event
 from corde.transformations.track import neutralisations, resolve_deletions, worst_status
 
 
@@ -271,3 +271,16 @@ def test_a_las_vegas_la_date_locale_annoncee_est_ramenee_a_l_instant_reel():
     start = race_start({"date": "2024-11-23", "time": "06:00:00Z"})
     assert match_race_session(start, [race_session(9644, "2024-11-24T06:00:00+00:00")])["session_key"] == 9644
     assert race_start({"date": "2025-11-23", "time": "04:00:00Z"}) == datetime(2025, 11, 23, 4, tzinfo=UTC)
+
+
+def test_les_qualifications_de_melbourne_2023_retrouvent_leur_heure():
+    """OpenF1 applique l'heure d'hiver dès le samedi, un jour trop tôt. Jolpica et les tours commencent à 5 h UTC."""
+    rows = [
+        race_session(key, f"2023-04-0{day}T0{hour}:00:00+00:00")
+        | {"session_name": name, "date_end": f"2023-04-0{day}T07:00:00+00:00", "gmt_offset": "10:00:00"}
+        for key, name, day, hour in ((7783, "Qualifying", 1, 6), (7787, "Race", 2, 5))
+    ]
+    rows = [row | {"meeting_key": 1143} for row in rows]
+    race = {"date": "2023-04-02", "time": "05:00:00Z", "season": "2023", "round": "3", "raceName": "Australian"}
+    found = locate_event(race, rows, ["Q", "R"]).sessions
+    assert [(s.starts_at.hour, s.ends_at.hour, s.utc_offset_min) for s in found.values()] == [(5, 6, 660), (5, 7, 600)]

@@ -35,7 +35,7 @@ rule = "Avant 2023, OpenF1 ne couvre pas : Jolpica deviendrait l'autorité (tour
 [pit_stop]
 authority = "openf1"
 check = "jolpica"
-rule = "OpenF1 distingue voie des stands et immobilisation ; Jolpica ne donne que la voie des stands."
+rule = "OpenF1 distingue voie des stands et immobilisation ; Jolpica ne donne que la voie des stands. Jolpica prend le relais pour une course dont OpenF1 ne donne aucun arrêt (six premières de 2023) : la colonne `source` le dit."
 
 [stint]
 authority = "openf1"

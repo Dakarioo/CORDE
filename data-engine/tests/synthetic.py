@@ -167,7 +167,7 @@ def _event(lake: Lake, season: int, event: str) -> None:
             clock += timedelta(milliseconds=time)
         stops += [
             key | {"lap_number": lap, "recorded_at": day, "pit_lane_ms": 22_000, "stationary_ms": 2_500,
-                   "track_status": "sc" if lap == 10 else "green"} for lap in stopped
+                   "track_status": "sc" if lap == 10 else "green", "source": "openf1"} for lap in stopped
         ]  # fmt: skip
     info = {"session_id": session, "event_id": event, "season": season, "code": "R", "openf1_session_key": 1,
             "starts_at": day, "ends_at": day + timedelta(hours=2), "utc_offset_min": 0}  # fmt: skip
