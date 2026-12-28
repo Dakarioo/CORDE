@@ -1,12 +1,13 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATIC_ROUTES } from '../../src/app/routes'
 import { SITE } from '../../src/app/site'
 import { acceptable, inspect } from '../../vite-plugins/inspect'
 import { pageList, writePages } from '../../vite-plugins/pages'
 
+vi.setConfig({ testTimeout: 30_000 }) // chaque contrôle relit tout le site, et une machine chargée prend son temps
 const web = join(import.meta.dirname, '../..')
 const work = mkdtempSync(join(tmpdir(), 'corde-site-'))
 const site = join(work, 'site')

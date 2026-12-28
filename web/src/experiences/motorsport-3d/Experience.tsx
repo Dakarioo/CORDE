@@ -28,6 +28,7 @@ export function Experience() {
   const narrow = useMediaQuery('(max-width: 850px)')
   const [status, setStatus] = useState<Status>(() => (canRender3D() ? 'loading' : 'unsupported'))
   const [index, setIndex] = useState(0)
+  const [hasTurned, setHasTurned] = useState(false)
   const progress = useMemo(() => createProgress(), [])
   const track = useRef<HTMLElement>(null)
   const zone = useRef<HTMLDivElement>(null)
@@ -43,7 +44,9 @@ export function Experience() {
 
   useEffect(() => {
     const show = (p: number) => {
-      setIndex(chapterAt(p))
+      const at = chapterAt(p)
+      setIndex(at)
+      if (at) setHasTurned(true)
       if (slider.current) {
         slider.current.value = String(Math.round(p * 1000))
         slider.current.style.setProperty('--p', `${p * 100}%`)
@@ -137,7 +140,8 @@ export function Experience() {
         <div className="story-text">
           <Eyeline items={['C–01', chapter.part]} />
           <div aria-live={scrolls ? undefined : 'polite'}>
-            <div className="story-copy" key={chapter.id}>
+            {/* Le premier titre s'affiche d'emblée ; les suivants arrivent en fondu. */}
+            <div className={hasTurned ? 'story-copy turned' : 'story-copy'} key={chapter.id}>
               <h2>
                 {chapter.title[0]}
                 <br />

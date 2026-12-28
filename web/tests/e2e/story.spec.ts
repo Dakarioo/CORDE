@@ -204,6 +204,15 @@ test('survit à la perte du contexte graphique, puis relance la 3D', { tag: '@3d
   await expect(story(page)).toHaveAttribute('data-status', 'live')
 })
 
+test('montre le premier titre sans fondu, les suivants avec', async ({ page }) => {
+  await page.goto('')
+  const effect = () => page.locator('.story-copy').evaluate((copy) => getComputedStyle(copy).animationName)
+  expect(await effect()).toBe('none')
+  await page.getByRole('button', { name: 'Vue éclatée' }).click()
+  await expect(page.locator('.story-copy h2')).toContainText('par pièce')
+  expect(await effect()).toBe('appear')
+})
+
 test('préfère les images fixes à un rendu 3D sans carte graphique', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL })
   await page.addInitScript(() => {
