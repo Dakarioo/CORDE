@@ -62,7 +62,8 @@ SELECT session_id, driver_id, constructor_id, relative_laps, relative_laps >= mi
     conditions
 FROM pace JOIN fact_race_result USING (session_id, driver_id) CROSS JOIN setting;
 
--- Évolution dans un relais : premier tiers contre dernier tiers, et pente face au peloton. Le peloton use aussi ses
+-- Évolution dans un relais : premier tiers contre dernier tiers, et pente face au peloton. La pente est la médiane des
+-- pentes de toutes les paires de tours (Theil-Sen) : un tour gêné ne la déplace presque pas. Le peloton use aussi ses
 -- gommes : une pente nulle dit que le pilote évolue comme les autres, pas que ses gommes ne s'usent pas.
 CREATE TABLE mart_stint_evolution AS
 WITH lap AS (
@@ -72,16 +73,20 @@ WITH lap AS (
 ),
 stint AS (
     SELECT session_id, driver_id, stint_number, count(*) AS relative_laps, median(relative_pct) AS median_pct,
-        median(relative_pct) FILTER (third = 1) AS early_pct, median(relative_pct) FILTER (third = 3) AS late_pct,
-        regr_slope(relative_pct, lap_number) AS slope
+        median(relative_pct) FILTER (third = 1) AS early_pct, median(relative_pct) FILTER (third = 3) AS late_pct
     FROM lap GROUP BY ALL
+),
+trend AS (
+    SELECT session_id, driver_id, stint_number,
+        median((b.relative_pct - a.relative_pct) / (b.lap_number - a.lap_number)) AS slope
+    FROM lap a JOIN lap b USING (session_id, driver_id, stint_number) WHERE a.lap_number < b.lap_number GROUP BY ALL
 )
 SELECT session_id, driver_id, stint_number, relative_laps, round(median_pct, 3) AS relative_pace_pct,
     CASE WHEN relative_laps >= min_laps_for_pace THEN round(late_pct - early_pct, 3) END AS early_to_late_pct,
     CASE WHEN relative_laps >= min_laps_for_pace THEN round(slope, 4) END AS relative_trend_pct_per_lap,
     round(median_pct - lag(median_pct) OVER (PARTITION BY session_id, driver_id ORDER BY stint_number), 3)
         AS change_from_previous_stint_pct
-FROM stint CROSS JOIN setting;
+FROM stint LEFT JOIN trend USING (session_id, driver_id, stint_number) CROSS JOIN setting;
 
 -- Gommes d'une course, et même comparaison chez les seuls pilotes ayant utilisé les deux gommes : le niveau de la
 -- voiture et du pilote s'annule. L'âge des gommes et le moment de la course restent mêlés à l'écart.

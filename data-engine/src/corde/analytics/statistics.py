@@ -12,7 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from math import comb, floor, sqrt
-from statistics import fmean, median, stdev
+from statistics import NormalDist, fmean, median
 
 MAD_TO_SIGMA = 1.4826  # écart absolu médian ramené à un écart type, pour une loi normale
 
@@ -26,31 +26,6 @@ def quantile(values: Sequence[float], share: float) -> float:
     low = floor(place)
     high = min(low + 1, len(ordered) - 1)
     return ordered[low] + (ordered[high] - ordered[low]) * (place - low)
-
-
-@dataclass(frozen=True)
-class Summary:
-    count: int
-    mean: float
-    median: float
-    stddev: float | None  # vide sous deux valeurs
-    iqr: float
-    p10: float
-    p90: float
-
-
-def summarise(values: Sequence[float]) -> Summary | None:
-    if not values:
-        return None
-    return Summary(
-        count=len(values),
-        mean=fmean(values),
-        median=median(values),
-        stddev=stdev(values) if len(values) > 1 else None,
-        iqr=quantile(values, 0.75) - quantile(values, 0.25),
-        p10=quantile(values, 0.10),
-        p90=quantile(values, 0.90),
-    )
 
 
 def outliers(values: Sequence[float], limit: float) -> list[int]:
@@ -99,7 +74,7 @@ def bootstrap(
     found = [
         statistic([value for group in draw.choices(filled, k=len(filled)) for value in group]) for _ in range(resamples)
     ]
-    tail = (1 - level) / 2
+    tail = _tail(level, len(filled))
     return Interval(estimate, quantile(found, tail), quantile(found, 1 - tail), len(pooled), len(filled))
 
 
@@ -121,8 +96,23 @@ def bootstrap_difference(
         return median([value for group in draw.choices(groups, k=len(groups)) for value in group])
 
     found = [-resample(samples[0]) + resample(samples[1]) for _ in range(resamples)]
-    tail = (1 - level) / 2
+    tail = _tail(level, count)
     return Interval(estimate, quantile(found, tail), quantile(found, 1 - tail), observations, count)
+
+
+def _tail(level: float, groups: int) -> float:
+    """Part de tirages à laisser de chaque côté, élargie quand les groupes sont peu nombreux.
+
+    Sans cela, un intervalle annoncé à 95 % ne contient la vraie valeur que 85 fois sur 100 avec sept courses. La
+    correction remplace la loi normale par celle de Student (Hesterberg, 2015), dont le quantile est approché par le
+    développement de Cornish-Fisher : exact à 0,01 près dès cinq groupes.
+    """
+    z, freedom = NormalDist().inv_cdf((1 + level) / 2), groups - 1
+    student = (
+        z + (z**3 + z) / (4 * freedom) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * freedom**2)
+        + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * freedom**3)
+    )  # fmt: skip
+    return NormalDist().cdf(-sqrt(groups / freedom) * student)
 
 
 def blocks(values: Sequence[float], keys: Sequence[object], length: int) -> list[list[float]]:
@@ -175,12 +165,6 @@ def sign_test(differences: Sequence[float]) -> float | None:
     count = len(signs)
     extreme = max(sum(signs), count - sum(signs))
     return min(1.0, 2 * sum(comb(count, k) for k in range(extreme, count + 1)) / 2**count)
-
-
-def theil_sen(xs: Sequence[float], ys: Sequence[float]) -> float | None:
-    """Pente médiane de toutes les paires : un tour gêné par le trafic ne la déplace presque pas."""
-    slopes = [(ys[j] - ys[i]) / (xs[j] - xs[i]) for i in range(len(xs)) for j in range(i) if xs[i] != xs[j]]
-    return median(slopes) if slopes else None
 
 
 def ranks(values: Sequence[float]) -> list[float]:

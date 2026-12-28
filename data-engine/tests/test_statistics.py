@@ -17,15 +17,6 @@ def test_les_quantiles_interpolent_entre_les_rangs():
     assert st.quantile([7], 0.9) == 7
 
 
-def test_le_resume_decrit_une_serie_connue():
-    summary = st.summarise([2, 4, 4, 4, 5, 5, 7, 9])
-    assert (summary.count, summary.mean, summary.median) == (8, 5, 4.5)
-    assert summary.stddev == pytest.approx((32 / 7) ** 0.5)
-    assert summary.iqr == pytest.approx(1.5)
-    assert st.summarise([]) is None
-    assert st.summarise([3]).stddev is None
-
-
 def test_une_valeur_aberrante_est_signalee_sans_fausser_le_seuil():
     # Écart type classique : 312, le seuil à 5 sigmas ne verrait rien.
     assert st.outliers([100, 101, 99, 100, 102, 98, 1000], limit=5) == [6]
@@ -74,6 +65,29 @@ def test_l_intervalle_couvre_la_vraie_moyenne_a_peu_pres_au_niveau_annonce():
     assert 86 <= covered <= 100  # 95 attendus, le bootstrap par quantiles étant un peu étroit sur 30 valeurs
 
 
+def test_les_bornes_s_elargissent_quand_les_groupes_sont_peu_nombreux():
+    # Quantiles de Student à 97,5 %, lus dans une table : 2,776 (4 ddl), 2,447 (6), 2,093 (19).
+    for groups, student in ((5, 2.776), (7, 2.447), (20, 2.093)):
+        expected = NormalDist().cdf(-((groups / (groups - 1)) ** 0.5) * student)
+        assert st._tail(0.95, groups) == pytest.approx(expected, rel=0.03)
+    assert st._tail(0.95, 100_000) == pytest.approx(0.025, abs=1e-4)
+
+
+def test_des_tours_correles_gardent_un_intervalle_honnete_par_blocs():
+    """Autocorrélation de 0,4, la médiane observée entre coéquipiers : tour par tour, l'intervalle est trop étroit."""
+    draw, covered, trials = random.Random(4), {"blocs": 0, "naïf": 0}, 150
+    options = {"level": 0.95, "resamples": 200, "seed": 1, "min_groups": 5}
+    for _ in range(trials):
+        laps, value = [], draw.gauss(0, 1)
+        for _ in range(50):
+            value = 0.4 * value + (1 - 0.4**2) ** 0.5 * draw.gauss(0, 1)
+            laps.append(value)
+        for name, groups in (("blocs", st.blocks(laps, [0] * 50, 5)), ("naïf", [[lap] for lap in laps])):
+            found = st.bootstrap(groups, **options)
+            covered[name] += found.low <= 0 <= found.high
+    assert covered["blocs"] / trials >= 0.88 > covered["naïf"] / trials + 0.02
+
+
 def test_l_ecart_entre_deux_saisons_non_appariees():
     before, after = [[1.0], [1.1], [0.9], [1.0], [1.2]], [[0.5], [0.6], [0.4], [0.5], [0.45]]
     found = st.bootstrap_difference(before, after, **DRAW)
@@ -99,14 +113,6 @@ def test_le_test_du_signe_suit_la_loi_binomiale():
     assert st.sign_test([1] * 9 + [-1]) == pytest.approx(22 / 1024)
     assert st.sign_test([1, -1, 0]) == 1  # une égalité ne compte pas
     assert st.sign_test([0, 0]) is None
-
-
-def test_la_pente_robuste_ignore_un_tour_gene():
-    laps = list(range(1, 12))
-    times = [90_000 + 50 * lap for lap in laps]
-    times[5] += 8_000
-    assert st.theil_sen(laps, times) == pytest.approx(50)
-    assert st.theil_sen([1, 1], [2, 3]) is None
 
 
 def test_les_rangs_ex_aequo_partagent_leur_moyenne():

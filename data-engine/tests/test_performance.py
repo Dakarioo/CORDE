@@ -10,6 +10,7 @@ import pytest
 from conftest import _settings
 from synthetic import (
     ABSENT,
+    DRIFT,
     LAPS,
     OFFSETS,
     OPENING,
@@ -146,9 +147,10 @@ def test_l_evolution_dans_un_relais_est_mesuree_face_au_peloton(engine):
     stints = by(engine.analyze_stints(USUAL).results["stints"], "driver_id", "stint_number")
     last = stints["drv_a2", 3]
     laps = {lap: value for lap, value in relative(USUAL, "a2").items() if lap > 20}
-    assert last["relative_trend_pct_per_lap"] == pytest.approx(
-        linear_regression(list(laps), list(laps.values())).slope, abs=2e-4
-    )
+    slopes = [(laps[b] - laps[a]) / (b - a) for a in laps for b in laps if a < b]
+    assert last["relative_trend_pct_per_lap"] == pytest.approx(median(slopes), abs=2e-4)
+    # Au tour 25, le tour lent de b1, écarté, déplace la médiane du peloton de 0,1 % : la pente n'en est pas faussée.
+    assert last["relative_trend_pct_per_lap"] == pytest.approx(DRIFT, abs=1e-3)
     assert last["early_to_late_pct"] == pytest.approx(0.12, abs=2e-3)  # tours 28 à 30 contre 22 à 24, à 0,02 % par tour
     steady = stints["drv_c1", 1]
     assert steady["early_to_late_pct"] == pytest.approx(0, abs=2e-3)

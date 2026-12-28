@@ -235,7 +235,7 @@ Moyenne, médiane, écart type et écart interquartile du même pilote à trois 
 
 ### Évolution dans un relais
 
-Rythme relatif médian du dernier tiers du relais moins celui du premier tiers, pente du rythme relatif par tour, et écart au relais précédent. Positif : le pilote perd du temps face au peloton.
+Rythme relatif médian du dernier tiers du relais moins celui du premier tiers, pente médiane du rythme relatif par tour (Theil-Sen, sur toutes les paires de tours du relais), et écart au relais précédent. Positif : le pilote perd du temps face au peloton.
 
 - Unité : %, % par tour
 - Exclusions : Tours écartés du rythme relatif ; relais de moins de cinq tours retenus.

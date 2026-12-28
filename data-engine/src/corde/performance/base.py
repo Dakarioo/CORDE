@@ -104,7 +104,8 @@ class Base(GoldReader):
         return [
             f"Intervalle à {options['interval_level']:.0%} par rééchantillonnage "
             f"({options['resamples']} tirages, graine "
-            f"{options['seed']}) de {group} ; aucun intervalle sous {options['min_groups']} groupes."
+            f"{options['seed']}) de {group}, élargi selon la loi de Student ; aucun intervalle sous "
+            f"{options['min_groups']} groupes."
         ]
 
     def _coverage(self, seasons: list[int]) -> list[Row]:

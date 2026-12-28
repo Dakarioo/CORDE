@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from corde.models.publication import SourceRef
 
 # À augmenter dès qu'une formule, un seuil par défaut ou une règle d'exclusion change le résultat d'une analyse.
-CALCULATION_VERSION = "1.1.0"
+CALCULATION_VERSION = "1.2.0"
 
 SUFFIXES = {
     "_pct_per_lap": "% par tour",

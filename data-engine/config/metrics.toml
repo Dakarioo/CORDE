@@ -195,7 +195,7 @@ fields = ["mart_lap_filter.filter", "mart_lap_filter.laps", "mart_lap_filter.mea
 [stint_evolution]
 title = "Évolution dans un relais"
 unit = "%, % par tour"
-definition = "Rythme relatif médian du dernier tiers du relais moins celui du premier tiers, pente du rythme relatif par tour, et écart au relais précédent. Positif : le pilote perd du temps face au peloton."
+definition = "Rythme relatif médian du dernier tiers du relais moins celui du premier tiers, pente médiane du rythme relatif par tour (Theil-Sen, sur toutes les paires de tours du relais), et écart au relais précédent. Positif : le pilote perd du temps face au peloton."
 exclusions = "Tours écartés du rythme relatif ; relais de moins de cinq tours retenus."
 sources = ["openf1"]
 limits = "Le peloton use aussi ses gommes et change de relais : une valeur nulle dit que le pilote évolue comme les autres. Ce n'est pas une mesure de la dégradation des pneus."
