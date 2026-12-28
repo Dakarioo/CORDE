@@ -7,7 +7,7 @@ from typing import Any
 
 from corde.analytics.clock import shift
 from corde.analytics.gold import Run, load_runs
-from corde.analytics.telemetry import NotEnoughSamples, TracePoint, compare
+from corde.analytics.telemetry import KMH_TO_M_PER_MS, NotEnoughSamples, TracePoint, compare, slower
 from corde.performance.analysis import Analysis, NoData, UnknownSubject
 from corde.performance.base import Base, Row, rounded
 
@@ -72,6 +72,7 @@ class LapAnalyses(Base):
                 "la dernière mesure, "
                 "aucune valeur dans un trou de plus de `max_telemetry_gap_ms`.",
                 "Horloge de chaque tour vérifiée par les coordonnées aux lignes de chronométrage.",
+                "Incertitude locale : `coordinate_gap_p90_m` divisé par la vitesse de la voiture la plus lente.",
             ],
             {"laps": 2}, event_ids=[found["event_id"]],
         )  # fmt: skip
@@ -126,14 +127,14 @@ class LapAnalyses(Base):
             )
         elif not uncertainty:
             warnings.append("Incertitude non chiffrée : trop peu de tours échantillonnés dans la séance.")
-        margin = uncertainty["coordinate_gap_p90_ms"] if uncertainty else None
+        margin = uncertainty["coordinate_gap_p90_m"] if uncertainty else None
         if gaps := sum(value is None for value in delta):
             warnings.append(f"{gaps} position(s) sur {len(delta)} sans écart : trou de mesure, non comblé.")
         return {
             "uncertainty": uncertainty,
             "drift_before_anchoring_ms": rounded(comparison.drift_before_anchoring_ms, 1),
             "clocks": [_clock(clocks.get(key)) for key in keys],
-            "extremes": _extremes(trace_a, delta, margin),
+            "extremes": _extremes(trace_a, trace_b, delta, margin),
             "series": {
                 "position": [round(point.position, 5) for point in trace_a],
                 "delta_ms": [None if value is None else round(value) for value in delta],
@@ -194,16 +195,29 @@ def _clock(row: Row | None) -> Row | None:
     return row and {"offset_ms": round(row["offset_ms"], 1), "spread_ms": round(row["spread_ms"], 1)}
 
 
-def _extremes(trace: list[TracePoint], delta: list[float | None], margin: float | None) -> list[Row]:
-    """Plus grande avance et plus grand retard de B, avec leur position et ce que vaut l'écart face à l'incertitude."""
-    known = [(value, point.position) for value, point in zip(delta, trace, strict=True) if value is not None]
-    return [
-        {
-            "kind": name, "position": round(position, 4), "delta_ms": round(value),
-            "exceeds_uncertainty": None if margin is None else abs(value) > margin,
-        }
-        for name, (value, position) in (("b_most_ahead", min(known)), ("b_most_behind", max(known)))
+def _extremes(
+    trace_a: list[TracePoint], trace_b: list[TracePoint], delta: list[float | None], margin_m: float | None
+) -> list[Row]:
+    """Plus grande avance et plus grand retard de B, avec leur position et ce que vaut l'écart face à l'incertitude.
+
+    L'alignement se trompe de quelques mètres, à peu près autant partout. En temps, la même erreur pèse trois fois plus
+    à 100 km/h qu'à 300 : l'incertitude est donc celle de l'endroit, pas une moyenne du tour.
+    """
+    known = [
+        (value, a.position, slower(a, b))
+        for value, a, b in zip(delta, trace_a, trace_b, strict=True) if value is not None
     ]  # fmt: skip
+    found = []
+    for name, (value, position, speed) in (("b_most_ahead", min(known)), ("b_most_behind", max(known))):
+        local = None if margin_m is None or not speed else margin_m / speed / KMH_TO_M_PER_MS
+        found.append(
+            {
+                "kind": name, "position": round(position, 4), "delta_ms": round(value),
+                "uncertainty_ms": local and round(local),
+                "exceeds_uncertainty": None if local is None else abs(value) > local,
+            }
+        )  # fmt: skip
+    return found
 
 
 def _minus(value: int | None, reference: int | None) -> int | None:

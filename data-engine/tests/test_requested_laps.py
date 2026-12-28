@@ -144,6 +144,21 @@ def test_l_ecart_reel_est_confirme_par_les_seules_coordonnees(built, engine):
     assert len(gaps) > 250
     assert gaps[len(gaps) // 2] == pytest.approx(uncertainty["coordinate_gap_median_ms"], abs=2)
     assert gaps[int(0.9 * len(gaps))] <= uncertainty["coordinate_gap_p90_ms"] + 5
+    # La méthode se trompe de quelques mètres partout, donc de plus de millisecondes là où la voiture est lente.
+    known = [
+        (abs(a - b), min(va, vb))
+        for a, b, va, vb in zip(
+            measured, series["delta_ms"], series["a"]["speed_kmh"], series["b"]["speed_kmh"], strict=True
+        )
+        if None not in (a, b)
+    ]
+    metres = sorted(gap * speed / 3600 for gap, speed in known)
+    assert metres[int(0.9 * len(metres))] == pytest.approx(uncertainty["coordinate_gap_p90_m"], abs=0.3)
+    for extreme in telemetry["extremes"]:
+        index = min(range(len(series["position"])), key=lambda i: abs(series["position"][i] - extreme["position"]))
+        speed = min(series["a"]["speed_kmh"][index], series["b"]["speed_kmh"][index])
+        assert extreme["uncertainty_ms"] == pytest.approx(uncertainty["coordinate_gap_p90_m"] * 3600 / speed, abs=3)
+        assert extreme["exceeds_uncertainty"] == (abs(extreme["delta_ms"]) > extreme["uncertainty_ms"])
 
 
 def test_deux_horloges_non_verifiables_sont_annoncees(engine):

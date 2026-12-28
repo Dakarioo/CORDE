@@ -13,6 +13,7 @@ from corde.connectors.http import AccessRestricted, SourceUnavailable
 from corde.engine import QualityBlocked
 from corde.ingestion.refresh import CORRECTED, Due
 from corde.models.publication import EventFile, LapsFile, QualifyingFile, RaceFile, SectorsFile, TelemetryFile
+from corde.performance import PerformanceEngine
 
 
 def load(workshop, model, path):
@@ -270,6 +271,19 @@ def test_une_telemetrie_vide_ne_bloque_pas_le_reste(workshop, name):
     manifest = workshop.run(force=True).manifest
     assert not any(entry.kind == "telemetry" for entry in manifest.files)
     assert any("télémétrie" in text for text in load(workshop, EventFile, "event.json").quality.warnings)
+
+
+def test_un_capteur_muet_est_signale_sans_bloquer_la_construction(workshop):
+    """Tour 19 de Russell, qualifications de Miami 2025 : 320 mesures, toutes à zéro."""
+    channels = ("speed", "rpm", "n_gear", "throttle", "brake")
+    workshop.providers.alter["openf1-car_data-Q-63"] = lambda rows: [row | dict.fromkeys(channels, 0) for row in rows]
+    workshop.run(force=True)
+    assert query(workshop, "SELECT DISTINCT driver_id FROM fact_telemetry_sample") == [("drv_antonelli",)]
+    assert workshop.engine().check(EVENT).status_of("telemetry_frozen") == "warn"
+    with PerformanceEngine.open(workshop.settings) as engine:
+        analysis = engine.compare_laps(RACE_DATE, "Q", "ANT", "RUS")
+    assert analysis.results["telemetry"] is None and analysis.results["lap_time_delta_ms"] == 87
+    assert any("vitesse toujours nulle" in warning for warning in analysis.warnings)
 
 
 def test_deux_tours_confondus_par_openf1_sont_retablis_et_signales(workshop, built):

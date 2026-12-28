@@ -345,13 +345,13 @@ Appuis sur le frein, réunis s'ils sont séparés de moins de 300 ms : début, d
 
 ### Incertitude de l'écart progressif
 
-Deux contrôles indépendants, face au tour le plus rapide de la séance. Repères : erreur commise à une fin de secteur quand on la retire du calage. Coordonnées : désaccord avec l'écart obtenu par les seules positions de la voiture, sans la vitesse.
+Deux contrôles indépendants, face au tour le plus rapide de la séance. Repères : erreur commise à une fin de secteur quand on la retire du calage. Coordonnées : désaccord avec l'écart obtenu par les seules positions de la voiture, sans la vitesse. L'erreur est à peu près constante en mètres : `coordinate_gap_p90_m` divisé par la vitesse donne l'incertitude en un point du tour.
 
-- Unité : ms
+- Unité : ms, m
 - Exclusions : Tours sans temps de secteur ou dont les mesures ne couvrent pas tout le tour ; points situés dans un trou.
 - Sources : OpenF1
 - Limites : Le second contrôle est lui-même bruité : il majore plutôt l'erreur. Aux fins de secteur et à l'arrivée, l'écart est chronométré et n'est pas concerné.
-- Colonnes : `mart_telemetry_uncertainty.landmark_checks`, `mart_telemetry_uncertainty.landmark_error_median_ms`, `mart_telemetry_uncertainty.landmark_error_p90_ms`, `mart_telemetry_uncertainty.coordinate_checks`, `mart_telemetry_uncertainty.coordinate_gap_median_ms`, `mart_telemetry_uncertainty.coordinate_gap_p90_ms`
+- Colonnes : `mart_telemetry_uncertainty.landmark_checks`, `mart_telemetry_uncertainty.landmark_error_median_ms`, `mart_telemetry_uncertainty.landmark_error_p90_ms`, `mart_telemetry_uncertainty.coordinate_checks`, `mart_telemetry_uncertainty.coordinate_gap_median_ms`, `mart_telemetry_uncertainty.coordinate_gap_p90_ms`, `mart_telemetry_uncertainty.coordinate_gap_p90_m`
 
 <!-- dictionnaire : fin -->
 

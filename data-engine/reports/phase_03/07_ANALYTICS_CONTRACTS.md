@@ -50,7 +50,7 @@ Un pilote se désigne par son identifiant (`drv_russell`), sa clé (`russell`) o
 | `exclusions` | Motif, nombre et sujet de chaque exclusion |
 | `warnings` | Limites propres à ce résultat |
 
-Un nombre sans unité déclarée lève une erreur : il ne peut pas sortir. `calculation_version` change dès qu'une formule, un seuil par défaut ou une règle d'exclusion modifie un résultat. Elle vaut 1.2.1.
+Un nombre sans unité déclarée lève une erreur : il ne peut pas sortir. `calculation_version` change dès qu'une formule, un seuil par défaut ou une règle d'exclusion modifie un résultat. Elle vaut 1.3.0.
 
 ## Exports statiques
 
@@ -82,7 +82,7 @@ Un test refait le duel d'une saison à partir de `performance.json` et retrouve 
 2. Charger les deux fichiers désignés par `path`.
 3. À chaque `position`, interpoler `at_ms` dans les deux tracés et soustraire.
 4. Ne rien tracer dans un intervalle de `gaps`.
-5. Afficher `coordinate_gap_p90_ms` à côté de l'écart.
+5. Afficher à côté de l'écart son incertitude locale : `coordinate_gap_p90_m` × 3 600 ÷ vitesse de la voiture la plus lente en km/h, en millisecondes.
 
 La réduction ajoute au plus la somme des deux `max_time_error_ms`. Sur le meilleur tour d'Antonelli et celui de Russell à Abu Dhabi, cette somme est de 74 ms, sous l'incertitude de la méthode.
 

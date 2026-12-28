@@ -391,6 +391,19 @@
             }
           ],
           "title": "Coordinate Gap P90 Ms"
+        },
+        "coordinate_gap_p90_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "À diviser par la vitesse locale pour obtenir l'incertitude en un point du tour",
+          "title": "Coordinate Gap P90 M"
         }
       },
       "required": [

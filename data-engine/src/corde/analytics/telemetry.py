@@ -85,6 +85,11 @@ class Comparison:
         ]
 
 
+def slower(a: TracePoint, b: TracePoint) -> float:
+    """Vitesse de la voiture la plus lente des deux, hors d'un trou de mesure."""
+    return min(a.speed_kmh or 0.0, b.speed_kmh or 0.0)
+
+
 def interpolate(xs: list[float], ys: list[float], x: float) -> float:
     if not xs[0] <= x <= xs[-1]:
         raise NotEnoughSamples(f"{x:.0f} est hors de [{xs[0]:.0f}, {xs[-1]:.0f}]")
@@ -129,6 +134,8 @@ class _Profile:
             bridged = self._bridge(start, stop) if stop - start > max_gap_ms else None
             estimated = (v0 + v1) / 2 * (stop - start) * KMH_TO_M_PER_MS
             self.distances.append(self.distances[-1] + (estimated if bridged is None else bridged))
+        if not self.length:
+            raise NotEnoughSamples("vitesse toujours nulle")
 
     def _bridge(self, start: float, stop: float) -> float | None:
         times, metres = self.lap.path or ([], [])

@@ -16,12 +16,14 @@ import polars as pl
 from corde.analytics.clock import Track, clock_offsets, coordinate_delta, shift
 from corde.analytics.statistics import quantile
 from corde.analytics.telemetry import (
+    KMH_TO_M_PER_MS,
     NotEnoughSamples,
     Sample,
     SampledLap,
     align,
     compare,
     held_out_errors,
+    slower,
     without_frozen,
 )
 from corde.config import Settings
@@ -135,7 +137,8 @@ def _telemetry(gold: duckdb.DuckDBPyConnection, options: dict[str, Any], max_gap
         );
         CREATE TABLE mart_telemetry_uncertainty (
             session_id VARCHAR, landmark_checks INTEGER, landmark_error_median_ms DOUBLE, landmark_error_p90_ms DOUBLE,
-            coordinate_checks INTEGER, coordinate_gap_median_ms DOUBLE, coordinate_gap_p90_ms DOUBLE
+            coordinate_checks INTEGER, coordinate_gap_median_ms DOUBLE, coordinate_gap_p90_ms DOUBLE,
+            coordinate_gap_p90_m DOUBLE
         );
         CREATE TABLE mart_telemetry_comparison (
             session_id VARCHAR, driver_a VARCHAR, driver_b VARCHAR, lap_time_delta_ms INTEGER,
@@ -246,19 +249,21 @@ def _uncertainty(
     laps = [run.lap for run in usable]
     landmarks = [abs(error) for error in held_out_errors(laps, max_gap_ms)]
     comparison = compare(laps, points, max_gap_ms)
-    moments = [point.elapsed_ms for point in comparison.traces[0]]
-    gaps = [
-        abs(found - expected)
-        for number, run in enumerate(usable[1:], start=1)
-        for found, expected in zip(
-            coordinate_delta(usable[0].track, run.track, moments), comparison.delta(number), strict=True
-        )
-        if found is not None and expected is not None
-    ]
+    first = comparison.traces[0]
+    moments = [point.elapsed_ms for point in first]
+    gaps, metres = [], []
+    for number, run in enumerate(usable[1:], start=1):
+        measured = coordinate_delta(usable[0].track, run.track, moments)
+        for a, b, found, expected in zip(
+            first, comparison.traces[number], measured, comparison.delta(number), strict=True
+        ):
+            if found is not None and expected is not None:
+                gaps.append(abs(found - expected))
+                metres.append(gaps[-1] * slower(a, b) * KMH_TO_M_PER_MS)
     row = [session_id]
     for errors in (landmarks, gaps):
         row += [len(errors), median(errors) if errors else None, quantile(errors, 0.9) if errors else None]
-    _insert(gold, "mart_telemetry_uncertainty", [tuple(row)])
+    _insert(gold, "mart_telemetry_uncertainty", [(*row, quantile(metres, 0.9) if metres else None)])
 
 
 def _aligned_samples(gold: duckdb.DuckDBPyConnection, runs: list[Run], max_gap_ms: int) -> None:
@@ -283,8 +288,10 @@ def _sample_rows(runs: list[Run], max_gap_ms: int) -> list[tuple[Any, ...]]:
 
 
 def _covers(lap: SampledLap) -> bool:
+    """Mesures du départ à l'arrivée, par un capteur qui répond : tout à zéro le 04/05/2025, tour 19 de Russell."""
     moments = [sample.at_ms for sample in lap.samples]
-    return len(moments) > 1 and min(moments) <= 0 and max(moments) >= lap.lap_time_ms
+    has_moved = any(sample.speed_kmh for sample in lap.samples)
+    return has_moved and len(moments) > 1 and min(moments) <= 0 and max(moments) >= lap.lap_time_ms
 
 
 def _insert(gold: duckdb.DuckDBPyConnection, table: str, rows: list[tuple[Any, ...]]) -> None:

@@ -692,6 +692,10 @@ class TelemetryUncertainty(Contract):
     coordinate_checks: int
     coordinate_gap_median_ms: float | None
     coordinate_gap_p90_ms: float | None
+    coordinate_gap_p90_m: Annotated[
+        float | None,
+        Field(description="À diviser par la vitesse locale pour obtenir l'incertitude en un point du tour"),
+    ] = None
 
 
 class BrakingZone(Contract):
