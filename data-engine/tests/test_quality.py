@@ -55,6 +55,7 @@ DEFECTS = {
     "classification_order": ("race_result", patch("total_time_ms", pl.col("total_time_ms") + 900_000, ANTONELLI)),
     "season_reference": ("race_result", patch("grid", 19, ANTONELLI)),
     "stint_continuity": ("stint", patch("first_lap", pl.col("first_lap") + 1, ANTONELLI & RACE)),
+    "pit_lane_reference": ("pit_stop", patch("pit_lane_ms", pl.col("pit_lane_ms") - 100, ANTONELLI)),
 }
 SEASON_DEFECTS = {
     "unique_season_result": ("season_result", lambda f: pl.concat([f, f[:1]])),
@@ -102,6 +103,15 @@ def test_la_completude_ne_compte_que_les_valeurs_attendues(workshop):
     lake.write("missing_value", excused, season=2026, event=EVENT)
     engine.build()
     assert engine.check(EVENT).completeness_pct == 100
+
+
+def test_un_temps_de_stand_tronque_au_dixieme_n_est_pas_une_anomalie(workshop):
+    """OpenF1 donne 21 200 ms pour 21 258 sur un quart des arrêts chargés : c'est sa précision, pas une erreur."""
+    lake, engine = Lake(workshop.settings.silver_dir), workshop.engine()
+    stops = lake.read("pit_stop", season=2026, event=EVENT)
+    lake.write("pit_stop", stops.with_columns(pl.col("pit_lane_ms") // 100 * 100), season=2026, event=EVENT)
+    engine.build()
+    assert engine.check(EVENT).status_of("pit_lane_reference") == "pass"
 
 
 def test_un_controle_sans_donnees_n_est_pas_un_succes(workshop):

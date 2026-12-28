@@ -385,11 +385,12 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
             FROM mart_race_pace JOIN t_race_result USING (session_id, driver_id) WHERE fastest_lap_ms IS NOT NULL""",
             tolerance=0.1,
         ),
+        # OpenF1 tronque souvent ces temps au dixième de seconde.
         Check(
-            "pit_lane_reference", "réconciliation", "warn", "Temps dans la voie des stands identique chez Jolpica",
+            "pit_lane_reference", "réconciliation", "warn", "Temps dans la voie des stands identique chez Jolpica à 0,1 s près",
             """SELECT count(*), count(*) FILTER (gap), any_value(k) FILTER (gap) FROM (
                 SELECT concat_ws('|', driver_id, lap_number) AS k,
-                    reference_pit_lane_ms IS NULL OR abs(pit_lane_ms - reference_pit_lane_ms) > 1 AS gap FROM t_pit_stop)""",
+                    reference_pit_lane_ms IS NULL OR abs(pit_lane_ms - reference_pit_lane_ms) >= 100 AS gap FROM t_pit_stop)""",
         ),
         Check(
             "deletion_resolved", "cohérence", "warn", "Chaque temps annulé est rattaché à un tour",
