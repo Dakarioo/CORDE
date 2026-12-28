@@ -95,4 +95,4 @@ Bronze est rangé par fournisseur, ressource et requête. Silver est partitionn�
 
 ## Lignes écartées
 
-Rien n'est supprimé en silence. La table `rejected_record` conserve l'enregistrement d'origine et son motif : `identical_duplicate`, `never_started` (relais annoncé mais jamais commencé), `before_start` (passage aux stands daté d'avant le départ) ou `incomplete` (position sans coordonnée). Une valeur hors domaine est retirée de sa cellule et gardée dans `missing_value`.
+Rien n'est supprimé en silence. La table `rejected_record` conserve l'enregistrement d'origine et son motif : `identical_duplicate`, `never_started` (relais annoncé mais jamais commencé), `unknown_car` (relais attribué à un numéro absent de la séance), `before_start` (passage aux stands daté d'avant le départ) ou `incomplete` (position sans coordonnée). Une valeur hors domaine est retirée de sa cellule et gardée dans `missing_value`.

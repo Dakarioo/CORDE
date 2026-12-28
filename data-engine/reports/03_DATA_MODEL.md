@@ -518,7 +518,7 @@ Une ligne : un enregistrement reçu mais écarté de Silver. Partition : Grand P
 | `event_id` | String | | non | | Grand Prix |
 | `table_name` | String | | non | | Table qui l'aurait reçu |
 | `record_key` | String | | non | | Clé de la ligne, composantes séparées par `|` |
-| `reason` | String | | non | | `identical_duplicate`, `never_started`, `before_start` ou `incomplete` |
+| `reason` | String | | non | | `identical_duplicate`, `never_started`, `unknown_car`, `before_start` ou `incomplete` |
 | `occurrences` | Int32 | | non | | Nombre d'enregistrements écartés |
 | `raw_value` | String | | non | | Enregistrement d'origine, en JSON |
 

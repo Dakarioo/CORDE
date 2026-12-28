@@ -197,6 +197,17 @@ def test_seuls_les_vrais_arrets_comptent_dans_la_strategie(workshop):
     ]
 
 
+def test_un_relais_attribue_a_une_voiture_absente_est_ecarte_sans_bloquer(workshop, built):
+    """OpenF1 a listé un relais pour douze numéros sans voiture, aux qualifications du 29/06/2025."""
+    phantom = {"driver_number": 8, "stint_number": 1, "lap_start": 1, "lap_end": 1}
+    workshop.providers.alter["openf1-stints-Q"] = lambda stints: [*stints, stints[0] | phantom]
+    workshop.run(force=True)
+    lake, reference = workshop.engine().pipeline.lake, built.engine().pipeline.lake
+    rejected = lake.read("rejected_record", season=2026, event=EVENT).filter(pl.col("reason") == "unknown_car")
+    assert rejected.select("table_name", "record_key").rows() == [("stint", f"{EVENT}_Q|8|1")]
+    assert lake.read("stint", season=2026, event=EVENT).equals(reference.read("stint", season=2026, event=EVENT))
+
+
 def test_une_collecte_interrompue_laisse_la_publication_intacte_puis_reprend(workshop):
     before = workshop.published()
     workshop.providers.fail["openf1-stints-R"] = httpx.Response(503)

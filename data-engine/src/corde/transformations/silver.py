@@ -465,6 +465,11 @@ class EventBuilder:
     def _stints(self, session: SessionRef, raw: list[Row], ids: dict[int, str]) -> dict[int, list[Row]]:
         by_car = defaultdict(list)
         for row in raw:
+            if row["driver_number"] not in ids:
+                # Numéro absent de la séance, donc sans tour : douze le 29/06/2025 aux qualifications.
+                key = (session.session_id, row["driver_number"], row["stint_number"])
+                self._reject("stint", key, "unknown_car", row)
+                continue
             if row["lap_start"] is None or row["lap_end"] is None:
                 # Relais annoncé mais jamais commencé.
                 key = (session.session_id, ids[row["driver_number"]], row["stint_number"])

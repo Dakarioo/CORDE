@@ -432,7 +432,9 @@ TABLES: dict[str, Table] = {
                 "event_id": _id("Grand Prix"),
                 "table_name": Column(pl.String, "Table qui l'aurait reçu"),
                 "record_key": Column(pl.String, "Clé de la ligne, composantes séparées par `|`"),
-                "reason": Column(pl.String, "`identical_duplicate`, `never_started`, `before_start` ou `incomplete`"),
+                "reason": Column(
+                    pl.String, "`identical_duplicate`, `never_started`, `unknown_car`, `before_start` ou `incomplete`"
+                ),
                 "occurrences": Column(pl.Int32, "Nombre d'enregistrements écartés"),
                 "raw_value": Column(pl.String, "Enregistrement d'origine, en JSON"),
             },
