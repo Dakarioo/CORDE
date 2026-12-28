@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative } from 'node:path'
 import { unpublishable } from './data.ts'
-import { pageList } from './pages.ts'
+import { BUILT, pageList } from './pages.ts'
 
 /**
  * Contrôle du site construit, juste avant sa mise en ligne. Un fichier passe seulement s'il est attendu, si son contenu
@@ -15,7 +15,6 @@ export interface Accepted {
 
 const DEMO = 'data/demo/v1/'
 const MANIFEST = `${DEMO}manifest.json`
-const BUILT = /^assets\/[\w.-]+-[\w-]{8}\.(js|css)$/
 const ROOT = new Set(['404.html', 'robots.txt', 'sitemap.xml', 'release.json', '.nojekyll'])
 const TEXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.xml'])
 /** GitHub Pages accepte 1 Go. Au-delà de 20 Mo, c'est surtout qu'un fichier imprévu s'est glissé dans le site. */

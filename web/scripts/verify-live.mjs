@@ -54,6 +54,30 @@ await Promise.all(
   }),
 )
 
+/**
+ * Les pages telles que les visiteurs les reçoivent, sans paramètre. Le réseau de diffusion peut servir l'ancienne jusqu'à
+ * dix minutes : on attend qu'il ait fini, pour que les essais suivants portent bien sur la nouvelle version.
+ */
+const start = Date.now()
+const digest = async (path) =>
+  createHash('sha256')
+    .update(Buffer.from(await (await get(new URL(path, site))).arrayBuffer()))
+    .digest('hex')
+let stale = names.filter((name) => name.endsWith('index.html'))
+for (;;) {
+  const checked = await Promise.all(
+    stale.map(async (name) => {
+      const seen = await digest(name.slice(0, -'index.html'.length)).catch(() => undefined)
+      return seen === inventory[name].sha256 ? [] : [name]
+    }),
+  )
+  stale = checked.flat()
+  if (!stale.length || Date.now() - start > 11 * 60_000) break
+  await pause(15_000)
+}
+stale.forEach((name) => problems.push(`${name} : ancienne page encore servie après onze minutes`))
+const wait = Math.round((Date.now() - start) / 1000)
+
 for (const path of [
   'adresse-inconnue',
   '.env',
@@ -83,4 +107,4 @@ if (problems.length) {
   for (const problem of problems.slice(0, 40)) console.error(process.env.CI ? `::error::${problem}` : `  ${problem}`)
   process.exitCode = 1
 } else
-  console.log(`En ligne et conforme : ${names.length} fichiers identiques, ${(bytes / 1e6).toFixed(1)} Mo, commit ${release.commit.slice(0, 7)}`) // prettier-ignore
+  console.log(`En ligne et conforme : ${names.length} fichiers identiques, ${(bytes / 1e6).toFixed(1)} Mo, commit ${release.commit.slice(0, 7)}, pages à jour après ${wait} s`) // prettier-ignore

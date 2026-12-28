@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import { HOME, STATIC_ROUTES } from '../src/app/routes.ts'
@@ -135,7 +136,31 @@ function keepManifest(folder: string, cache: string): void {
   rmdirSync(join(folder, '.vite'))
 }
 
-/** Version en ligne, lue après chaque mise en ligne pour s'assurer que le bon site répond. */
+/** Fichier de code produit par le build : son nom porte une empreinte et change avec son contenu. */
+export const BUILT = /^assets\/[\w.-]+-[\w-]{8}\.(js|css)$/
+
+/** `release.json`. Relu après chaque mise en ligne, puis par la suivante, qui garde quelque temps l'ancien code. */
+export interface Release {
+  readonly commit: string
+  readonly data: string
+  /** Fichiers de code et leur empreinte SHA-256, un groupe par version, la plus récente d'abord. */
+  readonly code: Record<string, string>[]
+}
+
+const codeOf = (folder: string) =>
+  Object.fromEntries(
+    readdirSync(join(folder, 'assets'))
+      .map((name) => `assets/${name}`)
+      .filter((name) => BUILT.test(name))
+      .sort()
+      .map((name) => [
+        name,
+        createHash('sha256')
+          .update(readFileSync(join(folder, name)))
+          .digest('hex'),
+      ]),
+  )
+
 function commit(): string {
   if (process.env.CORDE_COMMIT) return process.env.CORDE_COMMIT
   try {
@@ -158,7 +183,8 @@ export function staticPages(mode: string): Plugin {
     closeBundle() {
       keepManifest(folder, cache)
       writePages(folder)
-      writeFileSync(join(folder, 'release.json'), JSON.stringify({ commit: commit(), data: mode }) + '\n')
+      const release: Release = { commit: commit(), data: mode, code: [codeOf(folder)] }
+      writeFileSync(join(folder, 'release.json'), JSON.stringify(release) + '\n')
     },
   }
 }

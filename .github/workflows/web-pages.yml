@@ -82,6 +82,11 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+      # Une page peut rester dix minutes dans le réseau de diffusion après son remplacement : son code doit encore répondre.
+      - name: Garder le code des versions précédentes
+        if: hashFiles('web/scripts/keep-previous.mjs') != ''
+        run: node scripts/keep-previous.mjs https://dakarioo.github.io/CORDE/
+        working-directory: web
       - name: Refuser tout fichier imprévu, donnée réelle, secret ou métadonnée
         run: npm run inspect -- --inventory "$RUNNER_TEMP/inventaire.json"
         working-directory: web
@@ -113,7 +118,7 @@ jobs:
   verify:
     needs: [source, deploy]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
