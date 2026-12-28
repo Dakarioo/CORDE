@@ -232,7 +232,9 @@ def business_checks(t: dict[str, Any]) -> list[Check]:
                     (SELECT count(*) FROM t_lap l WHERE l.session_id = s.session_id) AS laps,
                     (SELECT count(*) FROM t_stint x WHERE x.session_id = s.session_id) AS stints,
                     (SELECT count(*) FROM t_weather w WHERE w.session_id = s.session_id) AS weather,
-                    (SELECT count(*) FROM t_race_result r WHERE r.session_id = s.session_id)
+                    -- Un forfait connu avant la course reste au classement, sans être engagé dans la séance.
+                    (SELECT count(*) FROM t_race_result r WHERE r.session_id = s.session_id AND NOT (position_text = 'W'
+                        AND NOT EXISTS (FROM t_entry e WHERE (e.session_id, e.driver_id) = (r.session_id, r.driver_id))))
                     + (SELECT count(*) FROM t_qualifying_result q WHERE q.session_id = s.session_id) AS results
                 FROM t_session s)
             SELECT count(*), count(*) FILTER (wrong), any_value(k) FILTER (wrong) FROM (

@@ -130,6 +130,18 @@ def test_des_points_oublies_par_openf1_alertent_sans_bloquer(workshop, points, s
     assert (report.status_of("result_reference"), report.status_of("points_reference")) == (status, "warn")
 
 
+def test_un_forfait_annonce_avant_la_course_ne_manque_pas_aux_engages(workshop):
+    """Singapour 2023 : Stroll, accidenté en qualifications, est au classement sans être dans la séance de course."""
+    lake, engine = Lake(workshop.settings.silver_dir), workshop.engine()
+    entries, results = (lake.read(table, season=2026, event=EVENT) for table in ("entry", "race_result"))
+    lake.write("entry", entries.filter(~(ANTONELLI & RACE)), season=2026, event=EVENT)
+    engine.build()
+    assert engine.check(EVENT).status_of("session_complete") == "fail"
+    lake.write("race_result", patch("position_text", pl.lit("W"), ANTONELLI)(results), season=2026, event=EVENT)
+    engine.build()
+    assert engine.check(EVENT).status_of("session_complete") == "pass"
+
+
 def test_un_temps_de_stand_tronque_au_dixieme_n_est_pas_une_anomalie(workshop):
     """OpenF1 donne 21 200 ms pour 21 258 sur un quart des arrêts chargés : c'est sa précision, pas une erreur."""
     lake, engine = Lake(workshop.settings.silver_dir), workshop.engine()
