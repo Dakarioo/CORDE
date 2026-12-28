@@ -118,7 +118,7 @@ Rang en qualifications, premières places, accès en Q3 et rang moyen.
 Meilleur tour, moyenne et médiane des tours représentatifs. La médiane est à préférer.
 
 - Unité : ms
-- Exclusions : Premier tour, tours neutralisés, entrées et sorties des stands, tours sans temps, tours au-delà de 107 % de la médiane du pilote.
+- Exclusions : Premier tour, tours neutralisés, entrées et sorties des stands, tours sans temps, tours au-delà de 107 % de la médiane du pilote. Le meilleur tour n'écarte que le premier tour, les passages par les stands et les temps annulés.
 - Sources : OpenF1, Jolpica
 - Limites : Trafic, carburant et consignes d'équipe inconnus. Non fiable sous 5 tours (`is_reliable`).
 - Colonnes : `mart_race_pace.laps`, `mart_race_pace.pace_laps`, `mart_race_pace.deleted_pace_laps`, `mart_race_pace.is_reliable`, `mart_race_pace.best_ms`, `mart_race_pace.gap_to_best_ms`, `mart_race_pace.mean_ms`, `mart_race_pace.median_ms`

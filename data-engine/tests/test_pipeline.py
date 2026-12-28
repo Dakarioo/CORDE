@@ -208,6 +208,22 @@ def test_un_relais_attribue_a_une_voiture_absente_est_ecarte_sans_bloquer(worksh
     assert lake.read("stint", season=2026, event=EVENT).equals(reference.read("stint", season=2026, event=EVENT))
 
 
+def test_le_meilleur_tour_ignore_le_depart_et_les_passages_par_les_stands(workshop):
+    """Aucun meilleur tour officiel n'en vient : à Silverstone, rentrer aux stands raccourcit le tour de plusieurs
+    secondes (Antonelli, tour 9, 06/07/2025)."""
+    sql = "SELECT driver_id, best_ms FROM mart_race_pace ORDER BY driver_id"
+    before = query(workshop, sql)
+    engine = workshop.engine()
+    lap = engine.pipeline.lake.read("lap", season=2026, event=EVENT)
+    special = pl.col("session_id").str.ends_with("_R") & (
+        (pl.col("lap_number") == 1) | pl.col("is_in_lap") | pl.col("is_out_lap")
+    )
+    faster = pl.when(special).then(70_000).otherwise(pl.col("lap_time_ms")).cast(lap.schema["lap_time_ms"])
+    engine.pipeline.lake.write("lap", lap.with_columns(faster.alias("lap_time_ms")), season=2026, event=EVENT)
+    engine.build()
+    assert query(workshop, sql) == before
+
+
 def test_une_collecte_interrompue_laisse_la_publication_intacte_puis_reprend(workshop):
     before = workshop.published()
     workshop.providers.fail["openf1-stints-R"] = httpx.Response(503)

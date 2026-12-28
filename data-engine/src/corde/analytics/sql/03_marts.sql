@@ -50,8 +50,10 @@ GROUP BY ALL;
 -- Rythme de course par pilote.
 CREATE TABLE mart_race_pace AS
 WITH valid AS (
+    -- Comme la FIA : ni le départ arrêté, ni un tour raccourci ou rallongé par la voie des stands.
     SELECT session_id, driver_id, min(lap_time_ms) AS best_ms
-    FROM fact_lap WHERE session_code = 'R' AND NOT is_deleted GROUP BY ALL
+    FROM fact_lap WHERE session_code = 'R' AND NOT is_deleted AND lap_number > 1 AND NOT is_in_lap AND NOT is_out_lap
+    GROUP BY ALL
 ),
 pace AS (
     SELECT session_id, driver_id,
