@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
 import { PageHead } from '../components/ui'
+import { LostCode, reloadOnce } from '../utils/lostCode'
 
 const Home = () => (
   <Link className="pill" to="/paddock">
@@ -22,6 +24,9 @@ export const NotFound = () => (
 /** Dernier recours : une erreur de rendu, ou une page dont le code n'a pas pu être chargé. */
 export function ErrorPage() {
   const error = useRouteError()
+  useEffect(() => {
+    if (error instanceof LostCode) reloadOnce()
+  }, [error])
   if (isRouteErrorResponse(error) && error.status === 404) return <NotFound />
   return (
     <div className="page">

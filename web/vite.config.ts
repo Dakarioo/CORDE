@@ -21,8 +21,9 @@ export default defineConfig(({ command, mode }) => {
     throw new Error('Droits de redistribution non établis (data-engine/config/sources.toml) : build refusé')
   return {
     base,
+    cacheDir: `node_modules/.vite/${mode}`, // démonstration et données locales peuvent tourner ensemble
     define: { __DATA_MODE__: JSON.stringify(data), __DATA_ROOT__: JSON.stringify(base + roots[data]) },
-    plugins: [react(), ...(data === 'local' ? [localData(base)] : []), onlyPublishable(data), staticPages()],
+    plugins: [react(), ...(data === 'local' ? [localData(base)] : []), onlyPublishable(data), staticPages(data)],
     server: {
       host: '127.0.0.1',
       port: 5180,

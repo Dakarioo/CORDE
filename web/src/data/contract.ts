@@ -1,4 +1,5 @@
 import type { Contracts } from '../types/contracts'
+import { reloadOnce } from '../utils/lostCode'
 
 /** Version des contrats que cette application sait lire. Les types de `types/contracts.ts` en sont tirés. */
 export const SUPPORTED = '1.2.0'
@@ -61,7 +62,12 @@ export async function verify<K extends keyof Contracts>(kind: K, value: unknown,
   const level = compatibility(file.schema_version ?? '')
   if (level === 'incompatible') throw new DataError('incompatible', path, `Version ${file.schema_version}`)
   if (level === 'exact') {
-    const problem = (await validator(kind))(value)
+    const check = await validator(kind).catch((error) => {
+      validators.delete(kind)
+      reloadOnce()
+      throw new DataError('network', path, String(error))
+    })
+    const problem = check(value)
     if (problem) throw new DataError('invalid', path, problem)
   }
   return value as Contracts[K]

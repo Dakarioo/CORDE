@@ -1,5 +1,6 @@
 import { createBrowserRouter, useLocation, type RouteObject } from 'react-router'
 import { DataBoundary } from '../components/DataBoundary'
+import { code } from '../utils/lostCode'
 import { ErrorPage, NotFound } from './ErrorPage'
 import { Layout } from './Layout'
 
@@ -7,7 +8,7 @@ import { Layout } from './Layout'
 const page = (path: string, read: () => Promise<{ default: () => React.ReactNode }>): RouteObject => ({
   path,
   lazy: async () => {
-    const { default: Content } = await read()
+    const { default: Content } = await code(read)
     return {
       Component: function Page() {
         const { pathname, search } = useLocation()
@@ -27,12 +28,13 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     Component: Layout,
+    ErrorBoundary: ErrorPage,
     HydrateFallback: () => null,
     children: [
       {
         ErrorBoundary: ErrorPage,
         children: [
-          { index: true, lazy: async () => ({ Component: (await import('../pages/Home')).default }) },
+          { index: true, lazy: async () => ({ Component: (await code(() => import('../pages/Home'))).default }) },
           page('paddock', () => import('../pages/Paddock')),
           page('grands-prix', () => import('../pages/Events')),
           page('grands-prix/:season/:event', () => import('../pages/Event')),
