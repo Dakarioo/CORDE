@@ -1,0 +1,45 @@
+{
+  "id": "C",
+  "name": "Héritage Compétition",
+  "display": "Cormorant Garamond",
+  "font": "Manrope",
+  "colors": [
+    "#103c30",
+    "#f8efd5",
+    "#e5bf76",
+    "#792832"
+  ],
+  "livery": [
+    "#07573e",
+    "#e7ba63",
+    "#fbf0ce",
+    "#b7975f"
+  ],
+  "camera": [
+    -6.3,
+    9,
+    1.89
+  ],
+  "metal": 0.54,
+  "rough": 0.18,
+  "cta": "Ouvrir les archives",
+  "concept": "La mise en page reprend le rythme d’un programme de Grand Prix, entre vert anglais, dorure et papier crème.",
+  "plus": "Donne du caractère aux récits de course et aux comparaisons entre époques.",
+  "risk": "Le décor patrimonial peut prendre le pas sur la précision d’une grille dense.",
+  "metric": "Écart au meilleur tour",
+  "unit": "s",
+  "values": [
+    1.4,
+    1.2,
+    0.7,
+    0.5,
+    0.9,
+    0.4,
+    0.5,
+    0.2,
+    0.1,
+    0
+  ],
+  "duration": 760,
+  "radius": 24
+}

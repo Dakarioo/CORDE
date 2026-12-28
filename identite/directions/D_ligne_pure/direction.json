@@ -1,0 +1,45 @@
+{
+  "id": "D",
+  "name": "Ligne Pure",
+  "display": "Manrope",
+  "font": "Manrope",
+  "colors": [
+    "#f0f1f1",
+    "#232527",
+    "#3055ab",
+    "#b6bdc2"
+  ],
+  "livery": [
+    "#f6f7fc",
+    "#8998b6",
+    "#24292e",
+    "#85888d"
+  ],
+  "camera": [
+    -9.8,
+    -5.7,
+    2.48
+  ],
+  "metal": 0.29,
+  "rough": 0.19,
+  "cta": "Examiner la ligne",
+  "concept": "La lumière blanche découpe l’aluminium. Le silence autour des chiffres guide le regard vers une seule mesure.",
+  "plus": "Met en valeur la géométrie et les indicateurs clés sur mobile.",
+  "risk": "La faible densité impose plus de défilement pour un examen détaillé.",
+  "metric": "Temps au tour",
+  "unit": "s",
+  "values": [
+    92,
+    90,
+    88,
+    87,
+    86,
+    87,
+    90,
+    89,
+    87,
+    85
+  ],
+  "duration": 860,
+  "radius": 32
+}

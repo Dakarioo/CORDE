@@ -1,0 +1,56 @@
+[
+  {
+    "dimensions": [
+      5.3121,
+      2.052,
+      1.0127
+    ],
+    "triangles": 67252,
+    "pivots": [
+      "ARD",
+      "ARG",
+      "AVD",
+      "AVG",
+      "AileAR",
+      "AileAV",
+      "Capot",
+      "Cellule",
+      "Cockpit",
+      "Moteur",
+      "Nez",
+      "PontonD",
+      "PontonG",
+      "TrainARD",
+      "TrainARG",
+      "TrainAVD",
+      "TrainAVG"
+    ]
+  },
+  {
+    "dimensions": [
+      5.3121,
+      2.052,
+      1.0127
+    ],
+    "triangles": 67252,
+    "pivots": [
+      "ARD",
+      "ARG",
+      "AVD",
+      "AVG",
+      "AileAR",
+      "AileAV",
+      "Capot",
+      "Cellule",
+      "Cockpit",
+      "Moteur",
+      "Nez",
+      "PontonD",
+      "PontonG",
+      "TrainARD",
+      "TrainARG",
+      "TrainAVD",
+      "TrainAVG"
+    ]
+  }
+]

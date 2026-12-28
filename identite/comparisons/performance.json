@@ -1,0 +1,8 @@
+{
+  "renderer": "ANGLE (Intel, Intel(R) Arc(TM) Graphics (0x00007D55) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 1366,
+  "height": 768,
+  "frames": 120,
+  "median": 8.300000000000182,
+  "p95": 8.400000000000091
+}

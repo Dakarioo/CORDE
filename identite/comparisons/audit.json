@@ -1,0 +1,243 @@
+{
+  "seconds": 3.4,
+  "status": "needs-work",
+  "asset": "C:\\Users\\anton\\Desktop\\Data_projets\\CORDE\\identite\\assets\\models\\C01.glb",
+  "source_unchanged": true,
+  "counts": {
+    "blocking": 0,
+    "major": 30,
+    "minor": 0,
+    "info": 52
+  },
+  "profile": {
+    "profiles": [],
+    "topology_usage": "static",
+    "flat_style": false,
+    "weights": {
+      "silhouette": 20,
+      "proportions": 15,
+      "form_hierarchy": 15,
+      "surface_quality": 15,
+      "detail_coherence": 10,
+      "topology": 15,
+      "destination_fit": 10
+    }
+  },
+  "topology": {
+    "usage": "web",
+    "evaluated_faces": 67252,
+    "quad_share": 0,
+    "tri_share": 1,
+    "ngon_share": 0,
+    "poles_6plus": 25439
+  },
+  "budget": {},
+  "forms": {
+    "primitive_index": 0.209,
+    "raw_primitive_surface_share": 0,
+    "axis_aligned_share": 0.304,
+    "hard_edge_ratio": 0.391,
+    "direction_bins": 25,
+    "size_tiers": {
+      "primary": 7,
+      "secondary": 10,
+      "tertiary": 0
+    },
+    "readings": []
+  },
+  "top_findings": [
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_AileAR",
+      "message": "1036 vertices stacked on another within 0.0107 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_AileAR",
+      "message": "384 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_AileAV",
+      "message": "1209 vertices stacked on another within 0.0203 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_AileAV",
+      "message": "905 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_ARD",
+      "message": "1805 vertices stacked on another within 0.0072 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_ARD",
+      "message": "2674 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_ARG",
+      "message": "1805 vertices stacked on another within 0.0072 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_ARG",
+      "message": "2658 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_AVD",
+      "message": "1785 vertices stacked on another within 0.0072 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_AVD",
+      "message": "2679 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_AVG",
+      "message": "1789 vertices stacked on another within 0.0072 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_AVG",
+      "message": "2658 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_Capot",
+      "message": "412 vertices stacked on another within 0.0198 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_Capot",
+      "message": "357 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_Cellule",
+      "message": "599 vertices stacked on another within 0.0398 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_Cellule",
+      "message": "578 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_Cockpit",
+      "message": "403 vertices stacked on another within 0.0128 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_Cockpit",
+      "message": "276 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_Moteur",
+      "message": "225 vertices stacked on another within 0.0157 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_Moteur",
+      "message": "2229 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_Nez",
+      "message": "108 vertices stacked on another within 0.0104 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_Nez",
+      "message": "328 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_PontonD",
+      "message": "1208 vertices stacked on another within 0.0245 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    },
+    {
+      "severity": "major",
+      "code": "self-intersection",
+      "object": "Surface_PontonD",
+      "message": "530 pairs of faces of this mesh cross each other: z-fighting, broken booleans and prints.",
+      "may_be_intended": "overlapping parts joined in one mesh on purpose"
+    },
+    {
+      "severity": "major",
+      "code": "duplicate-vertices",
+      "object": "Surface_PontonG",
+      "message": "1214 vertices stacked on another within 0.0245 mm: seams in shading, splits under subdivision. Merge by distance.",
+      "may_be_intended": "split edges kept on purpose for hard shading (prefer sharp edges)"
+    }
+  ],
+  "totals": {
+    "vertices": 47886,
+    "faces": 67252,
+    "triangles": 67252,
+    "quads": 0,
+    "ngons": 0,
+    "tri_faces": 67252,
+    "evaluated_triangles": 67252
+  },
+  "studio_checks": {
+    "available": false,
+    "structures": null,
+    "gaps": 0,
+    "stable": null,
+    "symmetry": null,
+    "reason": "disabled by --no-studio"
+  },
+  "files": {}
+}

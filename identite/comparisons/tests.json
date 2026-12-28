@@ -1,0 +1,61 @@
+{
+  "browser": "159.0.8154.113",
+  "errors": [],
+  "results": [
+    "Grille, liste, aperçu mobile, filtres, composants, notes, favoris, persistance, export",
+    "Six scènes WebGL, rotation au clavier, défilement, éclatement et retour, sélection mécanique",
+    "Perte et restauration du contexte",
+    "Mouvement réduit et commande manuelle",
+    "Largeur 390 px",
+    "Largeur 320 px",
+    "Largeur 768 px",
+    "Largeur 1024 px",
+    "Largeur 1366 px",
+    "Sans WebGL, rendu de secours éclaté",
+    "Retour visuel contrôlé, écart maximal de 1 sur 255 sur moins de 0,1 % des canaux"
+  ],
+  "scenes": [
+    {
+      "letter": "A",
+      "restored": true,
+      "maxDelta": 0,
+      "changedChannels": 0,
+      "channels": 1630380
+    },
+    {
+      "letter": "B",
+      "restored": true,
+      "maxDelta": 0,
+      "changedChannels": 0,
+      "channels": 1269594
+    },
+    {
+      "letter": "C",
+      "restored": true,
+      "maxDelta": 0,
+      "changedChannels": 0,
+      "channels": 1231860
+    },
+    {
+      "letter": "D",
+      "restored": true,
+      "maxDelta": 0,
+      "changedChannels": 0,
+      "channels": 1645056
+    },
+    {
+      "letter": "E",
+      "restored": true,
+      "maxDelta": 0,
+      "changedChannels": 0,
+      "channels": 1449168
+    },
+    {
+      "letter": "F",
+      "restored": true,
+      "maxDelta": 0,
+      "changedChannels": 0,
+      "channels": 1607892
+    }
+  ]
+}

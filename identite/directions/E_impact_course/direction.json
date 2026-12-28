@@ -1,0 +1,45 @@
+{
+  "id": "E",
+  "name": "Impact Course",
+  "display": "Barlow Condensed",
+  "font": "Archivo",
+  "colors": [
+    "#191919",
+    "#fff8f2",
+    "#ff5728",
+    "#a72016"
+  ],
+  "livery": [
+    "#ff350d",
+    "#ffb495",
+    "#ffffff",
+    "#282729"
+  ],
+  "camera": [
+    -4.6,
+    8.6,
+    2.17
+  ],
+  "metal": 0.38,
+  "rough": 0.2,
+  "cta": "Entrer en piste",
+  "concept": "Une diagonale tendue, des titres condensés et une carrosserie vermillon donnent au départ son intensité.",
+  "plus": "Accroche immédiatement le regard sur les moments décisifs.",
+  "risk": "Limiter le rouge aux temps forts pour ne pas brouiller les alertes.",
+  "metric": "Pression de freinage",
+  "unit": "bar",
+  "values": [
+    0,
+    0,
+    3,
+    121,
+    102,
+    71,
+    50,
+    37,
+    8,
+    0
+  ],
+  "duration": 320,
+  "radius": 0
+}

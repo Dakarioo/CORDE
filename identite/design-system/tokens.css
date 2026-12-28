@@ -1,0 +1,61 @@
+.A {
+  --bg: #e7dfd1;
+  --fg: #24211e;
+  --accent: #994b26;
+  --muted: #b97950;
+  --head: "Bodoni Moda", sans-serif;
+  --body: "Manrope", sans-serif;
+  --r: 0px;
+  --duration: 650ms;
+}
+.B {
+  --bg: #101316;
+  --fg: #f2f4ee;
+  --accent: #daff28;
+  --muted: #626a70;
+  --head: "Archivo", sans-serif;
+  --body: "IBM Plex Mono", sans-serif;
+  --r: 2px;
+  --duration: 240ms;
+}
+.C {
+  --bg: #103c30;
+  --fg: #f8efd5;
+  --accent: #e5bf76;
+  --muted: #792832;
+  --head: "Cormorant Garamond", sans-serif;
+  --body: "Manrope", sans-serif;
+  --r: 24px;
+  --duration: 760ms;
+}
+.D {
+  --bg: #f0f1f1;
+  --fg: #232527;
+  --accent: #3055ab;
+  --muted: #b6bdc2;
+  --head: "Manrope", sans-serif;
+  --body: "Manrope", sans-serif;
+  --r: 32px;
+  --duration: 860ms;
+}
+.E {
+  --bg: #191919;
+  --fg: #fff8f2;
+  --accent: #ff5728;
+  --muted: #a72016;
+  --head: "Barlow Condensed", sans-serif;
+  --body: "Archivo", sans-serif;
+  --r: 0px;
+  --duration: 320ms;
+}
+.F {
+  --bg: #20354b;
+  --fg: #eff4f2;
+  --accent: #ffa353;
+  --muted: #829bb0;
+  --head: "IBM Plex Mono", sans-serif;
+  --body: "Manrope", sans-serif;
+  --r: 0px;
+  --duration: 520ms;
+}
+

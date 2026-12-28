@@ -1,0 +1,138 @@
+{
+  "status": "ok",
+  "profile": "balanced",
+  "budget": {
+    "triangles": 250000,
+    "draw_calls": 100,
+    "megabytes": 8,
+    "texture": 2048,
+    "materials": 20
+  },
+  "errors": [],
+  "warnings": [
+    "Geometry is not compressed: Meshopt or Draco would reduce the transfer.",
+    "Many draw calls for few materials: merging meshes that share a material would reduce them."
+  ],
+  "file": "identite/assets/models/C01.glb",
+  "container": "glb",
+  "bytes": 1507564,
+  "megabytes": 1.44,
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "counts": {
+    "scenes": 1,
+    "nodes": 34,
+    "meshes": 17,
+    "mesh_instances": 17,
+    "triangles": 67252,
+    "draw_calls": 71,
+    "materials": 8,
+    "textures": 0,
+    "images": 0,
+    "animations": 0,
+    "skins": 0,
+    "lights": 0,
+    "cameras": 0
+  },
+  "bounds": {
+    "min": [
+      -2.8057172298431396,
+      0,
+      -1.0260000228881836
+    ],
+    "max": [
+      2.506403684616089,
+      1.0126597583293915,
+      1.0260000228881836
+    ],
+    "size": [
+      5.3121209144592285,
+      1.0126597583293915,
+      2.052000045776367
+    ],
+    "unit_note": "glTF unit is the metre."
+  },
+  "compression": {
+    "draco": false,
+    "meshopt": false,
+    "quantized": false,
+    "ktx2": false,
+    "webp": false
+  },
+  "extensions_used": [],
+  "extensions_required": [],
+  "images": [],
+  "materials": [
+    {
+      "name": "Filet",
+      "metallic": 0.6000000238418579,
+      "roughness": 0.23999999463558197,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    },
+    {
+      "name": "Laque",
+      "metallic": 0.6499999761581421,
+      "roughness": 0.23999999463558197,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    },
+    {
+      "name": "Carbone",
+      "metallic": 0.5,
+      "roughness": 0.3499999940395355,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    },
+    {
+      "name": "Marque",
+      "metallic": 0.2199999988079071,
+      "roughness": 0.30000001192092896,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    },
+    {
+      "name": "Slick",
+      "metallic": 0.03999999910593033,
+      "roughness": 0.5600000023841858,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    },
+    {
+      "name": "Jante",
+      "metallic": 0.800000011920929,
+      "roughness": 0.25999999046325684,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    },
+    {
+      "name": "Alu",
+      "metallic": 0.8799999952316284,
+      "roughness": 0.20999999344348907,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    },
+    {
+      "name": "Ombre",
+      "metallic": 0.07000000029802322,
+      "roughness": 0.6200000047683716,
+      "transmission": 0,
+      "alpha": "OPAQUE",
+      "double_sided": true,
+      "textured": false
+    }
+  ]
+}

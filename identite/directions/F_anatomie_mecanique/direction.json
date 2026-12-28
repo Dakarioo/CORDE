@@ -1,0 +1,46 @@
+{
+  "id": "F",
+  "name": "Anatomie Mécanique",
+  "display": "IBM Plex Mono",
+  "font": "Manrope",
+  "colors": [
+    "#20354b",
+    "#eff4f2",
+    "#ffa353",
+    "#829bb0"
+  ],
+  "livery": [
+    "#b2c1ca",
+    "#ff802f",
+    "#fffaf0",
+    "#677685"
+  ],
+  "camera": [
+    -5.1,
+    -8.17,
+    5.25
+  ],
+  "metal": 0.79,
+  "rough": 0.31,
+  "cta": "Détailler les pièces",
+  "concept": "Sur le plan coté, chaque entrée de la nomenclature révèle une famille de pièces et son rôle dans la performance.",
+  "plus": "Rend le lien entre composant et signal concret dès la première interaction.",
+  "risk": "Il faut une légende courte et stable lorsque plusieurs pièces se déplacent.",
+  "metric": "Débattement avant",
+  "unit": "mm",
+  "values": [
+    15,
+    12,
+    16,
+    22,
+    26,
+    13,
+    9,
+    17,
+    14,
+    12
+  ],
+  "duration": 520,
+  "radius": 0
+}
+

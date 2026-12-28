@@ -1,0 +1,45 @@
+{
+  "id": "A",
+  "name": "Atelier Racing",
+  "display": "Bodoni Moda",
+  "font": "Manrope",
+  "colors": [
+    "#e7dfd1",
+    "#24211e",
+    "#994b26",
+    "#b97950"
+  ],
+  "livery": [
+    "#383838",
+    "#e49458",
+    "#fbf0d7",
+    "#3e3430"
+  ],
+  "camera": [
+    -5.35,
+    -8.7,
+    2.67
+  ],
+  "metal": 0.68,
+  "rough": 0.22,
+  "cta": "Feuilleter le carnet",
+  "concept": "Un carnet d’ingénieur où les reflets du graphite et les filets cuivrés révèlent le travail des pièces.",
+  "plus": "Distingue les analyses longues et les détails de fabrication.",
+  "risk": "Réserver la sérif aux grands titres pour préserver la lecture des chiffres.",
+  "metric": "Vitesse en ligne droite",
+  "unit": "km/h",
+  "values": [
+    112,
+    145,
+    194,
+    228,
+    251,
+    282,
+    296,
+    305,
+    311,
+    318
+  ],
+  "duration": 650,
+  "radius": 0
+}

@@ -1,0 +1,45 @@
+{
+  "id": "B",
+  "name": "Paddock Technique",
+  "display": "Archivo",
+  "font": "IBM Plex Mono",
+  "colors": [
+    "#101316",
+    "#f2f4ee",
+    "#daff28",
+    "#626a70"
+  ],
+  "livery": [
+    "#34393f",
+    "#e4ff21",
+    "#ffffff",
+    "#45484e"
+  ],
+  "camera": [
+    0.1,
+    -11,
+    1.66
+  ],
+  "metal": 0.4,
+  "rough": 0.32,
+  "cta": "Lire la télémétrie",
+  "concept": "Un mur de chronométrage resserré autour du tour, avec un jaune signal réservé à la trace active.",
+  "plus": "Permet la comparaison rapide de séries simultanées.",
+  "risk": "Sur petit écran, isoler un canal pour éviter la saturation visuelle.",
+  "metric": "Ouverture des gaz",
+  "unit": "%",
+  "values": [
+    87,
+    100,
+    100,
+    9,
+    0,
+    31,
+    42,
+    82,
+    99,
+    100
+  ],
+  "duration": 240,
+  "radius": 2
+}

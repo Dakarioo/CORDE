@@ -1,0 +1,17 @@
+{
+  "checks": [
+    "Trois angles de caméra",
+    "Trois repères, étapes et retours en position assemblée",
+    "Tours 08 et 09, trois signaux, secteurs et curseur au clavier",
+    "Identité, favoris et aperçu mobile",
+    "Affichage 320 px",
+    "Affichage 390 px",
+    "Affichage 768 px",
+    "Affichage 900 px",
+    "Affichage 1280 px",
+    "Mouvement réduit",
+    "Secours sans WebGL",
+    "Accès à la première esquisse"
+  ],
+  "errors": []
+}
