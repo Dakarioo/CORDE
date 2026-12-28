@@ -1,0 +1,129 @@
+.lab {
+  display: grid;
+  gap: clamp(20px, 2.4vw, 44px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.lab-map {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-panel);
+  background: var(--scene);
+}
+.track {
+  width: 100%;
+  max-height: 340px;
+}
+.track path {
+  fill: none;
+  stroke: #c6cfd9;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.track path.on {
+  stroke: var(--blue);
+}
+.track .start {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.track .car circle:first-child {
+  fill: var(--blue);
+  opacity: 0.18;
+}
+.track .car circle:last-child {
+  fill: var(--blue);
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+.readout {
+  margin-top: 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.readout > div {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.readout dt {
+  color: var(--fog);
+}
+.readout dd {
+  text-align: right;
+  font-weight: 600;
+}
+.readout-head dd {
+  position: relative;
+  padding-top: 8px;
+}
+.readout-head dd::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 34px;
+  border-top: 2.5px solid var(--blue);
+}
+.readout-head dd:last-child::before {
+  border-top: 2.5px dashed #6b7887;
+}
+.readout-head dt {
+  padding-top: 8px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.readout > .readout-delta {
+  grid-template-columns: 1fr 2fr;
+  border: 0;
+  align-items: baseline;
+}
+.readout-delta b {
+  font-size: 32px;
+  font-weight: 450;
+  letter-spacing: -0.05em;
+}
+.readout-delta small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--fog);
+}
+.channel + .channel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+.channel h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.channel h3 small {
+  font: 400 11px var(--mono);
+  color: var(--fog);
+  margin-left: 6px;
+}
+@media (min-width: 1180px) {
+  .lab {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+  .lab-side {
+    position: sticky;
+    top: calc(var(--bar) + 20px);
+    align-self: start;
+  }
+}
+@media (min-width: 640px) and (max-width: 1179px) {
+  .lab-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    align-items: center;
+  }
+}

@@ -1,0 +1,478 @@
+.figure {
+  padding: clamp(18px, 1.9vw, 30px);
+  background: #fff;
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-panel);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 24px;
+}
+.figure figcaption :is(h2, h3) {
+  font-size: clamp(18px, 1.4vw, 22px);
+  font-weight: 550;
+  letter-spacing: -0.045em;
+}
+.figure-unit {
+  margin-top: 4px;
+  font: 400 11px/1.5 var(--mono);
+  letter-spacing: 0.03em;
+  color: var(--fog);
+}
+.figure-body {
+  min-width: 0;
+}
+.figure footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fog);
+}
+.figure footer p {
+  flex: 1 1 260px;
+}
+.figure footer div {
+  display: flex;
+  gap: 18px;
+}
+.figure footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.figure footer button:hover,
+.figure footer button[aria-expanded='true'] {
+  color: var(--blue);
+}
+.figure-panel:not([hidden]) {
+  display: grid;
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--panel);
+  max-height: 460px;
+  overflow: auto;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 13px;
+  color: #37424f;
+}
+.legend li,
+.tooltip li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* --- Pastilles ---------------------------------------------------------------------------------------------------- */
+[data-swatch] {
+  flex: none;
+  width: 20px;
+  height: 12px;
+  border-radius: 3px;
+}
+[data-swatch='a'],
+[data-swatch='b'],
+[data-swatch='c'],
+[data-swatch='context'] {
+  height: 0;
+  border-radius: 0;
+  border-top: 2.5px solid var(--blue);
+}
+[data-swatch='b'] {
+  border-top: 2.5px dashed #6b7887;
+}
+[data-swatch='c'] {
+  border-top-color: var(--ink);
+}
+[data-swatch='context'] {
+  border-top-color: var(--aluminium);
+}
+[data-swatch='soft'] {
+  background: var(--blue-1);
+}
+[data-swatch='medium'] {
+  background: var(--blue-2);
+}
+[data-swatch='hard'] {
+  background: var(--blue-3);
+}
+[data-swatch='intermediate'] {
+  background: repeating-linear-gradient(45deg, #6f7d8c 0 2px, #dfe4ea 2px 5px);
+}
+[data-swatch='wet'] {
+  background: repeating-linear-gradient(135deg, #dfe4ea 0 2px, #4d5966 2px 5px);
+}
+[data-swatch='unknown'] {
+  background: repeating-linear-gradient(45deg, #b6bdc2 0 1px, #fff 1px 5px);
+  border: 1px solid var(--aluminium);
+}
+[data-swatch='band'] {
+  background: #dfe5ec;
+}
+[data-swatch='gap'] {
+  background: repeating-linear-gradient(135deg, #c3cbd4 0 1px, #fff 1px 5px);
+}
+
+/* --- Tracé ----------------------------------------------------------------------------------------------------------- */
+.plot {
+  position: relative;
+}
+.plot svg {
+  overflow: visible;
+}
+.rule {
+  stroke: #17294217;
+}
+.rule.strong {
+  stroke: var(--rule);
+}
+.zero {
+  stroke: #6b7887;
+}
+.tick,
+.band-label,
+.reference-label,
+.side {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  font: 400 11px var(--mono);
+  fill: var(--fog);
+  letter-spacing: -0.02em;
+}
+.name {
+  font: 550 12.5px var(--sans);
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
+.value {
+  font: 600 12px var(--sans);
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hit {
+  fill: transparent;
+}
+.band {
+  fill: #dfe5ec80;
+}
+.reference {
+  stroke: #6b7887;
+  stroke-dasharray: 2 4;
+}
+.series path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.series.a path {
+  stroke: var(--blue);
+  stroke-width: 2.3;
+}
+.series.b path {
+  stroke: #6b7887;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.series.context path {
+  stroke: var(--aluminium);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+.series circle {
+  stroke: #fff;
+  stroke-width: 2;
+  fill: var(--blue);
+}
+.series.b circle {
+  fill: #6b7887;
+}
+.series.context circle {
+  fill: var(--aluminium);
+  stroke-width: 1;
+}
+.cursor line {
+  stroke: var(--ink);
+  stroke-opacity: 0.45;
+}
+.cursor circle {
+  fill: var(--blue);
+  stroke: #fff;
+  stroke-width: 2;
+}
+.cursor circle.b {
+  fill: #6b7887;
+}
+.probe {
+  position: absolute;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.probe::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.probe::-moz-range-thumb {
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+}
+.tooltip {
+  position: absolute;
+  top: 6px;
+  z-index: 3;
+  min-width: 170px;
+  max-width: 280px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #fffffff2;
+  border: 1px solid var(--hair);
+  box-shadow: 0 8px 26px #17294217;
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.tooltip strong {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+.tooltip b {
+  margin-left: auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.tooltip [data-swatch] {
+  width: 14px;
+}
+
+/* L'infobulle et le repère suivent la main ou le clavier, puis s'effacent : rien ne masque la courbe au repos. */
+.plot:not(:hover, :focus-within) :is(.tooltip, .cursor.free) {
+  display: none;
+}
+
+/* --- Barres ----------------------------------------------------------------------------------------------------------- */
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(96px, 34%) 1fr minmax(48px, auto);
+  gap: 14px;
+  align-items: center;
+  min-height: 38px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 14px;
+}
+.bars li:last-child {
+  border: 0;
+}
+.bars-label {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+.bars-label small,
+.intervals b small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--fog);
+}
+.bars-label a:hover {
+  color: var(--blue);
+}
+.bars-track i {
+  display: block;
+  height: 10px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--aluminium);
+}
+.bars li[data-marked='true'] .bars-track i {
+  background: var(--blue);
+}
+.bars b {
+  text-align: right;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.column {
+  fill: var(--blue);
+}
+.column.muted {
+  fill: var(--aluminium);
+}
+.delta.a {
+  fill: var(--blue);
+}
+.delta.b {
+  fill: #fff;
+  stroke: #6b7887;
+  stroke-width: 1.5;
+}
+.absent {
+  font: 600 14px var(--sans);
+  fill: var(--fog);
+}
+
+/* --- Intervalles -------------------------------------------------------------------------------------------------------- */
+.intervals-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 130px;
+  gap: 14px;
+  align-items: center;
+}
+.intervals-row + .intervals-row:not(.axis) {
+  border-top: 1px solid var(--hair);
+}
+.intervals-row b {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.intervals .sides {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.intervals .sides em {
+  font: 400 11px var(--mono);
+  color: var(--fog);
+  padding-bottom: 8px;
+}
+.intervals[data-narrow='true'] .intervals-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: 8px;
+}
+.intervals[data-narrow='true'] .intervals-row > svg,
+.intervals[data-narrow='true'] .sides {
+  grid-column: 1 / -1;
+  order: 3;
+}
+.intervals[data-narrow='true'] .intervals-row:is(.head, .axis) > span:empty {
+  display: none;
+}
+.whisker {
+  fill: none;
+  stroke: #6b7887;
+  stroke-width: 1.6;
+}
+.estimate {
+  fill: var(--blue);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.estimate.open {
+  fill: #fff;
+  stroke: #6b7887;
+  stroke-width: 2;
+}
+
+/* --- Répartition et relais ------------------------------------------------------------------------------------------------ */
+.spread .lap {
+  fill: var(--aluminium);
+  opacity: 0.55;
+}
+.spread .box {
+  fill: none;
+  stroke: #6b7887;
+  stroke-width: 1.4;
+}
+.spread .center {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+.spread.a .lap {
+  fill: var(--blue);
+  opacity: 0.45;
+}
+.spread.a .box,
+.spread.a .center {
+  stroke: var(--blue);
+}
+.spread.b .lap {
+  fill: #6b7887;
+  opacity: 0.6;
+}
+.spread.b .box {
+  stroke: var(--ink);
+  stroke-dasharray: 3 3;
+}
+.tyre {
+  stroke: none;
+}
+.tyre.soft {
+  fill: var(--blue-1);
+}
+.tyre.medium {
+  fill: var(--blue-2);
+}
+.tyre.hard {
+  fill: var(--blue-3);
+}
+.tyre-ground {
+  fill: #e6eaef;
+}
+.tyre-hatch {
+  stroke: #6f7d8c;
+  stroke-width: 3;
+}
+.tyre-ground.wet {
+  fill: #a9b3be;
+}
+.tyre-ground.unknown {
+  fill: #fff;
+}
+.tyre-hatch.unknown {
+  stroke: var(--aluminium);
+  stroke-width: 1;
+}
+.tyre-letter {
+  font: 600 11.5px var(--sans);
+  fill: #fff;
+}
+.tyre-letter tspan {
+  font-weight: 400;
+}
+.tyre-letter:is(.soft, .intermediate, .wet, .unknown) {
+  fill: var(--ink);
+}
+.tyre-letter:is(.intermediate, .wet, .unknown) {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3.5px;
+}
+.mark {
+  stroke: var(--aluminium);
+}
+.margin {
+  fill: var(--blue);
+  opacity: 0.14;
+}
