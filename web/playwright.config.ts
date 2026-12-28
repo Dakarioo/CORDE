@@ -7,11 +7,7 @@ const local = 'http://127.0.0.1:4180/CORDE/'
 /** Sur un poste, Chrome dessine avec la vraie carte graphique. En intégration, Playwright dessine par logiciel. */
 const chrome = { ...devices['Desktop Chrome'], channel: process.env.CI ? undefined : 'chrome' }
 const desktop = { ...chrome, viewport: { width: 1440, height: 900 } }
-const firefox = {
-  ...devices['Desktop Firefox'],
-  viewport: { width: 1440, height: 900 },
-  launchOptions: { firefoxUserPrefs: process.env.CI ? { 'webgl.force-enabled': true } : {} },
-}
+const firefox = { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } }
 const webkit = { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } }
 
 /**
