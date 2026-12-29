@@ -30,7 +30,7 @@ def test_openf1_respecte_toujours_son_contrat(collector):
 
 def test_la_derniere_version_de_f1db_respecte_toujours_son_contrat(tmp_path):
     """Archive, empreinte, schéma, licence relue et contrôles de saison, sur la version que le site prendrait."""
-    settings = Settings.load().moved(tmp_path)
+    settings = Settings.load().moved(data_dir=tmp_path / "data")
     engine = F1dbEngine(settings)
     stored = engine.collect()
     assert stored.meta["licence_text"] == settings.sources["f1db"].authorization.text_version

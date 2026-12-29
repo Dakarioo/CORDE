@@ -288,7 +288,6 @@ def _f1db(settings: Settings, arguments: argparse.Namespace) -> int:
         reason = history_due(settings, release.version)
         print(f"F1DB {release.tag}, publiée le {release.published_at:%d/%m/%Y} : {reason or 'déjà en place'}")
         _output("due", bool(reason))
-        _output("version", release.tag)
         return 0
     with exclusive(engine.settings.data_dir):
         stored = engine.collect(arguments.tag, offline=arguments.offline)
