@@ -20,6 +20,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from corde import __version__
+from corde.storage.lake import Change
+
 LOADED, UNCHANGED, CACHED, FAILED = "loaded", "unchanged", "cached", "failed"
 SENT = ("fetched_new", "fetched_unchanged", "failed")  # événements qui correspondent à une requête envoyée
 
@@ -90,6 +93,38 @@ class Journal:
         self.folder.mkdir(parents=True, exist_ok=True)
         with (self.folder / f"{prefix}{self.started_at:%Y-%m}.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry, ensure_ascii=False, default=_text) + "\n")
+
+
+def record_silver(
+    journal: Journal,
+    change: Change,
+    table: str,
+    partition: str,
+    started: datetime,
+    *,
+    source: str = "bronze",
+    rejected: int = 0,
+) -> None:
+    """Consigne l'écriture d'une table Silver : ce qui a été ajouté, modifié, retiré ou rejeté."""
+    touched = change.inserted + change.updated + change.deleted
+    if touched and not change.is_first:
+        journal.change(table, partition, change.cells, touched)
+    journal.load(
+        Load(
+            layer="silver",
+            source=source,
+            entity=table,
+            scope=partition,
+            started_at=started,
+            status=LOADED if touched else UNCHANGED,
+            records_read=change.rows + rejected,
+            records_written=change.inserted,
+            records_updated=change.updated,
+            records_deleted=change.deleted,
+            records_rejected=rejected,
+            source_version=__version__,
+        )
+    )
 
 
 def _text(value: Any) -> str:

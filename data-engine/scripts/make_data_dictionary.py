@@ -15,7 +15,7 @@ from corde.config import Settings
 from corde.models.silver import TABLES, UTC_INSTANT, Column, Table
 
 START, END = "<!-- dictionnaire : début (généré) -->", "<!-- dictionnaire : fin -->"
-NAMES = {"openf1": "OpenF1", "jolpica": "Jolpica"}
+NAMES = {"openf1": "OpenF1", "jolpica": "Jolpica", "f1db": "F1DB"}
 
 
 def _type(column: Column) -> str:

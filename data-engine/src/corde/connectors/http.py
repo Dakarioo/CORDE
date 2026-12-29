@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from typing import Any
 
 import httpx
 
@@ -61,6 +62,9 @@ class HttpResult:
     attempts: int
     elapsed_ms: int
     problems: tuple[str, ...] = ()  # motif de chaque tentative ratée avant le succès
+
+    def json(self) -> Any:
+        return json.loads(self.body)
 
 
 class RateLimiter:
@@ -137,10 +141,13 @@ class HttpClient:
         sleep: Callable[[float], None] = time.sleep,
         rng: random.Random | None = None,
         sent_ago: Sequence[float] = (),
+        token: str | None = None,
     ) -> None:
+        """`token` : jeton facultatif. httpx ne le transmet pas à un autre domaine en cas de redirection."""
         self._base_url = base_url
         self._client = httpx.Client(
-            headers={"User-Agent": user_agent, "Accept": "application/json"},
+            headers={"User-Agent": user_agent, "Accept": "application/json"}
+            | ({"Authorization": f"Bearer {token}"} if token else {}),
             timeout=httpx.Timeout(timeout_s, connect=10.0),
             transport=transport,
             follow_redirects=True,
@@ -157,7 +164,15 @@ class HttpClient:
     def close(self) -> None:
         self._client.close()
 
-    def get(self, path: str, params: Mapping[str, str] | None = None) -> HttpResult:
+    def get(
+        self,
+        path: str,
+        params: Mapping[str, str] | None = None,
+        *,
+        accept: str = "application/json",
+        as_json: bool = True,
+    ) -> HttpResult:
+        """`as_json=False` : fichier binaire, dont l'appelant vérifie lui-même l'intégrité."""
         url = f"{self._base_url}{path}"
         started = self._clock()
         problems: list[str] = []
@@ -165,12 +180,12 @@ class HttpClient:
             self._limiter.acquire()
             retry_after: float | None = None
             try:
-                response = self._client.get(url, params=dict(params or {}))
+                response = self._client.get(url, params=dict(params or {}), headers={"Accept": accept})
             except httpx.TransportError as error:  # délai dépassé, DNS, connexion coupée
                 problems.append(f"{type(error).__name__}: {error}")
             else:
                 full_url = str(response.url)
-                if response.is_success and not _is_json(response.content):
+                if response.is_success and as_json and not _is_json(response.content):
                     # Page de maintenance servie avec un code 200, réponse tronquée : à redemander.
                     problems.append(f"HTTP {response.status_code}, corps illisible")
                 elif response.is_success:

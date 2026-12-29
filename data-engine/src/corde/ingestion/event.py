@@ -9,10 +9,9 @@ from typing import Any
 
 import polars as pl
 
-from corde import __version__
 from corde.config import Settings
 from corde.ingestion.collect import Collected, Collector, MissingOffline
-from corde.ingestion.journal import LOADED, UNCHANGED, Journal, Load
+from corde.ingestion.journal import Journal, record_silver
 from corde.storage.lake import Lake
 from corde.transformations.identity import IdentityMap, race_start
 from corde.transformations.silver import (
@@ -154,25 +153,7 @@ class EventPipeline:
             rejected = dict(counts.iter_rows())
         for table, content in frames.items():
             change = self.lake.write(table, content, season=season, event=event)
-            has_changed = bool(change.inserted or change.updated or change.deleted)
-            if has_changed and not change.is_first:
-                self.journal.change(table, partition, change.cells, change.inserted + change.updated + change.deleted)
-            self.journal.load(
-                Load(
-                    layer="silver",
-                    source="bronze",
-                    entity=table,
-                    scope=partition,
-                    started_at=started,
-                    status=LOADED if has_changed else UNCHANGED,
-                    records_read=change.rows + rejected.get(table, 0),
-                    records_written=change.inserted,
-                    records_updated=change.updated,
-                    records_deleted=change.deleted,
-                    records_rejected=rejected.get(table, 0),
-                    source_version=__version__,
-                )
-            )
+            record_silver(self.journal, change, table, partition, started, rejected=rejected.get(table, 0))
 
     def _ttl(self, session: SessionRef, is_published: bool) -> timedelta | None:
         """Les commissaires peuvent corriger un résultat pendant quelques jours ; ensuite il ne bouge plus."""

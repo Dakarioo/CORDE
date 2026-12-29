@@ -7,6 +7,8 @@ Un fichier écrit par une version mineure précédente reste valable : une publi
     1.0.0   saison, Grand Prix, résultats, tours, tracé comparé
     1.1.0   index, statistiques de saison, circuits, secteurs, stratégies, tracés par pilote, définitions
     1.2.0   comparaisons : index de télémétrie, rythme, relais, pilotes, coéquipiers et stratégies de saison, tendances
+    1.3.0   provenance : version, adresse et transformations de chaque source, liste des sources au manifeste ;
+            résultats de saison : qualifications, arrêts, tours, temps et motif d'abandon ; `grid` peut être vide
 """
 
 from __future__ import annotations
@@ -16,8 +18,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "1.2.0"
-SchemaVersion = Literal["1.0.0", "1.1.0", "1.2.0"]
+SCHEMA_VERSION = "1.3.0"
+SchemaVersion = Literal["1.0.0", "1.1.0", "1.2.0", "1.3.0"]
 
 Milliseconds = Annotated[int, Field(description="Durée en millisecondes")]
 MissingReason = Literal["absent", "not_applicable", "not_provided", "invalid"]
@@ -31,6 +33,8 @@ class SourceRef(Contract):
     provider: str
     resource: str
     collected_at: Annotated[datetime, Field(description="Première collecte du contenu utilisé (UTC)")]
+    version: Annotated[str | None, Field(description="Version publiée par le fournisseur, s'il en publie")] = None
+    url: Annotated[str | None, Field(description="Adresse de cette version")] = None
 
 
 class Provenance(Contract):
@@ -38,6 +42,7 @@ class Provenance(Contract):
     licence: str
     licence_url: str
     attribution: list[str]
+    changes: Annotated[list[str], Field(description="Modifications apportées par CORDE aux données d'origine")] = []
 
 
 class PublishedFile(Contract):
@@ -502,10 +507,14 @@ class SeasonConstructorsFile(PublishedFile):
 class ResultLine(Contract):
     driver_id: str
     constructor_id: str
-    grid: int
+    grid: Annotated[int | None, Field(description="0 : départ des stands ; vide : aucune place sur la grille")]
     finish: str
     outcome: Literal["classified", "retired", "disqualified", "did_not_start"]
     points: float
+    status: Annotated[str | None, Field(description="Libellé de la source, dont le motif d'abandon")] = None
+    laps: int | None = None
+    total_time_ms: Milliseconds | None = None
+    fastest_lap_ms: Milliseconds | None = None
 
 
 class SessionResults(Contract):
@@ -514,10 +523,39 @@ class SessionResults(Contract):
     results: list[ResultLine]
 
 
+class QualifyingLine(Contract):
+    position: int
+    driver_id: str
+    constructor_id: str
+    phases_ms: tuple[Milliseconds | None, Milliseconds | None, Milliseconds | None]
+    gap_pct: Annotated[float | None, Field(description="Écart au meilleur temps de la dernière phase disputée")]
+
+
+class EventQualifying(Contract):
+    event_id: str
+    results: list[QualifyingLine]
+
+
+class PitLanePass(Contract):
+    driver_id: str
+    stop: int
+    lap: int
+    pit_lane_ms: Annotated[
+        Milliseconds | None, Field(description="Voie des stands ; comprend l'attente si la course est suspendue")
+    ]
+
+
+class EventPitStops(Contract):
+    event_id: str
+    stops: list[PitLanePass]
+
+
 class SeasonResultsFile(PublishedFile):
     kind: Literal["season_results"] = "season_results"
     season: int
     sessions: list[SessionResults]
+    qualifying: list[EventQualifying] = []
+    pit_stops: Annotated[list[EventPitStops], Field(description="Vide si la source de la saison n'en donne pas")] = []
 
 
 # --- Index --------------------------------------------------------------------------------------------
@@ -1002,6 +1040,20 @@ class Partition(Contract):
     checked_at: datetime
 
 
+class ManifestSource(Contract):
+    """Une source réellement utilisée par la publication, avec ce que sa licence demande d'indiquer."""
+
+    provider: str
+    documentation: Annotated[str, Field(description="Page du projet")]
+    licence: str
+    licence_url: str
+    attribution: str
+    changes: list[str]
+    version: str | None
+    url: Annotated[str | None, Field(description="Adresse de la version utilisée")]
+    collected_at: Annotated[datetime, Field(description="Collecte la plus récente (UTC)")]
+
+
 class Manifest(Contract):
     kind: Literal["manifest"] = "manifest"
     schema_version: SchemaVersion = SCHEMA_VERSION
@@ -1013,6 +1065,7 @@ class Manifest(Contract):
     licence: str
     licence_url: str
     attribution: list[str]
+    sources: list[ManifestSource] = []
     disclaimer: str
     partitions: list[Partition]
     files: list[FileEntry]

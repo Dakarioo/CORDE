@@ -169,8 +169,8 @@ def test_les_droits_non_etablis_bloquent_la_mise_en_ligne(corde, tmp_path, monke
     output = tmp_path / "output.txt"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     code, text = corde("rights")
-    assert code == 0 and text.count("BLOQUÉE") == 2
-    assert output.read_text(encoding="utf-8") == "public=false\nauthorized=false\n"
+    assert code == 0 and text.count("BLOQUÉE") == 3
+    assert output.read_text(encoding="utf-8") == "public=false\nauthorized=false\nhistory=false\n"
     assert "bloquée, droits non établis" in text
     assert corde("public")[0] == 1
 
@@ -185,8 +185,8 @@ def test_un_accord_partiel_ne_libere_pas_la_publication_entiere(corde, tmp_path,
     }  # fmt: skip
     sources = corde.workshop.settings.sources
     for name, expected in (
-        ("jolpica", "public=false\nauthorized=true\n"),
-        ("openf1", "public=true\nauthorized=true\n"),
+        ("jolpica", "public=false\nauthorized=true\nhistory=false\n"),
+        ("openf1", "public=true\nauthorized=true\nhistory=false\n"),
     ):
         output.write_text("", encoding="utf-8")
         update = {"public_redistribution": True, "authorization": Authorization(**proof)}

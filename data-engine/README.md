@@ -59,6 +59,8 @@ Chaque réponse est un JSON qui porte ses unités, sa méthode, ses exclusions, 
 | `uv run corde coverage` | Grands Prix chargés, manquants et coût de ce qui reste |
 | `uv run corde telemetry --race-date 2026-12-06 --session R --laps ANT:40,RUS:40` | Charge la télémétrie de tours choisis |
 | `uv run corde analyze <analyse> clé=valeur` | Analyse de performance, en JSON |
+| `uv run corde f1db` | Charge la dernière version de F1DB et construit la chaîne historique, depuis 2010 |
+| `uv run corde f1db --due` | Dit si une nouvelle version est à traiter, sans rien charger |
 | `uv run corde rights` | Droits de mise en ligne, par source et par catégorie |
 | `uv run corde public` | Prépare les seuls exports que ces droits permettent de publier |
 | `uv run corde maintain` | Relit toutes les saisons, reprend les corrections, vérifie Bronze et rejoue les contrôles |
@@ -86,7 +88,7 @@ uv run python scripts/demonstrate.py --into <dossier vide>
 uv run python scripts/demonstrate_performance.py
 ```
 
-La première commande fonctionne sans réseau, sur des réponses réelles réduites. La troisième envoie deux vraies requêtes. La quatrième refait toute la chaîne sur un vrai Grand Prix dans un dossier isolé : collecte, seconde exécution, panne des fournisseurs, rejeu. La dernière exécute les quatre démonstrations de la phase 03 sur les données locales, recalcule les résultats par un second chemin et s'arrête en erreur au moindre écart.
+La première commande fonctionne sans réseau, sur des réponses réelles réduites. La troisième envoie deux vraies requêtes aux API et charge la dernière version de F1DB. La quatrième refait toute la chaîne sur un vrai Grand Prix dans un dossier isolé : collecte, seconde exécution, panne des fournisseurs, rejeu. La dernière exécute les quatre démonstrations de la phase 03 sur les données locales, recalcule les résultats par un second chemin et s'arrête en erreur au moindre écart.
 
 `scripts/measure_alignment.py` et `scripts/measure_intervals.py` mesurent la précision de l'écart progressif et des intervalles.
 
@@ -122,7 +124,7 @@ La première commande fonctionne sans réseau, sur des réponses réelles rédui
 
 ## Automatisation
 
-Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour construire le site public avec les exports autorisés. Aucune des deux n'existe : seules des exécutions manuelles ont eu lieu, sans mise en ligne de données réelles. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md) et [le plan d'actualisation](../web/reports/phase_05b/AUTOMATIC_REFRESH_PLAN.md).
+Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` est la racine du dépôt. Deux variables de dépôt les activent quand elles valent `true` : `CORDE_SCHEDULE` pour les actualisations programmées, `CORDE_PAGES` pour construire le site public avec les exports autorisés et suivre les versions de F1DB. Aucune des deux n'existe : seules des exécutions manuelles ont eu lieu, sans mise en ligne de données réelles. Voir [GITHUB_ACTIONS_STRATEGY.md](reports/GITHUB_ACTIONS_STRATEGY.md) et [l'actualisation des données historiques](../web/reports/phase_05c/AUTOMATIC_REFRESH_REPORT.md).
 
 ## Sources et licence des données
 
@@ -130,5 +132,6 @@ Les workflows se trouvent dans `../.github/workflows` et supposent que `CORDE` e
 | --- | --- | --- |
 | [jolpica-f1](https://github.com/jolpica/jolpica-f1) | Calendrier, résultats, classements | CC BY-NC-SA 4.0 |
 | [OpenF1](https://openf1.org) | Tours, pneus, météo, télémétrie | CC BY-NC-SA 4.0 |
+| [F1DB](https://github.com/f1db/f1db) | Calendriers, résultats, qualifications, arrêts, classements | CC BY 4.0 |
 
-Les fichiers produits héritent de ces conditions : attribution, usage non commercial, partage à l'identique. Leur mise en ligne reste bloquée tant que les fournisseurs n'ont pas confirmé qu'elle est permise : voir [la matrice des droits](../web/reports/phase_05b/SOURCE_RIGHTS_MATRIX.md).
+Les fichiers tirés de Jolpica et d'OpenF1 héritent de leurs conditions : attribution, usage non commercial, partage à l'identique. Leur mise en ligne reste bloquée tant que ces fournisseurs n'ont pas confirmé qu'elle est permise. F1DB a sa propre chaîne, qui ne lit rien des deux autres : ses exports peuvent être publiés avec leur attribution. Voir [les droits par source](../web/reports/phase_05c/PUBLIC_DATA_RIGHTS.md).

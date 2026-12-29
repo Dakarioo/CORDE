@@ -1,6 +1,7 @@
 """Droits de mise en ligne : registre, règle par fichier, exports autorisés et provenance déclarée.
 
-Aucun accord n'existe aujourd'hui. Ceux qui sont donnés ici sont fictifs : ils servent à prouver que la règle tient.
+Seule F1DB est autorisée aujourd'hui, par sa licence. Les accords donnés ici sont fictifs : ils servent à prouver que la
+règle tient. La chaîne F1DB a ses propres tests dans `test_f1db.py`.
 """
 
 import importlib.util
@@ -67,14 +68,30 @@ def public_files(settings):
 # --- Registre ---------------------------------------------------------------------------------------------
 
 
-def test_aucune_source_n_est_autorisee_dans_la_configuration_versionnee():
+def test_seule_f1db_est_autorisee_dans_la_configuration_versionnee():
     """Seul test du moteur lié au contenu du registre. À réécrire dans le commit qui consigne un accord, pas avant."""
     settings = Settings.load(ROOT)
-    assert settings.authorized_sources == []
-    assert not settings.can_publish_data
+    assert settings.authorized_sources == ["f1db"]
+    assert (settings.public_base, settings.can_publish_data) == ("f1db", False)
     assert not any(
         settings.may_publish(kind, {name}) for kind in FILE_KINDS for name in ("jolpica", "openf1") if kind != "metrics"
     )
+    opened = {kind for kind in FILE_KINDS if settings.may_publish(kind, {"f1db"})}
+    assert {settings.category_of(kind) for kind in opened} == {"results", "statistics", OWN_WORK}
+
+
+def test_une_clause_de_licence_demande_le_texte_relu():
+    """Sans réponse à relire, il faut savoir quel texte a été lu, pourquoi il suffit et ce qu'il ne couvre pas."""
+    licence = PROOF | {
+        "basis": "licence", "justification": "texte fictif, propre à ce test", "restrictions": "aucune, essai local",
+        "text_version": "0" * 40,
+    }  # fmt: skip
+    assert Authorization(**licence).basis == "licence"
+    for name in ("justification", "restrictions", "text_version"):
+        with pytest.raises(ValidationError, match=name):
+            Authorization(**licence | {name: None})
+    with pytest.raises(ValidationError):
+        Authorization(**licence | {"text_version": "v1"})
 
 
 def test_un_interrupteur_sans_preuve_est_refuse():

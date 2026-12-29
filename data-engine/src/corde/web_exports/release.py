@@ -23,22 +23,24 @@ from typing import Any
 from pydantic import ValidationError
 
 from corde import __version__
-from corde.config import Settings
+from corde.config import Settings, SourceConfig
 from corde.models.publication import (
     FILE_KINDS,
     CircuitsIndex,
     FileEntry,
     Manifest,
+    ManifestSource,
     Partition,
     PublishedFile,
     SeasonFile,
     SeasonsIndex,
+    SourceRef,
 )
 from corde.storage.files import read_json, write_atomic, write_json
 
 DISCLAIMER = (
     "Projet non officiel, sans lien avec les sociétés du groupe Formula 1. F1, FORMULA ONE et GRAND PRIX sont des "
-    "marques de Formula One Licensing B.V. Données fournies sans garantie, usage non commercial."
+    "marques de Formula One Licensing B.V. Données fournies sans garantie"
 )
 CATALOG = "seasons/index.json"  # sa présence annonce un catalogue complet : saisons, index, circuits
 SEASON_FILES = ("season", "drivers", "constructors", "results")
@@ -99,16 +101,18 @@ class ReleaseStore:
         seasons = self._check(entries, contents, merged)
         now = self._now().astimezone(UTC)
         fingerprint = hashlib.sha256("".join(f"{item.path}{item.sha256}" for item in entries).encode()).hexdigest()
+        sources = _sources(self._sources, contents)
         manifest = Manifest(
             publication_id=f"{now:%Y%m%dT%H%M%SZ}-{fingerprint[:8]}",
             published_at=now,
             engine_version=__version__,
             previous_publication_id=previous.publication_id if previous else None,
             seasons=seasons,
-            licence=self._sources["jolpica"].licence,
-            licence_url=self._sources["jolpica"].licence_url,
-            attribution=[source.attribution for name, source in self._sources.items() if name in _providers(contents)],
-            disclaimer=DISCLAIMER,
+            licence=sources[0].licence,
+            licence_url=sources[0].licence_url,
+            attribution=[source.attribution for source in sources],
+            sources=sources,
+            disclaimer=_disclaimer(sources),
             partitions=sorted(merged.values(), key=lambda item: item.event_id),
             files=entries,
         )
@@ -260,8 +264,30 @@ def _event_folder(path: str) -> str | None:
     return "/".join(parts[:3]) if len(parts) > 3 else None
 
 
-def _providers(contents: dict[str, PublishedFile]) -> set[str]:
-    return {source.provider for content in contents.values() for source in content.provenance.sources}
+def _sources(registry: dict[str, SourceConfig], contents: dict[str, PublishedFile]) -> list[ManifestSource]:
+    """Sources lues dans les fichiers eux-mêmes, dans l'ordre du registre."""
+    found: dict[str, list[SourceRef]] = {}
+    for content in contents.values():
+        for reference in content.provenance.sources:
+            found.setdefault(reference.provider, []).append(reference)
+    listed = []
+    for name, source in registry.items():
+        if name in found:
+            latest = max(found[name], key=lambda reference: reference.collected_at)
+            listed.append(
+                ManifestSource(
+                    provider=name, documentation=source.documentation, licence=source.licence,
+                    licence_url=source.licence_url, attribution=source.attribution, changes=list(source.changes),
+                    version=latest.version, url=latest.url, collected_at=latest.collected_at,
+                )
+            )  # fmt: skip
+    if len({source.licence for source in listed}) != 1:
+        raise PublicationRejected("Une publication n'annonce qu'une licence : ses fichiers en portent plusieurs")
+    return listed
+
+
+def _disclaimer(sources: list[ManifestSource]) -> str:
+    return DISCLAIMER + (", usage non commercial." if any("NC" in source.licence for source in sources) else ".")
 
 
 def _kind(body: bytes) -> str:
@@ -269,8 +295,9 @@ def _kind(body: bytes) -> str:
 
 
 def _content(manifest: Manifest) -> Any:
-    """Ce qui justifie une nouvelle publication : les fichiers et l'état des Grands Prix, pas les dates de contrôle."""
+    """Ce qui justifie une nouvelle publication : les fichiers, l'état des Grands Prix, le moteur. Pas les dates."""
     return (
+        (manifest.engine_version, manifest.schema_version),
         [(entry.path, entry.sha256) for entry in manifest.files],
         [(item.event_id, tuple(item.sessions), item.status) for item in manifest.partitions],
     )

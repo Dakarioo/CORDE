@@ -6,7 +6,7 @@ import json
 import os
 import tomllib
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 from datetime import date
 from functools import cached_property
 from pathlib import Path
@@ -28,6 +28,20 @@ class Authorization(BaseModel):
     obtained_on: date
     verified_by: Annotated[str, Field(min_length=3)]
     conditions: Annotated[str, Field(min_length=10)]
+    # Exigés pour une clause de licence : il n'y a pas de réponse à relire, il faut donc savoir quel texte l'a été.
+    justification: str | None = None
+    restrictions: str | None = None
+    text_version: Annotated[str | None, Field(pattern=r"^[0-9a-f]{40}$")] = None  # empreinte Git du texte de licence
+
+    @model_validator(mode="after")
+    def _is_justified(self) -> Self:
+        if self.basis == "licence":
+            required = {"justification": self.justification, "restrictions": self.restrictions}
+            if short := [name for name, text in required.items() if len(text or "") < 10]:
+                raise ValueError(f'`basis = "licence"` demande aussi : {", ".join(short)}')
+            if self.text_version is None:
+                raise ValueError('`basis = "licence"` demande `text_version`, l\'empreinte Git du texte relu')
+        return self
 
 
 class SourceConfig(BaseModel):
@@ -42,6 +56,7 @@ class SourceConfig(BaseModel):
     attribution: str
     public_redistribution: bool
     redistribution: str
+    changes: tuple[str, ...] = ()  # modifications à déclarer avec les données, si la licence le demande
     authorization: Authorization | None = None
 
     @model_validator(mode="after")
@@ -79,6 +94,17 @@ class Settings:
             publication_dir=Path(os.environ.get("CORDE_PUBLICATION_DIR", root / "publication")),
         )
 
+    def moved(self, **folders: Path) -> Settings:
+        """Mêmes réglages, déjà chargés ou modifiés, avec d'autres dossiers."""
+        other = replace(self, **folders)
+        other.__dict__.update({name: value for name, value in self.__dict__.items() if name not in _FOLDERS})
+        return other
+
+    @property
+    def f1db(self) -> Settings:
+        """Chaîne historique : ses propres Bronze, Silver, Gold et journal, sans aucun fichier des autres sources."""
+        return self.moved(data_dir=self.data_dir / "f1db")
+
     def _toml(self, name: str) -> dict[str, Any]:
         with (self.root / "config" / name).open("rb") as handle:
             return tomllib.load(handle)
@@ -106,11 +132,26 @@ class Settings:
         return [name for name, source in self.sources.items() if any(source.allows(item) for item in self.categories)]
 
     @property
+    def f1db_pinned(self) -> str | None:
+        """Version de F1DB figée par la configuration, ou rien pour suivre la dernière version stable."""
+        return self.pipeline["f1db"].get("pinned") or None
+
+    @property
+    def public_base(self) -> Literal["complete", "f1db", "jolpica"] | None:
+        """Ce qui sert de base aux exports autorisés. F1DB passe avant Jolpica seule : sa licence est plus claire
+        et ses saisons plus nombreuses. Jolpica et OpenF1 réunies l'emportent : elles seules ont tours et télémétrie.
+        """
+        authorized = set(self.authorized_sources)
+        if {"jolpica", "openf1"} <= authorized:
+            return "complete"
+        return "f1db" if "f1db" in authorized else "jolpica" if "jolpica" in authorized else None
+
+    @property
     def can_publish_data(self) -> bool:
-        """Droits établis pour toutes les sources et catégories : la publication entière peut quitter le poste."""
+        """Droits établis pour les deux sources de la publication entière : elle peut quitter le poste."""
         return all(
-            source.allows(category)
-            for source in self.sources.values()
+            self.sources[name].allows(category)
+            for name in ("jolpica", "openf1")
             for category in self.categories.keys() - {OWN_WORK}
         )
 
@@ -134,6 +175,10 @@ class Settings:
     @cached_property
     def identity_overrides(self) -> dict[str, Any]:
         return self._toml("identity_overrides.toml")
+
+    @cached_property
+    def f1db_identity(self) -> dict[str, dict[str, str]]:
+        return self._toml("f1db_identity.toml")
 
     @cached_property
     def metrics(self) -> dict[str, dict[str, Any]]:
@@ -166,3 +211,6 @@ class Settings:
     @property
     def report_dir(self) -> Path:
         return self.data_dir / "reports"
+
+
+_FOLDERS = {field.name for field in fields(Settings)}

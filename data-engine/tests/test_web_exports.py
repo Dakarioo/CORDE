@@ -123,7 +123,7 @@ def test_une_publication_de_la_phase_01_reste_lisible_et_se_complete(workshop):
     data, _ = engine.plan(2026)
     [result] = engine.refresh(data, []).results
     assert result.is_new
-    assert (result.manifest.schema_version, result.manifest.seasons) == ("1.2.0", [2025, 2026])
+    assert (result.manifest.schema_version, result.manifest.seasons) == ("1.3.0", [2025, 2026])
     kept = json.loads((result.folder / "v1" / EVENT_FOLDER / "event.json").read_bytes())
     assert kept["schema_version"] == "1.0.0"  # repris tel quel : son contrat est toujours valide
 
@@ -144,7 +144,7 @@ def test_une_publication_au_contrat_1_1_0_reste_valide(site):
             added[content["kind"]](content)
             FILE_KINDS[content["kind"]].model_validate(content | {"schema_version": "1.1.0"})
             seen.add(content["kind"])
-        assert path and content["schema_version"] == "1.2.0"
+        assert path and content["schema_version"] == "1.3.0"
     assert seen == added.keys()
 
 

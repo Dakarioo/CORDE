@@ -1,0 +1,54 @@
+# Correspondance entre les clés de F1DB et les identifiants internes que CORDE utilisait déjà.
+#
+# Chaque ligne est prouvée par `corde.quality.reconcile` sur les saisons 2023 à 2026 : un pilote par sa date de naissance,
+# son code et ses arrivées ; une écurie par ses voitures, saison par saison ; un circuit par ses Grands Prix et sa position.
+# Le nom n'est jamais une preuve. Preuves détaillées : web/reports/phase_05c/F1DB_JOLPICA_COMPARISON.md.
+#
+# Une entité absente d'ici reçoit un identifiant tiré de sa clé F1DB : `michael-schumacher` donne `drv_michael_schumacher`.
+# Seules figurent donc les clés pour lesquelles cette règle donnerait un autre identifiant que celui déjà en service.
+
+[driver]
+alexander-albon = "drv_albon"
+carlos-sainz-jr = "drv_sainz"
+charles-leclerc = "drv_leclerc"
+daniel-ricciardo = "drv_ricciardo"
+esteban-ocon = "drv_ocon"
+fernando-alonso = "drv_alonso"
+franco-colapinto = "drv_colapinto"
+gabriel-bortoleto = "drv_bortoleto"
+george-russell = "drv_russell"
+guanyu-zhou = "drv_zhou"
+isack-hadjar = "drv_hadjar"
+jack-doohan = "drv_doohan"
+kimi-antonelli = "drv_antonelli"
+lance-stroll = "drv_stroll"
+lando-norris = "drv_norris"
+lewis-hamilton = "drv_hamilton"
+liam-lawson = "drv_lawson"
+logan-sargeant = "drv_sargeant"
+nico-hulkenberg = "drv_hulkenberg"
+nyck-de-vries = "drv_de_vries"
+oliver-bearman = "drv_bearman"
+oscar-piastri = "drv_piastri"
+pierre-gasly = "drv_gasly"
+sergio-perez = "drv_perez"
+# Réserviste en 2023 sans course commune : rapproché par sa date de naissance (26/03/1992) et son code (VAN).
+stoffel-vandoorne = "drv_vandoorne"
+valtteri-bottas = "drv_bottas"
+yuki-tsunoda = "drv_tsunoda"
+
+[constructor]
+alfa-romeo = "con_alfa"
+kick-sauber = "con_sauber"
+# F1DB distingue RB (2024) et Racing Bulls (depuis 2025) ; pour CORDE, c'est la même écurie renommée.
+racing-bulls = "con_rb"
+
+[circuit]
+austin = "cir_americas"
+las-vegas = "cir_vegas"
+lusail = "cir_losail"
+melbourne = "cir_albert_park"
+mexico-city = "cir_rodriguez"
+montreal = "cir_villeneuve"
+spa-francorchamps = "cir_spa"
+spielberg = "cir_red_bull_ring"

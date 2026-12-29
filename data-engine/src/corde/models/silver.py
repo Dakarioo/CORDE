@@ -145,11 +145,11 @@ TABLES: dict[str, Table] = {
                 "constructor_id": _id("Écurie"),
                 "position": Column(pl.Int32, "Rang d'affichage, abandons compris", bounds=(1, 40)),
                 "position_text": Column(pl.String, "Rang officiel ou R, D, W…"),
-                "grid": Column(pl.Int32, "Place sur la grille, 0 = départ des stands", bounds=(0, 40)),
+                "grid": Column(pl.Int32, "Place sur la grille, 0 = départ des stands", nullable=True, bounds=(0, 40)),
                 "laps": Column(pl.Int32, "Tours terminés ; 0 pour certains disqualifiés", "tours", bounds=(0, 200)),
-                "status": Column(pl.String, "Finished, Lapped, Retired…"),
+                "status": Column(pl.String, "Finished, Lapped, Retired… ou motif d'abandon de la source"),
                 "points": Column(pl.Float64, "Points de la séance", "points", bounds=(0, 60)),
-                "total_time_ms": Column(pl.Int64, "Temps total ; vide pour un pilote non classé", "ms", True),
+                "total_time_ms": Column(pl.Int64, "Temps total ; vide si non classé, ou attardé chez F1DB", "ms", True),
                 "fastest_lap_ms": Column(pl.Int32, "Meilleur temps officiel", "ms", True, bounds=LAP_MS),
             },
             SEASON_ROW,
@@ -170,6 +170,25 @@ TABLES: dict[str, Table] = {
             SEASON_ROW,
         ),
         Table(
+            "season_pit_stop", "season", "un passage aux stands d'une course de la saison",
+            ("event_id", "driver_id", "stop"),
+            {
+                "season": Column(pl.Int32, "Saison"),
+                "event_id": _id("Grand Prix"),
+                "driver_id": _id("Pilote"),
+                "stop": Column(pl.Int32, "Numéro du passage pour ce pilote", bounds=(1, 100)),
+                "lap": Column(pl.Int32, "Tour du passage", bounds=(0, 200)),
+                "pit_lane_ms": Column(
+                    pl.Int32, "Temps dans la voie des stands, attente comprise si la course est suspendue", "ms", True,
+                    bounds=(1_000, 14_400_000),
+                ),
+            },
+            (
+                (("event_id",), "event", ("event_id",)),
+                (("season", "driver_id"), "driver", ("season", "driver_id")),
+            ),
+        ),
+        Table(
             "season_provenance", "season", "une ressource utilisée pour une saison", ("season", "provider", "resource"),
             {
                 "season": Column(pl.Int32, "Saison"),
@@ -178,6 +197,8 @@ TABLES: dict[str, Table] = {
                 "record_count": Column(pl.Int32, "Enregistrements lus"),
                 "collected_at": Column(UTC_INSTANT, "Première collecte de ce contenu", "UTC"),
                 "checked_at": Column(UTC_INSTANT, "Dernière interrogation du fournisseur", "UTC"),
+                "version": Column(pl.String, "Version publiée par le fournisseur, s'il en publie", "", True),
+                "url": Column(pl.String, "Adresse de cette version", "", True),
             },
         ),
         Table(
@@ -185,7 +206,7 @@ TABLES: dict[str, Table] = {
             {
                 "season": Column(pl.Int32, "Saison de validité de la correspondance"),
                 "entity": Column(pl.String, "`driver`, `constructor`, `circuit` ou `event`"),
-                "provider": Column(pl.String, "`jolpica` ou `openf1`"),
+                "provider": Column(pl.String, "`jolpica`, `openf1` ou `f1db`"),
                 "provider_key": Column(pl.String, "Clé chez le fournisseur"),
                 "internal_id": _id("Identifiant interne correspondant"),
                 "method": Column(pl.String, "Règle de rapprochement appliquée"),

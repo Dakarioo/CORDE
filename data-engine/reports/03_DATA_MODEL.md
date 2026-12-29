@@ -123,6 +123,7 @@ Cette partie est générée depuis `src/corde/models/silver.py` et `config/autho
 | `weather` | OpenF1 | aucun | Seule source gratuite testée. |
 | `race_control` | OpenF1 | aucun | Sert aussi à reconnaître les tours annulés et les neutralisations. |
 | `telemetry` | OpenF1 | aucun | FastF1 exige un abonnement F1TV depuis la version 3.9 : non utilisé. |
+| `history` | F1DB | Jolpica | Calendriers, résultats, qualifications, arrêts et classements de la chaîne historique, depuis 2010. Seule base des exports publics tant qu'aucun accord n'ouvre Jolpica et OpenF1. |
 
 ### Tables Silver
 
@@ -217,11 +218,11 @@ Une ligne : un pilote dans une course ou un sprint de la saison. Partition : sai
 | `constructor_id` | String | | non | | Écurie |
 | `position` | Int32 | | non | 1 à 40 | Rang d'affichage, abandons compris |
 | `position_text` | String | | non | | Rang officiel ou R, D, W… |
-| `grid` | Int32 | | non | 0 à 40 | Place sur la grille, 0 = départ des stands |
+| `grid` | Int32 | | oui | 0 à 40 | Place sur la grille, 0 = départ des stands |
 | `laps` | Int32 | tours | non | 0 à 200 | Tours terminés ; 0 pour certains disqualifiés |
-| `status` | String | | non | | Finished, Lapped, Retired… |
+| `status` | String | | non | | Finished, Lapped, Retired… ou motif d'abandon de la source |
 | `points` | Float64 | points | non | 0 à 60 | Points de la séance |
-| `total_time_ms` | Int64 | ms | oui | | Temps total ; vide pour un pilote non classé |
+| `total_time_ms` | Int64 | ms | oui | | Temps total ; vide si non classé, ou attardé chez F1DB |
 | `fastest_lap_ms` | Int32 | ms | oui | 45000 à 7200000 | Meilleur temps officiel |
 
 #### `season_qualifying`
@@ -239,6 +240,19 @@ Une ligne : un pilote aux qualifications d'un Grand Prix de la saison. Partition
 | `q2_ms` | Int32 | ms | oui | 45000 à 7200000 | Meilleur temps officiel de Q2 |
 | `q3_ms` | Int32 | ms | oui | 45000 à 7200000 | Meilleur temps officiel de Q3 |
 
+#### `season_pit_stop`
+
+Une ligne : un passage aux stands d'une course de la saison. Partition : saison. Clé : `event_id`, `driver_id`, `stop`.
+
+| Colonne | Type | Unité | Vide admis | Plage | Description |
+| --- | --- | --- | --- | --- | --- |
+| `season` | Int32 | | non | | Saison |
+| `event_id` | String | | non | | Grand Prix |
+| `driver_id` | String | | non | | Pilote |
+| `stop` | Int32 | | non | 1 à 100 | Numéro du passage pour ce pilote |
+| `lap` | Int32 | | non | 0 à 200 | Tour du passage |
+| `pit_lane_ms` | Int32 | ms | oui | 1000 à 14400000 | Temps dans la voie des stands, attente comprise si la course est suspendue |
+
 #### `season_provenance`
 
 Une ligne : une ressource utilisée pour une saison. Partition : saison. Clé : `season`, `provider`, `resource`.
@@ -251,6 +265,8 @@ Une ligne : une ressource utilisée pour une saison. Partition : saison. Clé : 
 | `record_count` | Int32 | | non | | Enregistrements lus |
 | `collected_at` | instant UTC | UTC | non | | Première collecte de ce contenu |
 | `checked_at` | instant UTC | UTC | non | | Dernière interrogation du fournisseur |
+| `version` | String | | oui | | Version publiée par le fournisseur, s'il en publie |
+| `url` | String | | oui | | Adresse de cette version |
 
 #### `xref`
 
@@ -260,7 +276,7 @@ Une ligne : une clé de fournisseur. Partition : saison. Clé : `season`, `entit
 | --- | --- | --- | --- | --- | --- |
 | `season` | Int32 | | non | | Saison de validité de la correspondance |
 | `entity` | String | | non | | `driver`, `constructor`, `circuit` ou `event` |
-| `provider` | String | | non | | `jolpica` ou `openf1` |
+| `provider` | String | | non | | `jolpica`, `openf1` ou `f1db` |
 | `provider_key` | String | | non | | Clé chez le fournisseur |
 | `internal_id` | String | | non | | Identifiant interne correspondant |
 | `method` | String | | non | | Règle de rapprochement appliquée |

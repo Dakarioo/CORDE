@@ -23,13 +23,16 @@ class GoldReader:
     def _origin(self, found: list[dict[str, Any]]) -> dict[str, Any]:
         """Champs de provenance d'un fichier. `found` : fournisseur, ressource et date de collecte."""
         sources = self._settings.sources
-        used = [name for name in sources if any(row["provider"] == name for row in found)]
-        reference = sources[used[0]]
+        used = [source for name, source in sources.items() if any(row["provider"] == name for row in found)]
+        if len({source.licence for source in used}) != 1:
+            # Un fichier n'annonce qu'une licence : mêler deux textes différents demanderait de choisir à leur place.
+            raise ValueError(f"Un même fichier mêlerait plusieurs licences : {sorted({s.licence for s in used})}")
         provenance = Provenance(
             sources=found,
-            licence=reference.licence,
-            licence_url=reference.licence_url,
-            attribution=[sources[name].attribution for name in used],
+            licence=used[0].licence,
+            licence_url=used[0].licence_url,
+            attribution=[source.attribution for source in used],
+            changes=[text for source in used for text in source.changes],
         )
         return {"data_updated_at": max(row["collected_at"] for row in found), "provenance": provenance}
 
@@ -55,11 +58,12 @@ class GoldReader:
         return self._origin(
             self.rows(
                 """
-                SELECT provider, resource, max(collected_at) AS collected_at FROM (
-                    SELECT provider, resource, collected_at FROM silver.season_provenance
+                SELECT provider, resource, max(collected_at) AS collected_at, version, url FROM (
+                    SELECT provider, resource, collected_at, version, url FROM silver.season_provenance
                     WHERE list_contains($1, season) AND (provider, resource) <> ('openf1', 'sessions')
                     UNION ALL
-                    SELECT provider, resource, collected_at FROM silver.provenance WHERE list_contains($2, event_id))
+                    SELECT provider, resource, collected_at, NULL, NULL FROM silver.provenance
+                    WHERE list_contains($2, event_id))
                 GROUP BY ALL ORDER BY ALL
                 """,
                 seasons,

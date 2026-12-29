@@ -28,8 +28,9 @@ from corde.web_exports.reader import GoldReader
 SCOPE_NOTE = "Totaux des seules saisons chargées, indiquées dans `loaded_seasons` : ce n'est pas un palmarès complet."
 TEAMMATE_NOTE = "Peu de courses communes : aucun écart entre coéquipiers ne se généralise."
 CIRCUIT_NOTE = (
-    "Les changements de tracé ne sont pas connus des sources : une évolution des temps n'est pas une mesure de progrès."
+    "Les changements de tracé ne sont pas pris en compte : une évolution des temps n'est pas une mesure de progrès."
 )
+TEAM_NOTE = "Une écurie renommée reste une entité distincte : ses résultats ne s'ajoutent pas à ceux de l'ancienne."
 
 
 class CatalogExporter(GoldReader):
@@ -114,13 +115,33 @@ class CatalogExporter(GoldReader):
     def _season_results(self, origin: dict[str, Any], season: int) -> SeasonResultsFile:
         sessions: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
         for row in self.rows(
-            """SELECT event_id, session_code, driver_id, constructor_id, grid, position_text AS finish, outcome, points
+            """SELECT event_id, session_code, driver_id, constructor_id, grid, position_text AS finish, outcome, points,
+                status, laps, total_time_ms, fastest_lap_ms
             FROM fact_season_result WHERE season = ? ORDER BY event_id, session_code, position, driver_id""",
             season,
         ):
             sessions[row.pop("event_id"), row.pop("session_code")].append(row)
         listed = [{"event_id": key[0], "session": key[1], "results": rows} for key, rows in sessions.items()]
-        return SeasonResultsFile(**origin, season=season, sessions=listed)
+        qualifying, stops = defaultdict(list), defaultdict(list)
+        for row in self.rows(
+            """SELECT event_id, position, driver_id, constructor_id, [q1_ms, q2_ms, q3_ms] AS phases_ms, gap_pct
+            FROM fact_season_qualifying WHERE season = ? ORDER BY event_id, position, driver_id""",
+            season,
+        ):
+            qualifying[row.pop("event_id")].append(row)
+        for row in self.rows(
+            """SELECT event_id, driver_id, stop, lap, pit_lane_ms FROM silver.season_pit_stop WHERE season = ?
+            ORDER BY event_id, lap, driver_id, stop""",
+            season,
+        ):
+            stops[row.pop("event_id")].append(row)
+        return SeasonResultsFile(
+            **origin,
+            season=season,
+            sessions=listed,
+            qualifying=[{"event_id": event, "results": rows} for event, rows in qualifying.items()],
+            pit_stops=[{"event_id": event, "stops": rows} for event, rows in stops.items()],
+        )
 
     # Index
 
@@ -158,8 +179,7 @@ class CatalogExporter(GoldReader):
             row | {"seasons": history[row["constructor_id"]]}
             for row in self.rows("SELECT * FROM dim_constructor ORDER BY name, constructor_id")
         ]
-        notes = [SCOPE_NOTE, "Une écurie renommée reste une entité distincte : aucune source ne décrit la filiation."]
-        return ConstructorsIndex(**origin, notes=notes, loaded_seasons=seasons, constructors=rows)
+        return ConstructorsIndex(**origin, notes=[SCOPE_NOTE, TEAM_NOTE], loaded_seasons=seasons, constructors=rows)
 
     def _circuits(self, origin: dict[str, Any], seasons: list[int]) -> CircuitsIndex:
         rows = self.rows(

@@ -15,6 +15,9 @@
 #   verified_by = "nom de la personne qui a relu la réponse"
 #   conditions = "conditions posées par le fournisseur, telles quelles"
 #
+# Une preuve de type « licence » demande en plus `justification`, `restrictions` et `text_version`, l'empreinte Git du texte
+# relu : si le fournisseur change sa licence, la mise en ligne s'arrête jusqu'à une nouvelle lecture. Exemple : F1DB.
+#
 # Un fichier est publiable si chacune de ses sources autorise sa catégorie. Démarche complète, retrait compris :
 # web/reports/phase_05b/REAL_DATA_INTEGRATION.md. Droits relevés : web/reports/phase_05b/SOURCE_RIGHTS_MATRIX.md.
 
@@ -44,3 +47,32 @@ licence_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 attribution = "Tours, pneumatiques, météo et télémétrie : OpenF1 (https://openf1.org)"
 public_redistribution = false
 redistribution = "Licence CC BY-NC-SA 4.0 ; offre gratuite annoncée pour l'apprentissage, la recherche et les projets de fans non commerciaux. Aucune page ne traite de la mise en ligne de fichiers dérivés. Accord écrit à obtenir."
+
+[f1db]
+# API de GitHub pour le projet F1DB. Sans authentification : 60 requêtes/h ; une vérification en coûte une, une nouvelle
+# version cinq. `GITHUB_TOKEN`, s'il existe, relève ce quota dans GitHub Actions.
+base_url = "https://api.github.com/repos/f1db/f1db"
+documentation = "https://github.com/f1db/f1db"
+rate_limits = [[1, 1.0], [40, 3600.0]]
+timeout_s = 60.0
+licence = "CC BY 4.0"
+licence_url = "https://creativecommons.org/licenses/by/4.0/"
+attribution = "Résultats, classements et calendriers : F1DB (https://github.com/f1db/f1db), licence CC BY 4.0, données modifiées par CORDE"
+public_redistribution = true
+redistribution = "La licence CC BY 4.0 permet de copier, d'adapter et de publier la base, y compris dans un cadre commercial, si la source, la licence et les modifications sont indiquées. Confirmé par le mainteneur le 25/11/2026 (discussion 187)."
+changes = [
+  "Fichiers CSV de F1DB réorganisés par saison et par Grand Prix, avec les identifiants de CORDE.",
+  "Codes de résultat ramenés à quatre issues : classé, abandon, disqualifié, non-partant.",
+  "Victoires, podiums, moyennes, duels et tendances calculés par CORDE à partir de ces résultats.",
+]
+
+[f1db.authorization]
+categories = ["results", "statistics"]
+basis = "licence"
+reference = "https://github.com/f1db/f1db/blob/v2026.23.0/LICENSE ; confirmation : https://github.com/f1db/f1db/discussions/187#discussioncomment-19889735"
+obtained_on = 2026-11-25
+verified_by = "analyse de la phase 05C, à relire par le propriétaire avant la mise en ligne"
+justification = "Texte CC BY 4.0 joint à chaque version depuis le 08/11/2021. Le mainteneur, interrogé sur un site public affichant des faits historiques, répond qu'aucune restriction propre au projet ne s'y ajoute."
+text_version = "4ea99c213c5c0c005ae4e80df8e52169d06896ec"
+conditions = "Citer F1DB avec un lien, indiquer la licence CC BY 4.0 et son adresse, signaler les modifications, ne pas laisser entendre que F1DB approuve CORDE."
+restrictions = "Base fournie sans garantie : le mainteneur ne garantit pas les droits éventuels de tiers sur les données d'origine. La licence ne couvre ni les marques, ni les logos, ni les photos, ni les tracés de circuits. Aucun tour, secteur, relais ni aucune télémétrie n'est fourni."

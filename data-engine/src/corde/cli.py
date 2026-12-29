@@ -18,6 +18,7 @@ from corde.connectors.http import SourceError
 from corde.engine import Engine, Refreshed, replay
 from corde.ingestion.collect import IncompletePages, MissingOffline
 from corde.ingestion.event import NotYetAvailable, SessionMissing, UnknownEvent
+from corde.ingestion.f1db import F1dbEngine, NotCollected
 from corde.models.raw import SchemaChanged
 from corde.performance import NoData, PerformanceEngine, UnknownSubject
 from corde.performance.commands import ANALYSES, ANALYSES_HELP, run_analysis
@@ -29,6 +30,7 @@ from corde.storage.lake import SchemaMismatch
 from corde.storage.lock import AlreadyRunning, exclusive
 from corde.transformations.identity import IdentityConflict
 from corde.web_exports.contracts import outdated_contracts, write_contracts
+from corde.web_exports.public import history_due
 from corde.web_exports.release import PublicationRejected, PublicationResult, ReleaseStore
 
 EXPECTED_ERRORS = (
@@ -43,6 +45,7 @@ EXPECTED_ERRORS = (
     NoData,
     NotYetAvailable,
     SessionMissing,
+    NotCollected,
     PublicationRejected,
     AlreadyRunning,
 )
@@ -132,6 +135,13 @@ def _parser() -> argparse.ArgumentParser:
         "--laps", type=_laps, required=True, help="CODE:TOUR séparés par une virgule : ANT:12,RUS:14"
     )
     network(telemetry)
+
+    history = command("f1db", _f1db, "Charge la dernière version de F1DB et construit la chaîne historique")
+    history.add_argument("--tag", help="version précise, par exemple v2026.22.0 (défaut : dernière version stable)")
+    history.add_argument("--offline", action="store_true", help="n'utiliser que les archives déjà en Bronze")
+    history.add_argument(
+        "--due", action="store_true", help="dire seulement si une nouvelle version est à traiter, sans rien charger"
+    )
 
     command("rights", _rights, "Droits de mise en ligne des données de chaque source")
     command("public", _recorded(_public), "Prépare les seuls exports que les droits permettent de mettre en ligne")
@@ -256,11 +266,41 @@ def _rights(settings: Settings, _: argparse.Namespace) -> int:
         if opened and source.authorization:
             proof = source.authorization
             print(f"  preuve : {proof.reference} ({proof.obtained_on}, relue par {proof.verified_by})")
-    entire, some = settings.can_publish_data, "jolpica" in settings.authorized_sources
-    print("Mise en ligne : " + ("complète" if entire else "partielle" if some else "bloquée, droits non établis"))
+    entire, base = settings.can_publish_data, settings.public_base
+    scope = {
+        "complete": "complète" if entire else "partielle, triée selon les catégories accordées",
+        "f1db": "historique seulement, d'après F1DB",
+        "jolpica": "partielle, résultats et statistiques de Jolpica",
+        None: "bloquée, droits non établis",
+    }
+    print(f"Mise en ligne : {scope[base]}")
     _output("public", entire)  # la publication entière peut quitter le dépôt
-    _output("authorized", some)  # au moins un export peut être mis en ligne, trié par `corde public`
+    _output("authorized", base in ("complete", "jolpica"))  # ses exports autorisés aussi, triés par `corde public`
+    _output("history", base == "f1db")  # les exports autorisés viennent de la chaîne F1DB
     return 0
+
+
+def _f1db(settings: Settings, arguments: argparse.Namespace) -> int:
+    """Chaîne autonome : ni client, ni fichier, ni journal des autres fournisseurs."""
+    engine = F1dbEngine(settings)
+    if arguments.due:
+        release = engine.latest()
+        reason = history_due(settings, release.version)
+        print(f"F1DB {release.tag}, publiée le {release.published_at:%d/%m/%Y} : {reason or 'déjà en place'}")
+        _output("due", bool(reason))
+        _output("version", release.tag)
+        return 0
+    with exclusive(engine.settings.data_dir):
+        stored = engine.collect(arguments.tag, offline=arguments.offline)
+        seasons = engine.build()
+        reports = engine.check()
+    print(f"F1DB {stored.tag}, SHA-256 {stored.meta['sha256']}, collectée le {stored.collected_at:%d/%m/%Y}")
+    print(f"{len(seasons)} saisons, de {seasons[0]} à {seasons[-1]}")
+    for report in reports:
+        if any(result.status in ("warn", "fail") for result in report.results):
+            print(f"\n{report.subject}", end="")
+            _show_quality(report)
+    return 1 if any(report.blocking for report in reports) else 0
 
 
 def _public(engine: Engine, _: argparse.Namespace) -> int:

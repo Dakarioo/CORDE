@@ -1,5 +1,5 @@
 [http]
-user_agent = "corde-data-engine/0.3.0"
+user_agent = "corde-data-engine/0.4.0"
 max_attempts = 5
 backoff_base_s = 1.0
 backoff_cap_s = 60.0
@@ -21,6 +21,14 @@ final_after_days = 7
 # Résultats, qualifications et classements : chargés à partir de cette saison. OpenF1 (tours, télémétrie) débute
 # aussi en 2023 ; remonter plus loin n'apporterait que les résultats.
 first_season = 2023
+
+[f1db]
+# Première saison de la chaîne historique. Depuis 2010, le barème des premières places (25, 18, 15…) et le format des
+# qualifications (trois phases) sont restés les mêmes : les saisons se comparent. F1DB remonte à 1950.
+first_season = 2010
+# Vide : dernière version stable. Une étiquette, par exemple « v2026.22.0 », fige la version : c'est le retour arrière. Le
+# contrôle qui interdit de perdre des courses déjà en ligne ne s'applique plus, puisque la perte est alors voulue.
+pinned = ""
 
 [refresh]
 # Délai après la fin théorique de la course avant la première collecte.

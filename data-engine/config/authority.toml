@@ -3,6 +3,10 @@
 # Fichier de référence : ces règles sont appliquées par `transformations/` et `quality/`, et recopiées dans
 # reports/03_DATA_MODEL.md par scripts/make_data_dictionary.py. Le modifier ne change pas le calcul.
 
+#
+# Chaîne historique (F1DB) : elle a ses propres tables et ne se mélange jamais aux précédentes dans un même calcul. Pour
+# chaque saison qu'elle couvre, F1DB y fait seule autorité ; Jolpica ne sert qu'à mesurer les divergences.
+
 [calendar]
 authority = "jolpica"
 check = "openf1"
@@ -52,3 +56,8 @@ rule = "Sert aussi à reconnaître les tours annulés et les neutralisations."
 [telemetry]
 authority = "openf1"
 rule = "FastF1 exige un abonnement F1TV depuis la version 3.9 : non utilisé."
+
+[history]
+authority = "f1db"
+check = "jolpica"
+rule = "Calendriers, résultats, qualifications, arrêts et classements de la chaîne historique, depuis 2010. Seule base des exports publics tant qu'aucun accord n'ouvre Jolpica et OpenF1."
