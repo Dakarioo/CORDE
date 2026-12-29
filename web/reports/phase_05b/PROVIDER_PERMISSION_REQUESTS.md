@@ -2,6 +2,8 @@
 
 Deux messages prêts à l'envoi, en anglais. **Aucun n'a été envoyé.** L'envoi revient au propriétaire du dépôt, sous son nom.
 
+Relus en phase 05C, le 29 décembre 2026 : conditions et contacts inchangés. Le texte tient compte de F1DB, qui permet désormais au site de se passer d'une réponse pour les résultats.
+
 | Fournisseur | Voie conseillée | Pourquoi |
 | --- | --- | --- |
 | Jolpica | [Nouvelle discussion GitHub](https://github.com/jolpica/jolpica-f1/discussions), ou l'adresse de contact des [conditions](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md) | Le mainteneur y répond, et une réponse publique se cite facilement comme preuve |
@@ -27,7 +29,8 @@ data without a clear answer.
 
 I read your terms (CC BY-NC-SA 4.0) and your answer in discussion #457, where you ask people not to
 publish your data or a database compiled from it. A static website has to serve its data as JSON
-files, so anyone could download them. That is why I am asking first.
+files, so anyone could download them. That is why I am asking first. Season results can now come
+from F1DB (CC BY 4.0), so the site does not depend on your answer, but the race pages would.
 
 What I would like to publish, for the 2023 season onwards:
 1. Calendar, race results, qualifying results and standings, reformatted (about 10 files today).
@@ -53,7 +56,7 @@ My questions:
    automated test fixtures, with their source and licence. May they stay, or should I replace them?
 5. Is there anything you would like me to change in the attribution or in the way I use the API?
 
-If the answer is no, the site will simply stay on simulated data. I would like to quote your reply in
+If the answer is no, the site will simply do without your data. I would like to quote your reply in
 the project documentation as the record of this permission.
 
 Repository: https://github.com/Dakarioo/CORDE
@@ -102,7 +105,7 @@ My questions:
    automated test fixtures, with their source and licence. May they stay, or should I replace them?
 4. Is there any other condition you would like me to follow?
 
-If the answer is no, the site will simply stay on simulated data. I would like to quote your reply in
+If the answer is no, the site will simply do without your data. I would like to quote your reply in
 the project documentation as the record of this permission.
 
 Repository: https://github.com/Dakarioo/CORDE
@@ -120,8 +123,8 @@ CAVORY--DUPUIS
 | Jolpica accepte 2 seulement | Jolpica : `statistics` | Insuffisant : sans calendrier ni résultats, la plupart des pages seraient vides. Rester en démonstration |
 | Les deux acceptent tout | Les quatre catégories pour chaque source | 2 048 fichiers, site complet |
 | OpenF1 refuse la télémétrie | OpenF1 : `results`, `statistics`, `laps` ; Jolpica : les quatre | 967 fichiers, page Télémétrie annoncée comme non autorisée |
-| Jolpica refuse | Aucune | Démonstration. Étudier F1DB pour les résultats |
-| Silence, réponse vague ou réponse d'un tiers | Aucune | Démonstration. Relancer une fois, sans insister |
+| Jolpica refuse | Aucune | Aucun : les résultats viennent de F1DB |
+| Silence, réponse vague ou réponse d'un tiers | Aucune | Aucun. Relancer une fois, sans insister |
 
 Une réponse d'un autre utilisateur ne vaut rien : vérifier qu'elle vient du mainteneur.
 

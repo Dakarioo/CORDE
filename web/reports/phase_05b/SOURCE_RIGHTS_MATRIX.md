@@ -88,4 +88,4 @@ Autres pages lues : [discussion 383](https://github.com/jolpica/jolpica-f1/discu
 
 ## Une piste de repli
 
-[F1DB](https://github.com/f1db/f1db) diffuse des résultats historiques sous licence CC BY 4.0, qui autorise la redistribution. Cette base pourrait remplacer Jolpica pour les résultats si l'accord était refusé. Elle ne remplacerait pas OpenF1 pour la télémétrie. Le connecteur n'existe pas, et cette piste n'a pas été étudiée plus loin.
+[F1DB](https://github.com/f1db/f1db) diffuse des résultats historiques sous licence CC BY 4.0, qui autorise la redistribution. Cette base pourrait remplacer Jolpica pour les résultats si l'accord était refusé. Elle ne remplacerait pas OpenF1 pour la télémétrie. Cette piste a été suivie en phase 05C : voir [les droits par source](../phase_05c/PUBLIC_DATA_RIGHTS.md).

@@ -2,7 +2,7 @@
 
 Application React et TypeScript qui raconte la course automobile par la donnée. Elle ouvre sur une monoplace 3D pilotée par le défilement et donne accès aux analyses du [moteur Python](../data-engine/README.md).
 
-La [version publique](https://dakarioo.github.io/CORDE/) affiche un championnat fictif. Les données réelles se lisent sur le poste qui les a produites, jamais en ligne tant que les fournisseurs n'ont pas donné leur accord.
+La [version publique](https://dakarioo.github.io/CORDE/) affiche un championnat fictif. Un site de vrais résultats, tirés de F1DB, peut être construit et publié ; il ne l'est pas encore. Les tours et la télémétrie réels se lisent seulement sur le poste qui les a produits, tant que leurs fournisseurs n'ont pas donné leur accord.
 
 ## Démarrer
 
@@ -23,9 +23,9 @@ Ouvrir http://127.0.0.1:5180/CORDE/.
 | `npm run dev` | Site de démonstration, avec rechargement |
 | `npm run dev:local` | Même site avec les exports réels de `data-engine/publication` |
 | `npm run build` | Vérifie les types et construit la démonstration dans `dist/` |
-| `npm run build:published` | Construit le site avec les exports autorisés ; refusé tant qu'aucun accord n'est consigné |
+| `npm run build:published` | Construit le site avec les exports autorisés, préparés par `corde f1db` puis `corde public` |
 | `npm run build:rehearsal` | Répète cette mise en ligne avec des accords fictifs, sans rien publier |
-| `npm run inspect` | Contrôle chaque fichier de `dist/` avant une mise en ligne |
+| `npm run inspect` | Contrôle chaque fichier de `dist/` avant une mise en ligne ; ajouter `-- --data published` pour un site de données réelles |
 | `npm test` | Tests unitaires, de pages, de concordance et de publication |
 | `npm run e2e` | Tests dans Chrome, Firefox et WebKit, après un build |
 | `npm run measure` | Poids, chargement, fluidité et mémoire, après un build |
@@ -57,4 +57,4 @@ Le jeu de démonstration se recrée avec l'environnement Python du moteur : `../
 
 ## En savoir plus
 
-[Données réelles : modes, droits et bascule](reports/phase_05b/REAL_DATA_INTEGRATION.md) · [Mise en ligne et retour arrière](reports/phase_05/02_GITHUB_PAGES_DEPLOYMENT.md) · [Sécurité des données publiées](reports/phase_05/07_DATA_PUBLICATION_SECURITY.md) · [Bilan de la phase 05](reports/phase_05/PHASE_05_FINAL_REPORT.md) · [Bilan de la phase 04](reports/PHASE_04_FINAL_REPORT.md)
+[Site de données historiques](reports/phase_05c/PUBLIC_REAL_DATA_REPORT.md) · [Données réelles : modes, droits et bascule](reports/phase_05b/REAL_DATA_INTEGRATION.md) · [Mise en ligne et retour arrière](reports/phase_05/02_GITHUB_PAGES_DEPLOYMENT.md) · [Sécurité des données publiées](reports/phase_05/07_DATA_PUBLICATION_SECURITY.md) · [Bilan de la phase 05](reports/phase_05/PHASE_05_FINAL_REPORT.md) · [Bilan de la phase 04](reports/PHASE_04_FINAL_REPORT.md)
