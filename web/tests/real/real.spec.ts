@@ -1,7 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { STATIC_ROUTES } from '../../src/app/routes'
-import type { DriversIndexKind, ManifestKind, SeasonKind, SeasonsIndexKind } from '../../src/types/contracts'
+import type {
+  DriversIndexKind,
+  ManifestKind,
+  SeasonKind,
+  SeasonResultsKind,
+  SeasonsIndexKind,
+} from '../../src/types/contracts'
 import { watch } from '../e2e/watch'
 
 /**
@@ -55,10 +61,86 @@ test('un pilote, une écurie, un duel et chaque vue du dernier Grand Prix', asyn
     await ready(page, `${root}?vue=${view}`)
     await expect(page.locator('.failure[role=alert]'), view).toHaveCount(0)
   }
-  const isDetailed = manifest.partitions.length > 0
-  if (isDetailed) await expect(page.locator('.figure, table').first()).toBeVisible()
-  else await expect(page.getByText('n’a pas autorisé sa mise en ligne')).toBeVisible()
+  await expect(page.locator('.figure, table').first()).toBeVisible()
+  if (!manifest.partitions.length) await expect(page.getByText('Aucune source autorisée').first()).toBeVisible()
   expect(problems).toEqual([])
+})
+
+test('la première et la dernière saison ont leurs résultats officiels, sprint et arrêts compris', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000)
+  const { root } = await exported(request)
+  const { seasons } = await (await request.get(`${root}seasons/index.json`)).json()
+  const problems = watch(page)
+  const finished = (seasons as SeasonsIndexKind['seasons']).filter((entry) => entry.finished > 0)
+  for (const { season } of [finished[0], finished.at(-1)!]) {
+    const results: SeasonResultsKind = await (await request.get(`${root}seasons/${season}/results.json`)).json()
+    const calendar: SeasonKind = await (await request.get(`${root}seasons/${season}/season.json`)).json()
+    const isBare = (id: string) => !calendar.events.find((event) => event.event_id === id)!.sessions.length
+    const races = results.sessions.filter((entry) => entry.session === 'R' && isBare(entry.event_id))
+    if (!races.length) continue // chaque Grand Prix de cette saison a son détail, vérifié plus haut
+    const race = races.at(-1)!
+    const address = `grands-prix/${season}/${race.event_id}`
+    await ready(page, address)
+    const table = page.getByRole('table', { name: 'Classement de la course' })
+    await expect(table.getByRole('row')).toHaveCount(race.results.length + 1)
+    const sprint = results.sessions.find((entry) => entry.session === 'S' && isBare(entry.event_id))
+    for (const [id, view, name] of [
+      [
+        results.qualifying?.find((entry) => entry.results.length)?.event_id,
+        'qualifications',
+        'Écarts en qualifications',
+      ],
+      [
+        results.pit_stops?.find((entry) => entry.stops.length)?.event_id,
+        'arrets',
+        'Passage le plus court de chaque pilote',
+      ],
+    ] as const) {
+      if (!id || !isBare(id)) continue
+      await ready(page, `grands-prix/${season}/${id}?vue=${view}`)
+      await expect(page.getByRole('list', { name }).getByRole('listitem').first()).toBeVisible()
+    }
+    if (sprint) {
+      await ready(page, `grands-prix/${season}/${sprint.event_id}?vue=sprint`)
+      await expect(page.getByRole('table', { name: 'Classement du sprint' })).toBeVisible()
+    }
+  }
+  expect(problems).toEqual([])
+})
+
+test('ce que le site affiche est ce que les exports contiennent', async ({ page, request }) => {
+  const { season, drivers } = await exported(request)
+  const name = (id: string) => drivers.find((driver) => driver.driver_id === id)!.family_name
+  const standings = [...season.driver_standings].sort((a, b) => (a.position ?? 99) - (b.position ?? 99))
+  await ready(page, `paddock?saison=${season.season}`)
+  const rows = page.getByRole('list', { name: 'Dix premiers pilotes' }).getByRole('listitem')
+  for (const [i, { driver_id, points }] of standings.slice(0, 5).entries()) {
+    await expect(rows.nth(i)).toContainText(name(driver_id))
+    await expect(rows.nth(i)).toContainText(String(points).replace('.', ','))
+  }
+})
+
+test('rien n’est demandé hors du site, ni à un fichier retenu', async ({ page, request }) => {
+  const { root, manifest, season } = await exported(request)
+  const home = new URL((await request.get(`${root}manifest.json`)).url())
+  const asked: URL[] = []
+  page.on('request', (sent) => asked.push(new URL(sent.url())))
+  for (const path of [
+    '',
+    'telemetrie',
+    'strategies',
+    'histoire',
+    `grands-prix/${season.season}/${season.events[0].event_id}`,
+  ])
+    await ready(page, path)
+  expect(asked.filter(({ protocol, origin }) => protocol.startsWith('http') && origin !== home.origin)).toEqual([])
+  const known = new Set(['manifest.json', ...manifest.files.map((file) => file.path)])
+  const read = asked.map(({ pathname }) => pathname.split(root)[1]).filter(Boolean)
+  expect(read.length).toBeGreaterThan(5)
+  expect(read.filter((path) => !known.has(path))).toEqual([])
 })
 
 test('un détail retenu se dit non autorisé, un détail publié s’affiche', async ({ page, request }) => {
@@ -83,13 +165,17 @@ test('les sources, les dates et les licences sont affichées', async ({ page, re
   const { manifest } = await exported(request)
   await ready(page, 'methode')
   const section = page.locator('#sources')
-  const names = new Set(manifest.attribution.flatMap((text) => ['Jolpica', 'OpenF1'].filter((name) => text.toLowerCase().includes(name.toLowerCase())))) // prettier-ignore
+  const names = new Set(manifest.attribution.flatMap((text) => ['F1DB', 'Jolpica', 'OpenF1'].filter((name) => text.toLowerCase().includes(name.toLowerCase())))) // prettier-ignore
   expect(names.size).toBeGreaterThan(0)
   const shown = section.getByRole('table', { name: 'Fournisseurs des données affichées' })
   for (const name of names) await expect(shown).toContainText(name)
   await expect(shown).toContainText(manifest.licence)
   await expect(section).toContainText('indépendant et non officiel')
-  await expect(page.locator('.foot')).toContainText(manifest.attribution[0])
+  const foot = page.locator('.foot')
+  await expect(foot).toContainText(manifest.attribution[0])
+  for (const { documentation, licence_url } of manifest.sources ?? [])
+    for (const href of [documentation, licence_url])
+      await expect(foot.locator(`a[href="${href}"]`).first()).toBeVisible()
 })
 
 test('la page des sources et la page d’un pilote restent accessibles', async ({ page, request }) => {

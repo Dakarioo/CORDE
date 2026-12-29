@@ -22,7 +22,7 @@ describe('version des contrats', () => {
     expect(schema.properties.schema_version.enum.at(-1)).toBe(SUPPORTED)
   })
   it('accepte les champs ajoutés, refuse une rupture', () => {
-    expect(['1.0.0', '1.2.0', '1.3.0', '2.0.0', '0.9.0', ''].map((v) => compatibility(v))).toEqual(['exact', 'exact', 'newer', 'incompatible', 'incompatible', 'incompatible']) // prettier-ignore
+    expect(['1.0.0', '1.3.0', '1.4.0', '2.0.0', '0.9.0', ''].map((v) => compatibility(v))).toEqual(['exact', 'exact', 'newer', 'incompatible', 'incompatible', 'incompatible']) // prettier-ignore
   })
 })
 

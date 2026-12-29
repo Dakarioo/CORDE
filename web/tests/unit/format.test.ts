@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as f from '../../src/utils/format'
+import { statusLabel } from '../../src/utils/status'
 import { matches } from '../../src/utils/search'
 
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
@@ -42,6 +43,16 @@ describe('formats', () => {
       'Abandon',
       'Disqualifié',
       'Non partant',
+    ])
+  })
+  it('distingue un départ des stands d’une place inconnue', () => {
+    expect([f.gridLabel(3), f.gridLabel(0), f.gridLabel(null)]).toEqual(['3e', 'Stands', 'n. d.'])
+  })
+  it('traduit un motif d’abandon connu et garde les autres tels quels', () => {
+    expect([statusLabel('Gearbox'), statusLabel('Collision'), statusLabel('Unheard of')]).toEqual([
+      'Boîte de vitesses',
+      'Accrochage',
+      'Unheard of',
     ])
   })
   it('raccourcit les noms de Grands Prix en français et en anglais', () => {

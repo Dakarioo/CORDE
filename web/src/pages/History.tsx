@@ -6,12 +6,13 @@ import { LineChart, type Line } from '../charts/LineChart'
 import { DataTable } from '../components/DataTable'
 import { Notice, PageHead, Section, Tabs } from '../components/ui'
 import { useFile, useNames, useNotes, usePair, useParam, useSeasons } from '../data/hooks'
+import { published, type Needing } from '../data/mode'
 import type { ConstructorTrend, DriverTrend } from '../types/contracts'
 import { number, percent, plural, signedPercent } from '../utils/format'
 import { pairOf, PairSelect } from './parts/controls'
 import { Steps } from './Event'
 
-interface Measure<Row> {
+interface Measure<Row> extends Needing {
   readonly value: string
   readonly label: string
   readonly unit: string
@@ -22,15 +23,15 @@ interface Measure<Row> {
 const TEAMS: Measure<ConstructorTrend>[] = [
   { value: 'part', label: 'Part des points', unit: '% des points au barème commun', read: (row) => row.common_points_share_pct, format: (y) => percent(y, 0) },
   { value: 'qualifications', label: 'Qualifications', unit: '% d’écart au meilleur temps, meilleure voiture, médiane', read: (row) => row.median_best_qualifying_gap_pct, format: (y) => signedPercent(y, 1), isLowerBetter: true },
-  { value: 'rythme', label: 'Rythme', unit: '% d’écart au peloton, meilleure voiture, médiane', read: (row) => row.median_best_relative_pace_pct, format: (y) => signedPercent(y, 1), isLowerBetter: true },
+  { value: 'rythme', needs: 'race_pace', label: 'Rythme', unit: '% d’écart au peloton, meilleure voiture, médiane', read: (row) => row.median_best_relative_pace_pct, format: (y) => signedPercent(y, 1), isLowerBetter: true },
   { value: 'abandons', label: 'Abandons', unit: '% des départs', read: (row) => row.retirement_rate_pct, format: (y) => percent(y, 0) },
-  { value: 'interne', label: 'Écart interne', unit: '% de rythme entre coéquipiers, médiane', read: (row) => row.median_teammate_pace_gap_pct, format: (y) => percent(y, 1) },
+  { value: 'interne', needs: 'race_pace', label: 'Écart interne', unit: '% de rythme entre coéquipiers, médiane', read: (row) => row.median_teammate_pace_gap_pct, format: (y) => percent(y, 1) },
 ] // prettier-ignore
 const DRIVERS: Measure<DriverTrend>[] = [
   { value: 'points', label: 'Points par départ', unit: 'Points au barème commun, par départ', read: (row) => row.common_points_per_start, format: (y) => number(y, 0) },
   { value: 'arrivee', label: 'Arrivée médiane', unit: 'Place, courses classées', read: (row) => row.median_finish, format: (y) => number(y, 0), isLowerBetter: true },
   { value: 'qualifications', label: 'Qualifications', unit: '% d’écart au meilleur temps, médiane', read: (row) => row.median_qualifying_gap_pct, format: (y) => signedPercent(y, 1), isLowerBetter: true },
-  { value: 'rythme', label: 'Rythme', unit: '% d’écart au peloton, médiane', read: (row) => row.median_relative_pace_pct, format: (y) => signedPercent(y, 1), isLowerBetter: true },
+  { value: 'rythme', needs: 'race_pace', label: 'Rythme', unit: '% d’écart au peloton, médiane', read: (row) => row.median_relative_pace_pct, format: (y) => signedPercent(y, 1), isLowerBetter: true },
   { value: 'classees', label: 'Courses classées', unit: '% des départs', read: (row) => row.classified_rate_pct, format: (y) => percent(y, 0) },
 ] // prettier-ignore
 
@@ -65,7 +66,7 @@ export default function History() {
           columns={[
             { label: 'Saison', value: (row) => <Link to={`/paddock?saison=${row.season}`}>{row.season}</Link> },
             { label: 'Courses', numeric: true, value: (row) => `${row.finished} / ${row.events}` },
-            { label: 'Détaillées', numeric: true, value: (row) => row.detailed },
+            { label: 'Détaillées', needs: 'event', numeric: true, value: (row) => row.detailed },
             {
               label: 'Premier pilote',
               value: (row) => (row.leading_driver_id ? names.driver(row.leading_driver_id) : 'n. d.'),
@@ -110,7 +111,8 @@ interface TrendProps<Row> {
   measures: readonly Measure<Row>[]
 }
 /** Deux sujets suivis de saison en saison ; les autres restent visibles en contexte. */
-function Trend<Row extends { season: number }>({ title, kind, param, rows, idOf, size, measures }: TrendProps<Row>) {
+function Trend<Row extends { season: number }>({ title, kind, param, rows, idOf, size, ...rest }: TrendProps<Row>) {
+  const measures = published(rest.measures)
   const file = useFile('trends', 'history/trends.json')
   const names = useNames()
   const notes = useNotes()

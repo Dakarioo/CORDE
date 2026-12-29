@@ -96,14 +96,14 @@ export function useNames() {
   }, [drivers, constructors])
 }
 
-const NO_LAPS = 'Rythme de course non affiché : le fournisseur des tours n’a pas autorisé leur mise en ligne.'
+const NO_LAPS = 'Rythme de course non affiché : aucune source autorisée ne fournit les tours.'
 /** Notes du moteur, prêtes à lire : identifiants remplacés par les noms, sans balisage. */
 export function useNotes() {
   const names = useNames()
   return (notes: readonly string[] | undefined) => {
     const texts = (notes ?? [])
       // Une remarque sur une source réelle n'a pas de sens devant un championnat simulé.
-      .filter((note) => MODE !== 'demo' || !/OpenF1|Jolpica/.test(note))
+      .filter((note) => MODE !== 'demo' || !/OpenF1|Jolpica|F1DB/.test(note))
       // Le moteur compte les Grands Prix dont il a les tours. Quand ils sont retenus, la raison n'est pas une absence.
       .map((note) => (WITHHELD.has('laps') && /tours confirmés pour 0 /.test(note) ? NO_LAPS : note))
       .map((note) =>

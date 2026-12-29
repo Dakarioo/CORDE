@@ -11,6 +11,10 @@ export const REHEARSAL = join(ENGINE, 'data', 'rehearsal')
 /** Exports réels autorisés, dans le site construit. */
 export const REAL = 'data/v1/'
 const OWN_WORK = 'definitions'
+const PROOF = ['basis', 'reference', 'obtained_on', 'verified_by', 'conditions']
+const LICENCE_PROOF = ['justification', 'restrictions', 'text_version']
+/** Fournisseurs du calendrier, des identités et des résultats. Sans l'accord de l'un d'eux, aucun site réel n'a de sens. */
+const FOUNDATIONS = ['f1db', 'jolpica']
 
 /** Catégories ouvertes par fournisseur. Un fournisseur sans accord complet n'y figure pas. */
 export type Rights = Readonly<Record<string, readonly string[]>>
@@ -28,9 +32,12 @@ export function readRights(engine = ENGINE): Rights {
   const rights: Record<string, string[]> = {}
   for (const [name, { public_redistribution: flag }] of Object.entries(tables)) {
     const proof = tables[`${name}.authorization`]
-    const isDocumented = ['basis', 'reference', 'obtained_on', 'verified_by', 'conditions'].every(
-      (key) => (proof?.[key] ?? '').replaceAll('"', '').trim().length > 2,
-    )
+    const written = (key: string) => (proof?.[key] ?? '').replaceAll('"', '').trim()
+    // Une licence se lit sans que personne ait répondu : sa lecture doit être motivée, bornée, et liée au texte exact.
+    const isLicence = written('basis') === 'licence'
+    const isDocumented =
+      [...PROOF, ...(isLicence ? LICENCE_PROOF : [])].every((key) => written(key).length > 2) &&
+      (!isLicence || /^[0-9a-f]{40}$/.test(written('text_version')))
     const categories = proof?.categories?.match(/^\[(.*)\]$/)?.[1].match(/"(\w+)"/g) ?? []
     if (flag === 'true' && isDocumented && categories.length)
       rights[name] = categories.map((category) => category.slice(1, -1))
@@ -38,8 +45,10 @@ export function readRights(engine = ENGINE): Rights {
   return rights
 }
 
-/** Le calendrier et les identités viennent de Jolpica : sans son accord, aucun site réel n'a de sens. */
-export const rightsEstablished = (engine = ENGINE) => 'jolpica' in readRights(engine)
+export function rightsEstablished(engine = ENGINE): boolean {
+  const rights = readRights(engine)
+  return FOUNDATIONS.some((name) => rights[name]?.includes('results'))
+}
 
 export type Categories = Readonly<Record<string, { label: string; kinds: readonly string[] }>>
 export const readCategories = (engine = ENGINE): Categories =>

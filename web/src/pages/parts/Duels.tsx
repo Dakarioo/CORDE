@@ -3,13 +3,14 @@ import { Figure } from '../../charts/Figure'
 import { Intervals } from '../../charts/Intervals'
 import { Tabs } from '../../components/ui'
 import { useNotes, useParam, type Directory } from '../../data/hooks'
+import { published, type Needing } from '../../data/mode'
 import type { SeasonTeammatesKind, TeammateDuel } from '../../types/contracts'
 import { plural, signedPercent } from '../../utils/format'
 
-const SIDES = [
+const SIDES: (Needing & { value: 'qualifications' | 'course'; label: string })[] = [
   { value: 'qualifications', label: 'Qualifications' },
-  { value: 'course', label: 'Rythme de course' },
-] as const
+  { value: 'course', label: 'Rythme de course', needs: 'race_pace' },
+]
 
 interface Props {
   title: string
@@ -20,7 +21,8 @@ interface Props {
 /** Duels internes d'une saison, avec l'intervalle calculé par le moteur. Même voiture ou presque, donc la comparaison la plus propre. */
 export function Duels({ title, directory, file, duels }: Props) {
   const [asked, setSide] = useParam('duels')
-  const side = asked === 'course' ? 'course' : 'qualifications'
+  const sides = published(SIDES)
+  const side = sides.find((option) => option.value === asked)?.value ?? 'qualifications'
   const notes = useNotes()
   const read = (duel: TeammateDuel) => (side === 'course' ? duel.race_pace_delta_pct : duel.qualifying_delta_pct)
   const score = (duel: TeammateDuel) =>
@@ -38,7 +40,11 @@ export function Duels({ title, directory, file, duels }: Props) {
       metrics={['teammates', side === 'course' ? 'relative_pace' : 'qualifying_gap']}
       method="Écart du second nommé par rapport au premier, sur les courses disputées ensemble. Point plein : l’intervalle exclut zéro. Point vide : l’écart observé peut venir du hasard. Avec peu de courses, l’intervalle reste large."
       warnings={notes(file.notes)}
-      aside={<Tabs label="Terrain du duel" value={side} options={SIDES} onChange={(next) => setSide(next)} />}
+      aside={
+        sides.length > 1 && (
+          <Tabs label="Terrain du duel" value={side} options={sides} onChange={(next) => setSide(next)} />
+        )
+      }
       table={{
         rows: duels,
         columns: [

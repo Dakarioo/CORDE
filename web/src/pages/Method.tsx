@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { DataBoundary } from '../components/DataBoundary'
 import { DataTable } from '../components/DataTable'
-import { Empty, Notice, PageHead, Section, Stats, SearchField } from '../components/ui'
+import { isWithheld } from '../components/NoDetail'
+import { Empty, Linked, Notice, PageHead, Section, Stats, SearchField } from '../components/ui'
 import { SUPPORTED } from '../data/contract'
 import { useFile, useRelease } from '../data/hooks'
 import { MODE, MODE_LABEL, MODE_NOTE } from '../data/mode'
@@ -34,9 +35,10 @@ export default function Method() {
           </DataBoundary>
           {MODE === 'demo' && (
             <Notice title="Pourquoi une démonstration ?">
-              Aucun fournisseur n’a confirmé que CORDE peut remettre ses données en ligne, et l’accès gratuit à une API
-              ne vaut pas autorisation. Le site montre donc un championnat simulé, traité par le même moteur, avec les
-              mêmes contrôles et les mêmes contrats que les courses réelles analysées en local.
+              Les fournisseurs des tours et de la télémétrie n’ont pas confirmé que CORDE peut remettre leurs données en
+              ligne, et l’accès gratuit à une API ne vaut pas autorisation. Le site montre donc un championnat simulé,
+              traité par le même moteur, avec les mêmes contrôles et les mêmes contrats que les courses réelles
+              analysées en local.
             </Notice>
           )}
         </div>
@@ -102,11 +104,13 @@ function Publication() {
         items={[
           { label: 'Mode', value: MODE_LABEL[MODE] ?? 'Publication' },
           { label: 'Publication', value: date(manifest.published_at), detail: `Moteur ${manifest.engine_version}` },
-          {
-            label: 'Grands Prix détaillés',
-            value: number(manifest.partitions.length),
-            detail: plural(manifest.seasons?.length ?? 0, 'saison'),
-          },
+          isWithheld('event')
+            ? { label: 'Saisons', value: number(manifest.seasons?.length ?? 0), detail: 'Résultats officiels' }
+            : {
+                label: 'Grands Prix détaillés',
+                value: number(manifest.partitions.length),
+                detail: plural(manifest.seasons?.length ?? 0, 'saison'),
+              },
           {
             label: 'Contrats',
             value: manifest.schema_version ?? 'n. d.',
@@ -120,7 +124,7 @@ function Publication() {
         ]}
       />
       <p className="note">
-        {manifest.disclaimer} Attribution : {manifest.attribution.join(' · ')}. Licence :{' '}
+        {manifest.disclaimer} Attribution : <Linked text={manifest.attribution.join(' · ')} />. Licence :{' '}
         <a href={manifest.licence_url} rel="noreferrer">
           {manifest.licence}
         </a>

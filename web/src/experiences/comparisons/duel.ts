@@ -1,4 +1,4 @@
-import type { QualifyingResultsKind, RacePaceKind, SeasonPerformanceKind } from '../../types/contracts'
+import type { QualifyingLine, RacePaceKind, SeasonPerformanceKind } from '../../types/contracts'
 
 /**
  * Duel de deux pilotes, recalculé dans le navigateur à partir des colonnes publiées par le moteur.
@@ -104,8 +104,9 @@ export function duel(season: SeasonPerformanceKind, a: string, b: string): Duel 
   }
 }
 
+type Phases = Pick<QualifyingLine, 'driver_id' | 'phases_ms'>
 /** Écart de qualifications en %, sur la dernière phase où les deux pilotes ont un temps. */
-export function qualifyingDelta(file: QualifyingResultsKind, a: string, b: string): number | null {
+export function qualifyingDelta(file: { results: readonly Phases[] }, a: string, b: string): number | null {
   const of = (id: string) => file.results.find((row) => row.driver_id === id)?.phases_ms
   const [first, second] = [of(a), of(b)]
   if (!first || !second) return null

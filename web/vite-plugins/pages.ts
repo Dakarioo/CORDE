@@ -29,13 +29,19 @@ export function pageList(folder: string): Page[] {
   // Un index non autorisé n'est pas dans le site : ses pages non plus. Dans la démonstration, tout doit y être.
   const read = (path: string) =>
     isDemo || existsSync(join(root, path)) ? JSON.parse(readFileSync(join(root, path), 'utf8')) : {}
+  const kinds = new Set(read('manifest.json').files?.map(({ kind }: { kind: string }) => kind))
+  const isHistory = !isDemo && !kinds.has('event')
   // Des résultats inventés n'ont rien à faire dans un moteur de recherche : seules les pages de présentation y entrent.
-  const pages: Page[] = [HOME, ...STATIC_ROUTES].map(({ path, title, description, isAbout }) => ({
+  // Une page réelle sans donnée publiée n'y a pas sa place non plus.
+  const pages: Page[] = [HOME, ...STATIC_ROUTES].map(({ path, title, description, history, needs, isAbout }) => ({
     path,
     title: path ? `${title} · CORDE` : title,
-    description:
-      isDemo && !isAbout ? `${description} ${FICTION}` : isDemo ? description : description.replace(DEMO_ONLY, ''),
-    isIndexed: !isDemo || !!isAbout,
+    description: isDemo
+      ? isAbout
+        ? description
+        : `${description} ${FICTION}`
+      : ((isHistory && history) || description).replace(DEMO_ONLY, ''),
+    isIndexed: isDemo ? !!isAbout : !needs || kinds.has(needs),
   }))
   const add = (path: string, name: string, description: string) =>
     pages.push({
@@ -57,7 +63,7 @@ export function pageList(folder: string): Page[] {
       add(
         `grands-prix/${season}/${id}`,
         `${name} ${season}`,
-        `${name} ${season} : résultats, rythme, relais et secteurs.`,
+        `${name} ${season} : ${isHistory ? 'classement, qualifications et passages aux stands' : 'résultats, rythme, relais et secteurs'}.`,
       )
   return pages
 }

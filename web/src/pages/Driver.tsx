@@ -8,11 +8,13 @@ import { DataTable } from '../components/DataTable'
 import { More, Notice, PageHead, Section, Stats, Tabs } from '../components/ui'
 import { ahead } from '../data/client'
 import { useDirectory, useFile, useNames, useNotes, useParam, useSeason } from '../data/hooks'
+import { published, type Needing } from '../data/mode'
 import { finishCounts } from '../data/select'
 import { useTitle } from '../hooks/useTitle'
 import type { DriverCareer } from '../types/contracts'
 import {
   finishLabel,
+  gridLabel,
   MISSING,
   number,
   ordinal,
@@ -74,11 +76,11 @@ function Card({ career }: { career: DriverCareer }) {
   )
 }
 
-const CURVES = [
+const CURVES: (Needing & { value: 'arrivee' | 'qualifications' | 'rythme'; label: string })[] = [
   { value: 'arrivee', label: 'Arrivée' },
   { value: 'qualifications', label: 'Écart en qualifications' },
-  { value: 'rythme', label: 'Rythme de course' },
-] as const
+  { value: 'rythme', label: 'Rythme de course', needs: 'race_pace' },
+]
 
 function SeasonCard({ id, name, season }: { id: string; name: string; season: number }) {
   ahead(
@@ -95,7 +97,8 @@ function SeasonCard({ id, name, season }: { id: string; name: string; season: nu
   const teammates = useFile('season_teammates', `seasons/${season}/teammates.json`)
   const notes = useNotes()
   const [asked, setCurve] = useParam('courbe')
-  const curve = CURVES.find((option) => option.value === asked)?.value ?? 'arrivee'
+  const curves = published(CURVES)
+  const curve = curves.find((option) => option.value === asked)?.value ?? 'arrivee'
   const row = drivers.drivers.find((entry) => entry.driver_id === id)
   const events = performance.drivers.find((entry) => entry.driver_id === id)
   if (!row) return <Notice title={`Aucune participation en ${season}.`} />
@@ -167,7 +170,7 @@ function SeasonCard({ id, name, season }: { id: string; name: string; season: nu
               metrics={[about.metric, 'driver_event']}
               method={about.method}
               warnings={notes(performance.notes)}
-              aside={<Tabs label="Grandeur" value={curve} options={CURVES} onChange={(next) => setCurve(next)} />}
+              aside={<Tabs label="Grandeur" value={curve} options={curves} onChange={(next) => setCurve(next)} />}
               table={{
                 rows: races,
                 columns: [
@@ -249,12 +252,7 @@ function SeasonCard({ id, name, season }: { id: string; name: string; season: nu
           columns={[
             {
               label: 'Grand Prix',
-              value: (race) =>
-                race.event.sessions.length ? (
-                  <Link to={links.event(season, race.event.event_id)}>{shortEvent(race.event.name)}</Link>
-                ) : (
-                  shortEvent(race.event.name)
-                ),
+              value: (race) => <Link to={links.event(season, race.event.event_id)}>{shortEvent(race.event.name)}</Link>,
             },
             { label: 'Écurie', value: (race) => directory.team(race.line.constructor_id) },
             {
@@ -262,11 +260,12 @@ function SeasonCard({ id, name, season }: { id: string; name: string; season: nu
               numeric: true,
               value: (race) => ordinal(events?.qualifying_position[index(race.event.event_id)]),
             },
-            { label: 'Grille', numeric: true, value: (race) => (race.line.grid ? ordinal(race.line.grid) : 'Stands') },
+            { label: 'Grille', numeric: true, value: (race) => gridLabel(race.line.grid) },
             { label: 'Arrivée', numeric: true, value: (race) => finishLabel(race.line.finish) },
             { label: 'Points', numeric: true, value: (race) => points(race.line.points) },
             {
               label: 'Rythme relatif',
+              needs: 'race_pace',
               numeric: true,
               value: (race) => signedPercent(events?.relative_pace_pct[index(race.event.event_id)]),
             },
@@ -304,7 +303,12 @@ function Evolution({ id, name }: { id: string; name: string }) {
             numeric: true,
             value: (row) => signedPercent(row.median_qualifying_gap_pct),
           },
-          { label: 'Rythme relatif', numeric: true, value: (row) => signedPercent(row.median_relative_pace_pct) },
+          {
+            label: 'Rythme relatif',
+            needs: 'race_pace',
+            numeric: true,
+            value: (row) => signedPercent(row.median_relative_pace_pct),
+          },
         ]}
       />
     </Section>

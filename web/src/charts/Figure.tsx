@@ -33,7 +33,12 @@ interface Props<Row> {
   children: ReactNode
 }
 
-const PROVIDERS: Record<string, string> = { demo: 'Simulation CORDE', jolpica: 'Jolpica', openf1: 'OpenF1' }
+const PROVIDERS: Record<string, string> = {
+  demo: 'Simulation CORDE',
+  f1db: 'F1DB',
+  jolpica: 'Jolpica',
+  openf1: 'OpenF1',
+}
 export const providerName = (id: string) => PROVIDERS[id] ?? id
 
 export function sourceLabel({ sources }: Provenance): string {

@@ -19,6 +19,11 @@ const work = mkdtempSync(join(tmpdir(), 'corde-droits-'))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
 const ALL = ['results', 'statistics', 'laps', 'telemetry']
 
+/** Ce qu'une licence demande de plus qu'une réponse écrite. */
+const LICENCE = `basis = "licence"
+justification = "texte fictif, propre à ce test"
+restrictions = "sans garantie"
+text_version = "${'0a'.repeat(20)}"`
 const proof = (categories: string[]) => `
 categories = [${categories.map((name) => `"${name}"`).join(', ')}]
 basis = "reply"
@@ -32,7 +37,7 @@ function engineWith(name: string, granted: Record<string, string[]>, edit = (tex
   const engine = join(work, name)
   mkdirSync(join(engine, 'config'), { recursive: true })
   cpSync(join(ENGINE, 'config', 'export_categories.json'), join(engine, 'config', 'export_categories.json'))
-  const tables = ['jolpica', 'openf1'].map(
+  const tables = ['f1db', 'jolpica', 'openf1'].map(
     (source) => `[${source}]\npublic_redistribution = ${source in granted}\n${source in granted ? `[${source}.authorization]${proof(granted[source])}` : ''}`, // prettier-ignore
   )
   writeFileSync(join(engine, 'config', 'sources.toml'), edit(tables.join('\n')))
@@ -41,9 +46,9 @@ function engineWith(name: string, granted: Record<string, string[]>, edit = (tex
 
 describe('registre des droits, relu par le site', () => {
   /** Seul test du site lié au contenu du registre. À réécrire dans le commit qui consigne un accord, pas avant. */
-  it('n’ouvre rien avec la configuration versionnée', () => {
-    expect(readRights()).toEqual({})
-    expect(rightsEstablished()).toBe(false)
+  it('n’ouvre que F1DB, pour les résultats et leurs statistiques, avec la configuration versionnée', () => {
+    expect(readRights()).toEqual({ f1db: ['results', 'statistics'] })
+    expect(rightsEstablished()).toBe(true)
   })
   it('range chaque type de fichier du contrat dans une catégorie', () => {
     const listed = Object.values(readCategories()).flatMap(({ kinds }) => kinds)
@@ -64,8 +69,21 @@ describe('registre des droits, relu par le site', () => {
     ] // prettier-ignore
     for (const [name, edit] of broken) expect(readRights(engineWith('casse', all, edit)), name).toEqual({})
   })
-  it('ne se contente pas de l’accord d’OpenF1', () => {
+  it('demande plus à une licence qu’à une réponse : un motif, des limites et l’empreinte du texte lu', () => {
+    const licence = (edit = (text: string) => text) =>
+      engineWith('licence', { f1db: ['results'] }, (text) => edit(text.replace('basis = "reply"', LICENCE)))
+    expect(readRights(licence())).toEqual({ f1db: ['results'] })
+    for (const key of ['justification', 'restrictions', 'text_version'])
+      expect(readRights(licence((text) => text.replace(new RegExp(`${key} = .*`), ''))), key).toEqual({})
+    expect(readRights(licence((text) => text.replace(/[0-9a-f]{40}/, 'main')))).toEqual({})
+  })
+  it('demande une source de résultats : ni OpenF1 seul, ni des statistiques seules ne suffisent', () => {
     expect(rightsEstablished(engineWith('openf1', { openf1: ALL }))).toBe(false)
+    expect(rightsEstablished(engineWith('statistiques', { f1db: ['statistics'] }))).toBe(false)
+    expect(rightsEstablished(engineWith('resultats', { f1db: ['results'] }))).toBe(true)
+  })
+  it('ne tire de l’accord d’une source aucun droit pour une autre', () => {
+    expect(Object.keys(readRights(engineWith('f1db', { f1db: ALL })))).toEqual(['f1db'])
   })
 })
 

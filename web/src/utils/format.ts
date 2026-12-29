@@ -56,21 +56,19 @@ export const ordinal = (position: Maybe) => (known(position) ? (position === 1 ?
 export const shortEvent = (name: string) =>
   name.replace(/^Grand Prix (de la |de l['’]|du |des |de |d['’])?/i, '').replace(/ Grand Prix$/i, ' GP')
 
+/** « 2010 à 2026 » quand les saisons se suivent, sinon la liste. */
+export function seasonSpan(seasons: readonly number[]): string {
+  const [first, last] = [Math.min(...seasons), Math.max(...seasons)]
+  return seasons.length > 3 && last - first === seasons.length - 1 ? `${first} à ${last}` : seasons.join(', ')
+}
+
 const FINISH: Record<string, string> = { R: 'Abandon', D: 'Disqualifié', W: 'Non partant', N: 'Non classé', E: 'Exclu', F: 'Non qualifié' } // prettier-ignore
 /** Résultat à l'arrivée : une place, ou la raison de son absence. */
 export const finishLabel = (finish: string | null | undefined) =>
   !finish ? MISSING : /^\d+$/.test(finish) ? ordinal(Number(finish)) : (FINISH[finish] ?? finish)
 
-const STATUS: Record<string, string> = {
-  Finished: 'À l’arrivée',
-  Lapped: 'Doublé',
-  Retired: 'Abandon',
-  Disqualified: 'Disqualifié',
-  'Did not start': 'Non partant',
-  Withdrew: 'Forfait',
-}
-/** Statut fourni par la source. Un motif inconnu reste tel quel plutôt que mal traduit. */
-export const statusLabel = (status: string) => STATUS[status] ?? status
+/** Place au départ. Zéro : départ depuis la voie des stands. Vide : la source ne donne aucune place. */
+export const gridLabel = (grid: Maybe) => (grid === 0 ? 'Stands' : ordinal(grid))
 
 const EXCLUSION: Record<string, string> = {
   first_lap: 'Premier tour',

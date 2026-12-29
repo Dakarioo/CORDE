@@ -29,7 +29,7 @@ export interface Contracts {
   trends: TrendsKind
 }
 export interface CircuitKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -52,6 +52,10 @@ export interface Provenance {
   licence: string
   licence_url: string
   attribution: string[]
+  /**
+   * Modifications apportées par CORDE aux données d'origine
+   */
+  changes?: string[]
 }
 export interface SourceRef {
   provider: string
@@ -60,6 +64,14 @@ export interface SourceRef {
    * Première collecte du contenu utilisé (UTC)
    */
   collected_at: string
+  /**
+   * Version publiée par le fournisseur, s'il en publie
+   */
+  version?: string | null
+  /**
+   * Adresse de cette version
+   */
+  url?: string | null
 }
 export interface Circuit {
   circuit_id: string
@@ -127,7 +139,7 @@ export interface CircuitProfile {
   median_top_speed_kmh: number | null
 }
 export interface CircuitsIndexKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -152,7 +164,7 @@ export interface CircuitEntry {
   last_season: number | null
 }
 export interface ConstructorsIndexKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -190,7 +202,7 @@ export interface ConstructorSeason {
   places_gained_on_previous_season: number | null
 }
 export interface DriversIndexKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -227,7 +239,7 @@ export interface DriverCareer {
   best_championship_position: number | null
 }
 export interface EventKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -327,7 +339,7 @@ export interface QualitySummary {
  * Un tour, en colonnes parallèles. Frein et rapport valent jusqu'au point suivant ; le reste s'interpole.
  */
 export interface LapTraceKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -412,7 +424,7 @@ export interface Reduction {
   max_time_error_ms?: number | null
 }
 export interface LapsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -456,7 +468,7 @@ export interface DriverLaps {
 }
 export interface ManifestKind {
   kind?: 'manifest'
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   publication_id: string
   published_at: string
   engine_version: string
@@ -471,9 +483,33 @@ export interface ManifestKind {
   licence: string
   licence_url: string
   attribution: string[]
+  sources?: ManifestSource[]
   disclaimer: string
   partitions: Partition[]
   files: FileEntry[]
+}
+/**
+ * Une source réellement utilisée par la publication, avec ce que sa licence demande d'indiquer.
+ */
+export interface ManifestSource {
+  provider: string
+  /**
+   * Page du projet
+   */
+  documentation: string
+  licence: string
+  licence_url: string
+  attribution: string
+  changes: string[]
+  version: string | null
+  /**
+   * Adresse de la version utilisée
+   */
+  url: string | null
+  /**
+   * Collecte la plus récente (UTC)
+   */
+  collected_at: string
 }
 export interface Partition {
   event_id: string
@@ -500,7 +536,7 @@ export interface FileEntry {
   data_updated_at: string
 }
 export interface MetricsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -527,7 +563,7 @@ export interface MetricDefinition {
   fields: string[]
 }
 export interface QualifyingResultsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -566,7 +602,7 @@ export interface QualifyingRow {
   deleted_laps: number
 }
 export interface RacePaceKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -660,7 +696,7 @@ export interface ExcludedLaps {
   count: number
 }
 export interface RaceResultsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -730,7 +766,7 @@ export interface PitStop {
   track_status?: 'green' | 'vsc' | 'sc' | 'red' | null
 }
 export interface SeasonKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -792,7 +828,7 @@ export interface ConstructorStanding {
   points_share_pct: number | null
 }
 export interface SeasonConstructorsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -807,7 +843,7 @@ export interface SeasonConstructorsKind {
   constructors: ConstructorSeason[]
 }
 export interface SeasonDriversKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -872,7 +908,7 @@ export interface TeammateSeason {
  * Données atomiques : elles suffisent à comparer deux pilotes quelconques, sans fichier par paire.
  */
 export interface SeasonPerformanceKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -908,7 +944,7 @@ export interface DriverEvents {
   relative_pace_pct: (number | null)[]
 }
 export interface SeasonResultsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -921,6 +957,11 @@ export interface SeasonResultsKind {
   kind?: 'season_results'
   season: number
   sessions: SessionResults[]
+  qualifying?: EventQualifying[]
+  /**
+   * Vide si la source de la saison n'en donne pas
+   */
+  pit_stops?: EventPitStops[]
 }
 export interface SessionResults {
   event_id: string
@@ -930,13 +971,54 @@ export interface SessionResults {
 export interface ResultLine {
   driver_id: string
   constructor_id: string
-  grid: number
+  /**
+   * 0 : départ des stands ; vide : aucune place sur la grille
+   */
+  grid: number | null
   finish: string
   outcome: 'classified' | 'retired' | 'disqualified' | 'did_not_start'
   points: number
+  /**
+   * Libellé de la source, dont le motif d'abandon
+   */
+  status?: string | null
+  laps?: number | null
+  total_time_ms?: number | null
+  fastest_lap_ms?: number | null
+}
+export interface EventQualifying {
+  event_id: string
+  results: QualifyingLine[]
+}
+export interface QualifyingLine {
+  position: number
+  driver_id: string
+  constructor_id: string
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  phases_ms: [number | null, number | null, number | null]
+  /**
+   * Écart au meilleur temps de la dernière phase disputée
+   */
+  gap_pct: number | null
+}
+export interface EventPitStops {
+  event_id: string
+  stops: PitLanePass[]
+}
+export interface PitLanePass {
+  driver_id: string
+  stop: number
+  lap: number
+  /**
+   * Voie des stands ; comprend l'attente si la course est suspendue
+   */
+  pit_lane_ms: number | null
 }
 export interface SeasonStrategiesKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -969,7 +1051,7 @@ export interface GridExpectation {
   r2: number
 }
 export interface SeasonTeammatesKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -998,7 +1080,7 @@ export interface TeammateDuel {
   race_pace_delta_pct: Estimate | null
 }
 export interface SeasonsIndexKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -1029,7 +1111,7 @@ export interface SeasonEntry {
   is_complete: boolean
 }
 export interface SectorsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -1069,7 +1151,7 @@ export interface SectorRow {
   unrealised_ms: number | null
 }
 export interface StintEvolutionKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -1136,7 +1218,7 @@ export interface CompoundPair {
   tyre_age_difference_laps: number | null
 }
 export interface StrategyKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -1190,7 +1272,7 @@ export interface DriverStrategy {
   relative_pace_pct?: number | null
 }
 export interface TelemetryComparisonKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -1241,7 +1323,7 @@ export interface TelemetryTrace {
  * `at_ms` interpolés.
  */
 export interface TelemetryIndexKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */
@@ -1347,7 +1429,7 @@ export interface BrakingZone {
   touches_gap: boolean
 }
 export interface TrendsKind {
-  schema_version?: '1.0.0' | '1.1.0' | '1.2.0'
+  schema_version?: '1.0.0' | '1.1.0' | '1.2.0' | '1.3.0'
   /**
    * Dernier changement constaté chez un fournisseur (UTC)
    */

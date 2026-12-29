@@ -2,7 +2,7 @@ import { use, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { links } from '../app/routes'
 import { DeltaBars } from '../charts/DeltaBars'
-import { Figure } from '../charts/Figure'
+import { Figure, type FigureTable } from '../charts/Figure'
 import { DataBoundary } from '../components/DataBoundary'
 import { DataTable } from '../components/DataTable'
 import { isWithheld, NoDetail } from '../components/NoDetail'
@@ -226,7 +226,9 @@ function TimeGaps(props: PartProps) {
       lead="Temps de qualifications dans la dernière phase commune, et rythme sur les tours appariés."
     >
       {isWithheld('race_pace') && isWithheld('qualifying_results') ? (
-        <NoDetail kind="race_pace" title="Aucun détail publié pour ces courses" />
+        <DataBoundary>
+          <GapFigure {...props} />
+        </DataBoundary>
       ) : asked ? (
         <DataBoundary label={`Lecture de ${files} fichiers`}>
           <GapFigure {...props} />
@@ -247,15 +249,18 @@ function gather(season: number, a: string, b: string, events: string[]) {
     Promise.all(
       events.map(async (event) => {
         const root = `seasons/${season}/${event}`
-        const [qualifying, pace] = await Promise.all([
+        const [detailed, pace, official] = await Promise.all([
           loadOptional('qualifying_results', `${root}/Q/results.json`),
           loadOptional('race_pace', `${root}/R/pace.json`),
+          loadOptional('season_results', `seasons/${season}/results.json`),
         ])
+        // Sans le fichier de la séance, les temps officiels de la saison donnent le même écart.
+        const qualifying = detailed ?? official?.qualifying?.find((entry) => entry.event_id === event)
         return {
           event,
-          qualifying: qualifying && qualifyingDelta(qualifying, a, b),
+          qualifying: qualifying ? qualifyingDelta(qualifying, a, b) : null,
           pace: pace ? pairedPace(pace, a, b) : { laps: 0, delta: null },
-          source: (pace ?? qualifying)?.provenance,
+          source: (pace ?? detailed ?? (qualifying && official))?.provenance,
         }
       }),
     )
@@ -272,17 +277,23 @@ function GapFigure({ result, directory, a, b }: PartProps) {
   const source = rows.find((row) => row.source)?.source
   if (!source) return <Notice title="Aucun détail publié pour ces courses." />
   const middle = (values: (number | null)[]) => signedPercent(median(values.filter((value) => value !== null)))
-  const table = {
+  const table: FigureTable<(typeof rows)[number]> = {
     rows,
     columns: [
       { label: 'Grand Prix', value: (row: (typeof rows)[number]) => shortEvent(directory.event(row.event)) },
       { label: 'Qualifications', numeric: true, value: (row: (typeof rows)[number]) => signedPercent(row.qualifying) },
       {
         label: 'Rythme de course',
+        needs: 'race_pace',
         numeric: true,
         value: (row: (typeof rows)[number]) => signedPercent(row.pace.delta),
       },
-      { label: 'Tours appariés', numeric: true, value: (row: (typeof rows)[number]) => row.pace.laps || MISSING },
+      {
+        label: 'Tours appariés',
+        needs: 'race_pace',
+        numeric: true,
+        value: (row: (typeof rows)[number]) => row.pace.laps || MISSING,
+      },
     ],
   }
   const figure = (title: string, metric: string, read: (row: (typeof rows)[number]) => number | null) => (
@@ -315,7 +326,13 @@ function GapFigure({ result, directory, a, b }: PartProps) {
   return (
     <div className="grid">
       <div className="c6">{figure('Temps de qualifications', 'qualifying_gap', (row) => row.qualifying)}</div>
-      <div className="c6">{figure('Rythme de course', 'relative_pace', (row) => row.pace.delta)}</div>
+      <div className="c6">
+        {isWithheld('race_pace') ? (
+          <NoDetail kind="race_pace" title="Rythme non publié" withheld="Est concerné : le rythme de course." />
+        ) : (
+          figure('Rythme de course', 'relative_pace', (row) => row.pace.delta)
+        )}
+      </div>
     </div>
   )
 }

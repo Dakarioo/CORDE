@@ -1,9 +1,11 @@
 import { links } from '../../app/routes'
 import { Bars } from '../../charts/Bars'
 import { Figure } from '../../charts/Figure'
+import { isWithheld } from '../../components/NoDetail'
 import { More, Notice, PageHead, Section, Stats } from '../../components/ui'
 import { ahead } from '../../data/client'
 import { useDirectory, useFile, useNotes, useRelease, useSeason } from '../../data/hooks'
+import { published, type Needing } from '../../data/mode'
 import { finishedEvents, raceOf } from '../../data/select'
 import { date, number, ordinal, plural, points, shortEvent } from '../../utils/format'
 import { Calendar } from './Calendar'
@@ -11,10 +13,10 @@ import { SeasonSelect } from './controls'
 import { PointsProgress } from './PointsProgress'
 import { Link } from 'react-router'
 
-const DOORS = [
-  { to: '/telemetrie', title: 'Superposer deux tours', text: 'Vitesse, pédales, rapport et écart estimé au même endroit du circuit.' },
+const DOORS: (Needing & { to: string; title: string; text: string })[] = [
+  { to: '/telemetrie', needs: 'telemetry_index', title: 'Superposer deux tours', text: 'Vitesse, pédales, rapport et écart estimé au même endroit du circuit.' },
   { to: '/pilotes/duel', title: 'Comparer deux pilotes', text: 'Course par course, sur les seules épreuves disputées ensemble.' },
-  { to: '/strategies', title: 'Lire une stratégie', text: 'Gommes, relais et arrêts, puis le rythme pendant chaque relais.' },
+  { to: '/strategies', needs: 'strategy', title: 'Lire une stratégie', text: 'Gommes, relais et arrêts, puis le rythme pendant chaque relais.' },
   { to: '/histoire', title: 'Comparer des saisons', text: 'Un barème commun pour rapprocher des années différentes.' },
 ] // prettier-ignore
 
@@ -72,11 +74,17 @@ export function Overview({ isHome }: { isHome?: boolean }) {
             value: teams[0] ? directory.team(teams[0].constructor_id) : 'n. d.',
             detail: teams[0] && `${points(teams[0].points)} points`,
           },
-          {
-            label: 'Grands Prix détaillés',
-            value: number(entry.detailed),
-            detail: `${plural(manifest.partitions.length, 'Grand Prix', 'Grands Prix')} sur ${plural(seasons.length, 'saison')}`,
-          },
+          isWithheld('event')
+            ? {
+                label: 'Saisons publiées',
+                value: number(seasons.length),
+                detail: `De ${Math.min(...seasons.map((row) => row.season))} à ${Math.max(...seasons.map((row) => row.season))}`,
+              }
+            : {
+                label: 'Grands Prix détaillés',
+                value: number(entry.detailed),
+                detail: `${plural(manifest.partitions.length, 'Grand Prix', 'Grands Prix')} sur ${plural(seasons.length, 'saison')}`,
+              },
           {
             label: 'Indicateurs documentés',
             value: number(metrics.length),
@@ -88,9 +96,7 @@ export function Overview({ isHome }: { isHome?: boolean }) {
 
       <Section
         title="Dernière course"
-        aside={
-          last && last.sessions.length > 0 && <More to={links.event(season, last.event_id)}>Ouvrir ce Grand Prix</More>
-        }
+        aside={last && <More to={links.event(season, last.event_id)}>Ouvrir ce Grand Prix</More>}
       >
         {last && (
           <div className="podium">
@@ -111,7 +117,8 @@ export function Overview({ isHome }: { isHome?: boolean }) {
                   <b>{ordinal(Number(row.finish))}</b>
                   <Link to={links.driver(row.driver_id, season)}>{directory.driver(row.driver_id)}</Link>
                   <small>
-                    {directory.team(row.constructor_id)}, {row.grid ? `parti ${ordinal(row.grid)}` : 'parti des stands'}
+                    {directory.team(row.constructor_id)},{' '}
+                    {row.grid ? `parti ${ordinal(row.grid)}` : row.grid === 0 ? 'parti des stands' : 'grille n. d.'}
                   </small>
                 </li>
               ))}
@@ -196,7 +203,7 @@ export function Overview({ isHome }: { isHome?: boolean }) {
 
       <Section title="Aller plus loin">
         <ul className="cards">
-          {DOORS.map((door) => (
+          {published(DOORS).map((door) => (
             <li key={door.to}>
               <Link className="card" to={door.to} viewTransition>
                 <strong>{door.title}</strong>

@@ -10,7 +10,17 @@ import { ahead } from '../data/client'
 import { useDirectory, useFile, useNotes, useParam, useSeason } from '../data/hooks'
 import { useTitle } from '../hooks/useTitle'
 import type { ConstructorHistory } from '../types/contracts'
-import { finishLabel, number, ordinal, percent, plural, points, shortEvent, signedPercent } from '../utils/format'
+import {
+  finishLabel,
+  gridLabel,
+  number,
+  ordinal,
+  percent,
+  plural,
+  points,
+  shortEvent,
+  signedPercent,
+} from '../utils/format'
 import { SeasonSelect } from './parts/controls'
 import { Duels } from './parts/Duels'
 import { TEAM_WARNING } from './Teams'
@@ -202,12 +212,9 @@ function Season({ id, season }: { id: string; season: number }) {
             columns={[
               {
                 label: 'Grand Prix',
-                value: (race) =>
-                  race.event.sessions.length ? (
-                    <Link to={links.event(season, race.event.event_id)}>{shortEvent(race.event.name)}</Link>
-                  ) : (
-                    shortEvent(race.event.name)
-                  ),
+                value: (race) => (
+                  <Link to={links.event(season, race.event.event_id)}>{shortEvent(race.event.name)}</Link>
+                ),
               },
               {
                 label: 'Arrivées',
@@ -218,7 +225,7 @@ function Season({ id, season }: { id: string; season: number }) {
               },
               {
                 label: 'Grille',
-                value: (race) => race.lines.map((line) => (line.grid ? ordinal(line.grid) : 'stands')).join(', '),
+                value: (race) => race.lines.map((line) => gridLabel(line.grid).toLowerCase()).join(', '),
               },
               {
                 label: 'Points',

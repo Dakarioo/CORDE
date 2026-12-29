@@ -3,10 +3,20 @@ import { links } from '../app/routes'
 import { Histogram } from '../charts/Histogram'
 import { Figure } from '../charts/Figure'
 import { DataTable } from '../components/DataTable'
-import { NoDetail } from '../components/NoDetail'
+import { isWithheld, NoDetail } from '../components/NoDetail'
 import { PageHead, Section, Select, Tabs } from '../components/ui'
 import { useDirectory, useFile, useNames, useNotes, useParam, useSeason } from '../data/hooks'
-import { duration, number, ordinal, percent, plural, points, shortEvent, signedPercent } from '../utils/format'
+import {
+  duration,
+  number,
+  ordinal,
+  percent,
+  plural,
+  points,
+  seasonSpan,
+  shortEvent,
+  signedPercent,
+} from '../utils/format'
 import { Calendar } from './parts/Calendar'
 import { SeasonSelect } from './parts/controls'
 
@@ -24,7 +34,11 @@ export default function Events() {
       <PageHead
         eyeline={['Grands Prix', 'Courses et circuits']}
         title="Grands Prix"
-        lead="Choisir une course pour lire son classement, son rythme et ses relais, ou un circuit pour suivre ses éditions."
+        lead={
+          isWithheld('event')
+            ? 'Choisir une course pour lire son classement, ses qualifications et ses arrêts, ou un circuit pour suivre ses éditions.'
+            : 'Choisir une course pour lire son classement, son rythme et ses relais, ou un circuit pour suivre ses éditions.'
+        }
       />
       <Tabs label="Présentation" value={active} options={VIEWS} onChange={(next) => setView(next)} />
       {active === 'saison' ? <BySeason /> : <ByCircuit />}
@@ -71,6 +85,7 @@ export function CircuitHistory({ id }: { id: string }) {
   const names = useNames()
   const notes = useNotes()
   const editions = [...file.editions].sort((a, b) => b.season - a.season)
+  const profiles = [...(file.profiles ?? [])].sort((a, b) => b.season - a.season)
   const converted = editions.filter((edition) => edition.won_from_first_qualifying_place !== null)
   const wins = file.drivers.filter((driver) => driver.wins > 0).sort((a, b) => b.wins - a.wins)
   return (
@@ -103,7 +118,7 @@ export function CircuitHistory({ id }: { id: string }) {
           <Figure
             title="Victoires sur ce circuit"
             unit="Nombre de courses gagnées"
-            scope={`Saisons ${file.loaded_seasons.join(', ')}.`}
+            scope={`Saisons ${seasonSpan(file.loaded_seasons)}.`}
             source={file.provenance}
             metrics={['circuit_history']}
             method={`Seules les saisons chargées comptent. Le premier des qualifications a gagné ${converted.filter((edition) => edition.won_from_first_qualifying_place).length} fois sur ${converted.length}.`}
@@ -136,44 +151,53 @@ export function CircuitHistory({ id }: { id: string }) {
         </div>
         <div className="c6">
           <h3 className="sub">Caractère du circuit</h3>
-          <DataTable
-            caption="Neutralisations, arrêts et télémétrie par édition"
-            hideCaption
-            rows={[...(file.profiles ?? [])].sort((a, b) => b.season - a.season)}
-            rowKey={(row) => row.event_id}
-            columns={[
-              { label: 'Saison', value: (row) => String(row.season) },
-              { label: 'Tours neutralisés', numeric: true, value: (row) => percent(row.neutralised_laps_pct) },
-              { label: 'Arrêts par pilote', numeric: true, value: (row) => number(row.mean_stops, 1) },
-              {
-                label: 'Voie des stands',
-                numeric: true,
-                title: 'Durée médiane, drapeau vert',
-                value: (row) =>
-                  row.median_pit_lane_ms === null ? 'n. d.' : `${number(row.median_pit_lane_ms / 1000, 1)} s`,
-              },
-              {
-                label: 'Plein gaz',
-                numeric: true,
-                title: 'Part médiane du tour',
-                value: (row) => percent(row.median_full_throttle_pct, 0),
-              },
-              {
-                label: 'Vitesse maximale',
-                numeric: true,
-                value: (row) =>
-                  row.median_top_speed_kmh === null ? 'n. d.' : `${number(row.median_top_speed_kmh)} km/h`,
-              },
-            ]}
-          />
-          <p className="note">
-            Plein gaz et vitesse maximale viennent des tours de qualifications mesurés : quelques pilotes par course,
-            pas le plateau entier. {shortEvent(editions[0]?.name ?? '')} reste comparable d’une année à l’autre
-            seulement si le tracé n’a pas changé.
-          </p>
+          {profiles.length === 0 ? (
+            <NoDetail
+              kind="event"
+              title="Aucune édition détaillée sur ce circuit"
+              withheld="Sont concernés : les neutralisations, la voie des stands et la télémétrie."
+            />
+          ) : (
+            <>
+              <DataTable
+                caption="Neutralisations, arrêts et télémétrie par édition"
+                hideCaption
+                rows={profiles}
+                rowKey={(row) => row.event_id}
+                columns={[
+                  { label: 'Saison', value: (row) => String(row.season) },
+                  { label: 'Tours neutralisés', numeric: true, value: (row) => percent(row.neutralised_laps_pct) },
+                  { label: 'Arrêts par pilote', numeric: true, value: (row) => number(row.mean_stops, 1) },
+                  {
+                    label: 'Voie des stands',
+                    numeric: true,
+                    title: 'Durée médiane, drapeau vert',
+                    value: (row) =>
+                      row.median_pit_lane_ms === null ? 'n. d.' : `${number(row.median_pit_lane_ms / 1000, 1)} s`,
+                  },
+                  {
+                    label: 'Plein gaz',
+                    numeric: true,
+                    title: 'Part médiane du tour',
+                    value: (row) => percent(row.median_full_throttle_pct, 0),
+                  },
+                  {
+                    label: 'Vitesse maximale',
+                    numeric: true,
+                    value: (row) =>
+                      row.median_top_speed_kmh === null ? 'n. d.' : `${number(row.median_top_speed_kmh)} km/h`,
+                  },
+                ]}
+              />
+              <p className="note">
+                Plein gaz et vitesse maximale viennent des tours de qualifications mesurés : quelques pilotes par
+                course, pas le plateau entier. {shortEvent(editions[0]?.name ?? '')} reste comparable d’une année à
+                l’autre seulement si le tracé n’a pas changé.
+              </p>
+            </>
+          )}
         </div>
       </div>
-      {(file.profiles ?? []).length === 0 && <NoDetail kind="event" title="Aucune édition détaillée sur ce circuit" />}
     </div>
   )
 }

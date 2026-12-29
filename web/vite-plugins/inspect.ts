@@ -30,6 +30,11 @@ const REAL_NAMES = [
   'Perez', 'Piastri', 'Ricciardo', 'Russell', 'Sainz', 'Sargeant', 'Stroll', 'Tsunoda', 'Verstappen', 'Zhou',
   'Alfa Romeo', 'AlphaTauri', 'Alpine F1', 'Aston Martin', 'Audi', 'Cadillac', 'Ferrari', 'Haas', 'McLaren', 'Mercedes',
   'Red Bull', 'Sauber', 'Williams',
+  // Saisons 2010 à 2022. « Button », « Pic » ou « Palmer » se confondraient avec des mots courants ou des identifiants.
+  'Barrichello', 'Buemi', 'Chandhok', 'Ericsson', 'Fittipaldi', 'Giovinazzi', 'Glock', 'Grosjean', 'Haryanto', 'Heidfeld',
+  'Karthikeyan', 'Kobayashi', 'Kovalainen', 'Kubica', 'Kvyat', 'Latifi', 'Liuzzi', 'Maldonado', 'Massa', 'Mazepin',
+  'Nasr', 'Räikkönen', 'Raikkonen', 'Rosberg', 'Schumacher', 'Sirotkin', 'Sutil', 'Trulli', 'Vandoorne', 'Vergne', 'Vettel',
+  'Webber', 'Wehrlein', 'Caterham', 'Force India', 'Marussia', 'Racing Point', 'Toro Rosso',
 ] // prettier-ignore
 
 const FORBIDDEN: readonly [reason: string, pattern: RegExp][] = [

@@ -1,6 +1,9 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router'
 import { SITE } from '../app/site'
+import { providerName } from '../charts/Figure'
 import { PageHead, Section } from '../components/ui'
+import { useRelease } from '../data/hooks'
 import { MODE } from '../data/mode'
 
 const LIBRARIES = [
@@ -11,6 +14,8 @@ const LIBRARIES = [
 ] // prettier-ignore
 
 export default function Legal() {
+  const { manifest } = useRelease()
+  const isPublic = MODE === 'published' || MODE === 'rehearsal'
   return (
     <>
       <PageHead
@@ -54,14 +59,27 @@ export default function Legal() {
               </dd>
             </div>
           )}
+          {isPublic && (
+            <div>
+              <dt>Ce que montre ce site</dt>
+              <dd>
+                {manifest.sources?.map(({ provider, documentation, licence, licence_url: url }) => (
+                  <Fragment key={provider}>
+                    Des données de <a href={documentation}>{providerName(provider)}</a>, sous licence{' '}
+                    <a href={url}>{licence}</a>, réorganisées et complétées de calculs par CORDE.{' '}
+                  </Fragment>
+                ))}
+                <Link to="/methode#sources">Modifications et conditions</Link>
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Sources réelles du moteur</dt>
             <dd>
-              Le moteur analyse des données de <a href="https://github.com/jolpica/jolpica-f1">jolpica-f1</a> et d’
-              <a href="https://openf1.org">OpenF1</a>, qui annoncent toutes deux la licence CC BY-NC-SA 4.0.{' '}
-              {MODE === 'demo'
-                ? 'Tant qu’elles n’ont pas confirmé une remise en ligne, ces données restent sur le poste de l’auteur, hors du site. '
-                : 'Le statut de chacune figure sur la page Méthode. '}
+              Le moteur lit <a href="https://github.com/f1db/f1db">F1DB</a>, sous licence CC BY 4.0, ainsi que{' '}
+              <a href="https://github.com/jolpica/jolpica-f1">jolpica-f1</a> et <a href="https://openf1.org">OpenF1</a>,
+              qui annoncent la licence CC BY-NC-SA 4.0. Sans confirmation de leur part, les données de ces deux
+              dernières restent sur le poste de l’auteur. Le statut de chacune figure sur la page Méthode.{' '}
               <Link to="/methode#sources">Sources et conditions</Link>
             </dd>
           </div>

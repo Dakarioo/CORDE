@@ -11,11 +11,13 @@ interface Props {
   /** Ce qui s'affiche quand la donnée manque vraiment. */
   title: string
   children?: ReactNode
+  /** Ce qui reste lisible quand la donnée est retenue faute d'autorisation. */
+  withheld?: ReactNode
 }
-export const NoDetail = ({ kind, title, children }: Props) =>
+export const NoDetail = ({ kind, title, children, withheld }: Props) =>
   isWithheld(kind) ? (
     <Empty title="Donnée non autorisée">
-      Ce détail existe dans le moteur, mais son fournisseur n’a pas autorisé sa mise en ligne. Rien ne le remplace ici.
+      Aucune source autorisée ne fournit ce détail : il n’est pas mis en ligne et rien ne le remplace ici. {withheld}
     </Empty>
   ) : (
     <Empty title={title}>{children}</Empty>

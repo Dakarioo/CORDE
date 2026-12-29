@@ -2,13 +2,13 @@ import type { Contracts } from '../types/contracts'
 import { reloadOnce } from '../utils/lostCode'
 
 /** Version des contrats que cette application sait lire. Les types de `types/contracts.ts` en sont tirés. */
-export const SUPPORTED = '1.2.0'
+export const SUPPORTED = '1.3.0'
 
 export type Failure = 'network' | 'missing' | 'withheld' | 'invalid' | 'incompatible'
 const MESSAGES: Record<Failure, string> = {
   network: 'Le fichier n’a pas pu être chargé.',
   missing: 'Cette donnée n’existe pas dans la publication.',
-  withheld: 'Cette donnée existe dans le moteur, mais son fournisseur n’a pas autorisé sa mise en ligne.',
+  withheld: 'Aucune source autorisée ne fournit cette donnée : elle n’est pas mise en ligne.',
   invalid: 'Le fichier ne respecte pas son contrat : il n’est pas affiché.',
   incompatible: 'Ce fichier suit une version de contrat que l’application ne connaît pas.',
 }

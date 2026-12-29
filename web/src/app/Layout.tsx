@@ -2,7 +2,7 @@ import { Menu, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router'
 import { DataBoundary } from '../components/DataBoundary'
-import { Logo } from '../components/ui'
+import { Linked, Logo } from '../components/ui'
 import { useRelease } from '../data/hooks'
 import { MODE, MODE_LABEL, MODE_NOTE } from '../data/mode'
 import { date } from '../utils/format'
@@ -71,7 +71,7 @@ function Freshness() {
         {manifest.schema_version}.
       </p>
       <p>
-        {manifest.attribution.join(' · ')}. Licence{' '}
+        <Linked text={manifest.attribution.join(' · ')} />. Licence{' '}
         <a href={manifest.licence_url} rel="noreferrer">
           {manifest.licence}
         </a>

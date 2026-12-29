@@ -41,7 +41,11 @@ export default function Strategies() {
           </DataBoundary>
         </Section>
       ) : (
-        <NoDetail kind="strategy" title="Aucune course détaillée cette saison">
+        <NoDetail
+          kind="strategy"
+          title="Aucune course détaillée cette saison"
+          withheld="Les passages aux stands connus figurent sur la page de chaque Grand Prix."
+        >
           Aucun Grand Prix de cette saison n’a encore ses tours et ses relais. Choisir une autre saison.
         </NoDetail>
       )}

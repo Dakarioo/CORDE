@@ -32,6 +32,21 @@ export const Dotted = ({ children }: { children: string }) => (
   </>
 )
 
+/** Texte du moteur dont les adresses deviennent des liens : citer une source, c'est aussi permettre d'y aller. */
+export const Linked = ({ text }: { text: string }) => (
+  <>
+    {text.split(/(https:\/\/[^\s),]+)/).map((part, i) =>
+      i % 2 ? (
+        <a key={i} href={part} rel="noreferrer">
+          {part}
+        </a>
+      ) : (
+        part
+      ),
+    )}
+  </>
+)
+
 interface HeadProps {
   eyeline: ReactNode[]
   title: string

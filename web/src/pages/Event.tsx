@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { links } from '../app/routes'
 import { NotFound } from '../app/ErrorPage'
 import { Bars } from '../charts/Bars'
-import { DeltaBars } from '../charts/DeltaBars'
 import { Figure } from '../charts/Figure'
 import { Intervals } from '../charts/Intervals'
 import { LineChart } from '../charts/LineChart'
 import { Spread } from '../charts/Spread'
 import { DataTable } from '../components/DataTable'
 import { DataBoundary } from '../components/DataBoundary'
-import { isWithheld, NoDetail } from '../components/NoDetail'
+import { NoDetail } from '../components/NoDetail'
 import { More, Notice, PageHead, Section, Stats, Tabs } from '../components/ui'
 import { ahead } from '../data/client'
 import {
@@ -27,9 +26,11 @@ import { neutralisedBands } from '../data/select'
 import { pairedPace, qualifyingDelta } from '../experiences/comparisons/duel'
 import { useTitle } from '../hooks/useTitle'
 import type { EventKind, WeatherSummary } from '../types/contracts'
-import { date, duration, exclusionLabel, finishLabel, gap, MISSING, number, ordinal, percent, plural, points, seconds, shortEvent, signed, signedPercent, statusLabel } from '../utils/format' // prettier-ignore
+import { date, duration, exclusionLabel, gap, MISSING, number, ordinal, percent, plural, seconds, shortEvent, signedPercent } from '../utils/format' // prettier-ignore
 import { CircuitHistory } from './Events'
+import { Classification, Moves } from './parts/Classification'
 import { detailedEvents, pairOf, PairSelect } from './parts/controls'
+import { Official } from './parts/Official'
 import { RaceStrategy } from './parts/RaceStrategy'
 
 const VIEWS = [
@@ -59,20 +60,7 @@ function Found({ season, id }: { season: number; id: string }) {
   const calendar = directory.events.get(id)
   useTitle(calendar && `${calendar.name} ${season}`)
   if (!calendar) return <NotFound />
-  if (!calendar.sessions.length)
-    return (
-      <PageHead
-        eyeline={[`Saison ${season}`, `Manche ${calendar.round}`]}
-        title={shortEvent(calendar.name)}
-        lead={
-          isWithheld('event')
-            ? 'Le détail de ce Grand Prix existe dans le moteur, mais son fournisseur n’a pas autorisé sa mise en ligne.'
-            : 'Le détail de ce Grand Prix n’est pas publié : la course n’a pas encore eu lieu, ou ses données n’ont pas passé les contrôles.'
-        }
-      >
-        <More to={`/grands-prix?saison=${season}`}>Voir la saison</More>
-      </PageHead>
-    )
+  if (!calendar.sessions.length) return <Official directory={directory} id={id} />
   return <Detail directory={directory} id={id} />
 }
 
@@ -176,7 +164,6 @@ function Results({ directory, event }: { directory: Directory; event: EventKind 
   const { season } = directory.file
   const race = useFile('race_results', `seasons/${season}/${event.event_id}/R/results.json`)
   const weekend = new Map(event.weekend.map((row) => [row.driver_id, row]))
-  const winner = race.results[0]
   const moves = race.results.flatMap((row) => {
     const value = weekend.get(row.driver_id)?.positions_gained
     return value === null || value === undefined ? [] : [{ id: row.driver_id, value }]
@@ -184,56 +171,9 @@ function Results({ directory, event }: { directory: Directory; event: EventKind 
   return (
     <div className="stack">
       <Section title="Classement de la course">
-        <DataTable
-          caption="Classement de la course"
-          hideCaption
-          rows={race.results}
-          rowKey={(row) => row.driver_id}
-          columns={[
-            {
-              label: 'Pilote',
-              value: (row) => <Link to={links.driver(row.driver_id, season)}>{directory.driver(row.driver_id)}</Link>,
-            },
-            { label: 'Arrivée', value: (row) => finishLabel(row.finish) },
-            { label: 'Écurie', value: (row) => directory.team(row.constructor_id) },
-            { label: 'Grille', numeric: true, value: (row) => (row.grid ? ordinal(row.grid) : 'Stands') },
-            { label: 'Tours', numeric: true, value: (row) => row.laps },
-            {
-              label: 'Temps ou écart',
-              numeric: true,
-              value: (row) =>
-                row === winner
-                  ? duration(row.total_time_ms)
-                  : row.total_time_ms !== null && winner.total_time_ms !== null && row.laps === winner.laps
-                    ? gap(row.total_time_ms - winner.total_time_ms)
-                    : statusLabel(row.status),
-            },
-            { label: 'Points', numeric: true, value: (row) => points(row.points) },
-          ]}
-        />
+        <Classification directory={directory} caption="Classement de la course" rows={race.results} />
       </Section>
-      <Figure
-        title="Places gagnées ou perdues"
-        unit="Places, de la grille à l’arrivée"
-        scope={`${plural(moves.length, 'pilote classé', 'pilotes classés')}, dans l’ordre d’arrivée.`}
-        source={event.provenance}
-        metrics={['positions_gained']}
-        method="Place sur la grille moins place à l’arrivée, pilotes classés seulement. Un départ depuis les stands n’a pas de place de grille."
-        table={{
-          rows: moves,
-          columns: [
-            { label: 'Pilote', value: (row) => directory.driver(row.id) },
-            { label: 'Places', numeric: true, value: (row) => signed(row.value) },
-          ],
-        }}
-      >
-        <DeltaBars
-          label="Places gagnées ou perdues par pilote"
-          format={(value) => signed(value)}
-          sides={['Places gagnées', 'Places perdues']}
-          deltas={moves.map(({ id, value }) => ({ id, label: directory.code(id), title: directory.driver(id), value }))}
-        />
-      </Figure>
+      <Moves directory={directory} moves={moves} source={event.provenance} />
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import type { Key, ReactNode } from 'react'
+import { published, type Needing } from '../data/mode'
 import { MISSING } from '../utils/format'
 
-export interface Column<Row> {
+export interface Column<Row> extends Needing {
   readonly label: string
   readonly value: (row: Row) => ReactNode
   /** Valeur numérique : alignée à droite. */
@@ -16,8 +17,9 @@ interface Props<Row> {
   hideCaption?: boolean
 }
 
-/** Tableau de données. La première colonne nomme la ligne ; une valeur absente reste visible comme telle. */
-export function DataTable<Row>({ caption, columns, rows, rowKey, hideCaption }: Props<Row>) {
+/** Tableau de données. Une colonne dont la source n'est pas autorisée disparaît. La première colonne nomme la ligne ; une valeur absente reste visible comme telle. */
+export function DataTable<Row>({ caption, columns: wanted, rows, rowKey, hideCaption }: Props<Row>) {
+  const columns = published(wanted)
   if (!rows.length) return <p className="note">Aucune ligne à afficher.</p>
   return (
     <div className="table-wrap" tabIndex={0} role="group" aria-label={caption}>

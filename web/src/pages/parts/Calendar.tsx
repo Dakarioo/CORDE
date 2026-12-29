@@ -1,11 +1,10 @@
 import { Link } from 'react-router'
 import { links } from '../../app/routes'
-import { isWithheld } from '../../components/NoDetail'
 import { useFile, type Directory } from '../../data/hooks'
 import { winnerOf } from '../../data/select'
 import { shortDate, shortEvent } from '../../utils/format'
 
-/** Calendrier d'une saison. Seul un Grand Prix dont le détail est publié devient un lien. */
+/** Calendrier d'une saison. Un Grand Prix devient un lien dès que son résultat est publié. */
 export function Calendar({ directory }: { directory: Directory }) {
   const { file } = directory
   const results = useFile('season_results', `seasons/${file.season}/results.json`)
@@ -27,7 +26,6 @@ export function Calendar({ directory }: { directory: Directory }) {
                 {winner ? (
                   <>
                     Victoire de <b>{directory.driver(winner.driver_id)}</b>
-                    {!event.sessions.length && (isWithheld('event') ? ', détail non autorisé' : ', détail non publié')}
                   </>
                 ) : (
                   'À venir'
@@ -37,7 +35,7 @@ export function Calendar({ directory }: { directory: Directory }) {
           )
           return (
             <li key={event.event_id}>
-              {event.sessions.length ? (
+              {winner || event.sessions.length ? (
                 <Link className="card" to={links.event(file.season, event.event_id)} viewTransition>
                   {content}
                 </Link>
