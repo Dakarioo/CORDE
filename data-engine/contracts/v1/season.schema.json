@@ -22,6 +22,7 @@
           "type": "string"
         },
         "race_start_utc": {
+          "description": "Minuit UTC : la source donne le jour, pas l'heure",
           "format": "date-time",
           "title": "Race Start Utc",
           "type": "string"

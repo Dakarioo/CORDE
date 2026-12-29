@@ -796,6 +796,9 @@ export interface CalendarEvent {
   round: number
   name: string
   circuit_id: string
+  /**
+   * Minuit UTC : la source donne le jour, pas l'heure
+   */
   race_start_utc: string
   has_sprint: boolean
   qualifying_start_utc?: string | null

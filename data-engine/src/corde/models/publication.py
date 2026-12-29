@@ -69,7 +69,7 @@ class CalendarEvent(Contract):
     round: Annotated[int, Field(description="Peut changer si une manche est annulée : ne pas s'en servir de clé")]
     name: str
     circuit_id: str
-    race_start_utc: datetime
+    race_start_utc: Annotated[datetime, Field(description="Minuit UTC : la source donne le jour, pas l'heure")]
     has_sprint: bool
     qualifying_start_utc: datetime | None = None
     sessions: Annotated[list[Literal["Q", "R"]], Field(description="Séances publiées ; vide = pas encore de données")]
