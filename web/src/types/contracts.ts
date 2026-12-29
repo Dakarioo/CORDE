@@ -555,6 +555,9 @@ export interface MetricDefinition {
   unit: string
   definition: string
   exclusions: string
+  /**
+   * Fournisseurs dont l'indicateur a besoin. Si `provenance` n'en cite pas un, la part qui en dépend manque à cette publication
+   */
   sources: string[]
   limits: string
   /**

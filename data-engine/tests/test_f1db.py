@@ -468,8 +468,13 @@ def test_la_chaine_n_a_besoin_d_aucune_autre_source(settings, github):
         content = json.loads((folder / entry.path).read_bytes())
         assert [source["provider"] for source in content["provenance"]["sources"]] == ["f1db"], entry.path
         assert content["provenance"]["licence"] == "CC BY 4.0"
-        if entry.kind != "metrics":  # les définitions de CORDE nomment les autres sources
+        if entry.kind != "metrics":
             assert not re.search(rb"jolpica|openf1", (folder / entry.path).read_bytes(), re.I), entry.path
+    # Le dictionnaire décrit aussi les indicateurs absents d'ici. Il ne doit attribuer à Jolpica aucune valeur de F1DB.
+    needed = {item["id"]: item["sources"] for item in json.loads((folder / "metrics.json").read_bytes())["metrics"]}
+    assert needed["wins"] == ["f1db"]
+    assert needed["race_pace"] == ["openf1", "f1db"]
+    assert not any("jolpica" in sources for sources in needed.values())
 
 
 # --- Exports et provenance --------------------------------------------------------------------------------

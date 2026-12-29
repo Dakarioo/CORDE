@@ -210,4 +210,13 @@ class CatalogExporter(GoldReader):
         )
 
     def _metrics(self, origin: dict[str, Any]) -> MetricsFile:
-        return MetricsFile(**origin, metrics=[{"id": name, **text} for name, text in self._settings.metrics.items()])
+        """Dans la chaîne historique, F1DB tient la place que `config/metrics.toml` donne à Jolpica."""
+        is_history = {source.provider for source in origin["provenance"].sources} == {"f1db"}
+        stands_for = {"jolpica": "f1db"} if is_history else {}
+        return MetricsFile(
+            **origin,
+            metrics=[
+                {"id": name, **text, "sources": [stands_for.get(source, source) for source in text["sources"]]}
+                for name, text in self._settings.metrics.items()
+            ],
+        )

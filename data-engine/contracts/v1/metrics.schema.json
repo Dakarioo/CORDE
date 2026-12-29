@@ -25,6 +25,7 @@
           "type": "string"
         },
         "sources": {
+          "description": "Fournisseurs dont l'indicateur a besoin. Si `provenance` n'en cite pas un, la part qui en dépend manque à cette publication",
           "items": {
             "type": "string"
           },

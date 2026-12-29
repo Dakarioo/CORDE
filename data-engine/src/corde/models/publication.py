@@ -1007,7 +1007,13 @@ class MetricDefinition(Contract):
     unit: str
     definition: str
     exclusions: str
-    sources: list[str]
+    sources: Annotated[
+        list[str],
+        Field(
+            description="Fournisseurs dont l'indicateur a besoin. Si `provenance` n'en cite pas un, la part qui en "
+            "dépend manque à cette publication"
+        ),
+    ]
     limits: str
     fields: Annotated[list[str], Field(description="Colonnes Gold décrites, sous la forme table.colonne")]
 
