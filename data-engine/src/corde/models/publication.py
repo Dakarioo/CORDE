@@ -512,7 +512,7 @@ class ResultLine(Contract):
     outcome: Literal["classified", "retired", "disqualified", "did_not_start"]
     points: float
     status: Annotated[str | None, Field(description="Libellé de la source, dont le motif d'abandon")] = None
-    laps: int | None = None
+    laps: Annotated[int | None, Field(description="Vide : la source ne le donne pas")] = None
     total_time_ms: Milliseconds | None = None
     fastest_lap_ms: Milliseconds | None = None
 

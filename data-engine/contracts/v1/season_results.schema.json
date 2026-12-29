@@ -270,6 +270,7 @@
             }
           ],
           "default": null,
+          "description": "Vide : la source ne le donne pas",
           "title": "Laps"
         },
         "total_time_ms": {

@@ -334,6 +334,15 @@ def test_une_place_de_grille_inconnue_reste_vide():
     assert set(empty["position_text"]) == {"W"}
 
 
+def test_un_nombre_de_tours_inconnu_reste_vide():
+    """Las Vegas 2025 : deux voitures disqualifiées après l'arrivée, sans nombre de tours. Un non-partant en a zéro."""
+    results = pl.concat([season(year=year)["season_result"] for year in (2025, 2026)])
+    unknown = results.filter(pl.col("laps").is_null())
+    assert {"drv_norris", "drv_piastri"} <= set(unknown["driver_id"])
+    assert set(unknown["position_text"]) == {"D"}
+    assert set(results.filter(pl.col("position_text") == "W")["laps"]) == {0}
+
+
 def test_les_victoires_se_comptent_sur_les_courses_seulement():
     frames = season()
     won = frames["season_result"].filter((pl.col("session_code") == "R") & (pl.col("position_text") == "1"))

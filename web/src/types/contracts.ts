@@ -985,6 +985,9 @@ export interface ResultLine {
    * Libellé de la source, dont le motif d'abandon
    */
   status?: string | null
+  /**
+   * Vide : la source ne le donne pas
+   */
   laps?: number | null
   total_time_ms?: number | null
   fastest_lap_ms?: number | null

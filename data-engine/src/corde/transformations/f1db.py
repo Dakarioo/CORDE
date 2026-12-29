@@ -24,6 +24,7 @@ OUTCOMES = {
     "DNF": "R", "NC": "N", "DSQ": "D", "EX": "E", "DNS": "W", "DNP": "W", "DNQ": "F", "DNPQ": "F",
 }  # fmt: skip
 PIT_LANE = "PL"
+NOT_STARTED = {"DNS", "DNP", "DNQ", "DNPQ"}
 
 
 class F1dbIdentity:
@@ -117,7 +118,8 @@ def build_season(season: int, tables: Tables, identity: F1dbIdentity) -> Frames:
             "position": row["positionDisplayOrder"],
             "position_text": _finish(row["positionText"]),
             "grid": 0 if row["gridPositionText"] == PIT_LANE else row["gridPositionNumber"],
-            "laps": row["laps"] or 0,
+            # Vide pour quelques disqualifiés : F1DB ne dit pas combien de tours ils ont faits. Zéro serait faux.
+            "laps": 0 if row["laps"] is None and row["positionText"] in NOT_STARTED else row["laps"],
             "status": _status(row),
             "points": row["points"] or 0.0,
             "total_time_ms": row["timeMillis"],

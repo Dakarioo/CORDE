@@ -146,7 +146,10 @@ TABLES: dict[str, Table] = {
                 "position": Column(pl.Int32, "Rang d'affichage, abandons compris", bounds=(1, 40)),
                 "position_text": Column(pl.String, "Rang officiel ou R, D, W…"),
                 "grid": Column(pl.Int32, "Place sur la grille, 0 = départ des stands", nullable=True, bounds=(0, 40)),
-                "laps": Column(pl.Int32, "Tours terminés ; 0 pour certains disqualifiés", "tours", bounds=(0, 200)),
+                "laps": Column(
+                    pl.Int32, "Tours terminés ; pour certains disqualifiés, 0 chez Jolpica et vide chez F1DB", "tours",
+                    nullable=True, bounds=(0, 200),
+                ),
                 "status": Column(pl.String, "Finished, Lapped, Retired… ou motif d'abandon de la source"),
                 "points": Column(pl.Float64, "Points de la séance", "points", bounds=(0, 60)),
                 "total_time_ms": Column(pl.Int64, "Temps total ; vide si non classé, ou attardé chez F1DB", "ms", True),
