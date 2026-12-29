@@ -21,6 +21,7 @@ WORKFLOWS = {path.stem: yaml.safe_load(path.read_text(encoding="utf-8")) for pat
 CALLERS = {"data-daily", "data-race-weekend", "data-maintenance", "data-manual"}
 PIPELINE = WORKFLOWS["data-pipeline"]
 PAGES = WORKFLOWS["web-pages"]
+HISTORY = WORKFLOWS["data-history"]
 COMPLETE = "steps.rights.outputs.public == 'true'"
 AUTHORIZED = "steps.rights.outputs.authorized == 'true'"
 
@@ -34,7 +35,7 @@ def jobs(names=WORKFLOWS):
 
 
 def test_les_quatre_declencheurs_existent():
-    assert WORKFLOWS.keys() == CALLERS | {"data-pipeline", "data-engine-ci", "web-ci", "web-pages"}
+    assert WORKFLOWS.keys() == CALLERS | {"data-pipeline", "data-history", "data-engine-ci", "web-ci", "web-pages"}
     assert {name for name in CALLERS if "schedule" in triggers(WORKFLOWS[name])} == CALLERS - {"data-manual"}
     assert list(triggers(WORKFLOWS["data-manual"])) == ["workflow_dispatch"]
     assert list(triggers(PIPELINE)) == ["workflow_call"]
@@ -76,6 +77,29 @@ def test_toute_ecriture_passe_par_le_meme_verrou_sans_annulation():
     # Un verrou identique dans le pipeline appelé bloquerait l'appelant contre lui-même.
     assert "concurrency" not in PIPELINE
     assert all("concurrency" not in job for job in PIPELINE["jobs"].values())
+
+
+def test_l_historique_attend_l_accord_du_proprietaire_et_porte_le_meme_verrou():
+    """La variable CORDE_PAGES vaut demande de mise en ligne. Sans elle, ni requête, ni dépôt, ni site."""
+    update, site = HISTORY["jobs"]["update"], HISTORY["jobs"]["site"]
+    assert set(triggers(HISTORY)) == {"schedule", "workflow_dispatch"}
+    assert update["if"] == "vars.CORDE_PAGES == 'true' && github.ref == 'refs/heads/main'"
+    assert update["concurrency"] == {"group": "corde-data", "queue": "max"}
+    assert update["permissions"] == {"contents": "write"}
+    assert (site["needs"], site["if"]) == ("update", "needs.update.outputs.site == 'true'")
+    assert site["uses"] == "./.github/workflows/web-pages.yml"
+
+
+def test_l_historique_ne_passe_que_par_f1db_et_seulement_s_il_y_a_du_nouveau():
+    steps = _steps(HISTORY["jobs"]["update"])
+    text = "\n".join(step.get("run", "") for step in steps)
+    commands = re.findall(r"corde (\w+(?: --\w+)?)", text)
+    assert commands == ["rights", "f1db --due", "f1db", "public"]
+    assert re.findall(r"publication_store\.py (\w+.*)", text) == ["restore --public", "save --public"]
+    named = {step["id"]: step for step in steps if "id" in step}
+    assert named["release"]["if"] == "steps.rights.outputs.history == 'true'"
+    assert named["sorted"]["if"] == "steps.release.outputs.due == 'true'"
+    assert not [step for step in steps if "actions/cache" in step.get("uses", "")]
 
 
 def test_les_parametres_transmis_existent():
@@ -278,12 +302,13 @@ def test_une_action_inconnue_est_refusee(execute):
 def test_les_autres_commandes_des_workflows_existent():
     for name, job in jobs():
         for step in job.get("steps", []):
-            for command in re.findall(r"corde ([a-z]+)", step.get("run", "")):
-                assert command in ("due", "freshness", "contracts", "rights", "public"), name
+            for command in re.findall(r"corde ([a-z][a-z0-9]*)", step.get("run", "")):
+                assert command in ("due", "freshness", "contracts", "rights", "public", "f1db"), name
     _parser().parse_args(["due"])
     _parser().parse_args(["freshness"])
     _parser().parse_args(["rights"])
     _parser().parse_args(["public"])
+    _parser().parse_args(["f1db", "--due"])
     _parser().parse_args(["contracts", "--check"])
 
 
@@ -309,14 +334,29 @@ def test_un_tri_refuse_ne_depose_rien(tmp_path):
     assert output == "" and not any("save" in command for command in commands)
 
 
-def _deposit(tmp_path, online, public):
+@pytest.mark.parametrize(("prepared", "sent"), [("b", True), ("a", False)], ids=["nouveau", "inchangé"])
+def test_l_historique_ne_depose_que_du_nouveau(tmp_path, prepared, sent):
+    public = f"echo {prepared} > publication/public/current.json"
+    _, commands, output = _deposit(tmp_path, "a", public, HISTORY, start="a")
+    assert commands[:2] == ["corde f1db", "corde public"]
+    assert ("save --public" in commands[-1], "site=true" in output) == (sent, sent)
+
+
+@pytest.mark.parametrize("failing", ["corde f1db", "corde public"])
+def test_l_historique_s_arrete_au_premier_refus(tmp_path, failing):
+    done, commands, output = _deposit(tmp_path, "a", "return 1", HISTORY, start="a", failing=failing)
+    assert done.returncode == 1 and commands[-1] == failing
+    assert output == ""
+
+
+def _deposit(tmp_path, online, public, workflow=PIPELINE, start="cache", failing=""):
     bash = _bash()
     if bash is None:
         pytest.skip("bash introuvable")
-    [step] = [step for step in PIPELINE["jobs"]["update"]["steps"] if step.get("id") == "sorted"]
+    [step] = [step for step in workflow["jobs"]["update"]["steps"] if step.get("id") == "sorted"]
     (tmp_path / "publication" / "public").mkdir(parents=True)
-    (tmp_path / "publication" / "public" / "current.json").write_text("cache\n", encoding="utf-8")
-    fake = f"""uv() {{ shift 2; echo "$*" >> commands
+    (tmp_path / "publication" / "public" / "current.json").write_text(f"{start}\n", encoding="utf-8", newline="\n")
+    fake = f"""uv() {{ shift 2; echo "$*" >> commands; [ "$*" != "{failing}" ] || return 1
       case "$*" in
         *restore*) mkdir -p publication/public; [ -z "$ONLINE" ] || echo "$ONLINE" > publication/public/current.json ;;
         "corde public") {public} ;;

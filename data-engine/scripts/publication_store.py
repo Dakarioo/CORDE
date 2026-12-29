@@ -42,8 +42,8 @@ COMPLETE = Shelf(
 PUBLIC = Shelf(
     "data-public",
     "Exports autorisés",
-    "Exports que les fournisseurs autorisent CORDE à mettre en ligne. Licence, attributions et modifications : fichier "
-    "`manifest.json` de l'archive. Usage non commercial. Gérés automatiquement.",
+    "Exports dont la licence ou l'accord du fournisseur permet la mise en ligne. Licence, attributions et "
+    "modifications : fichier `manifest.json` de l'archive. Projet non officiel. Gérés automatiquement.",
     keep=1,
 )
 

@@ -63,11 +63,26 @@ jobs:
       - run: npm run build
       - run: npm run inspect
       - run: npm run measure -- --sizes
-      - name: Refuser les exports réels tant que les droits ne sont pas établis
+      # Le registre n'ouvre que F1DB. Deux essais qui doivent échouer : aucun export trié, puis des exports d'une autre source.
+      - name: Refuser un site réel sans exports autorisés
         run: |
-          if npx vite build --mode published --outDir "$RUNNER_TEMP/published"; then
-            echo "::error::Un build avec des données réelles a été accepté"; exit 1
+          if npx vite build --mode published --outDir "$RUNNER_TEMP/vide"; then
+            echo "::error::Un site de données réelles a été construit sans exports autorisés"; exit 1
           fi
+      - name: Refuser des exports d'une source non autorisée
+        run: |
+          store=../data-engine/publication/public
+          mkdir -p "$store/releases/essai"
+          cp -r public/data/demo/v1 "$store/releases/essai/v1"
+          echo '{"publication_id":"essai"}' > "$store/current.json"
+          for source in jolpica openf1; do
+            find "$store/releases" -name "*.json" -exec sed -i -E "s/\"provider\": ?\"[a-z0-9]+\"/\"provider\":\"$source\"/g" {} +
+            if npx vite build --mode published --outDir "$RUNNER_TEMP/$source" > "$RUNNER_TEMP/$source.txt" 2>&1; then
+              echo "::error::Un site avec des données de $source a été accepté"; exit 1
+            fi
+            grep -m 3 "non autorisé par $source" "$RUNNER_TEMP/$source.txt"
+          done
+          rm -rf "$store"
 
   browser:
     name: ${{ matrix.name }}
