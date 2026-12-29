@@ -17,7 +17,7 @@ export const SeasonSelect = ({ season, seasons, onChange }: SeasonProps) => (
       .sort((a, b) => b.season - a.season)
       .map((entry) => ({
         value: String(entry.season),
-        label: String(entry.season) + (entry.is_complete ? '' : ' (en cours)'),
+        label: String(entry.season) + (entry.is_complete ? '' : entry.finished ? ' (en cours)' : ' (à venir)'),
       }))}
   />
 )

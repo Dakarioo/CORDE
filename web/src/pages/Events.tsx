@@ -47,7 +47,7 @@ export default function Events() {
 }
 
 function BySeason() {
-  const { season, seasons, setSeason } = useSeason()
+  const { season, seasons, setSeason } = useSeason({ withUpcoming: true })
   const directory = useDirectory(season)
   return (
     <Section title={`Saison ${season}`} aside={<SeasonSelect season={season} seasons={seasons} onChange={setSeason} />}>

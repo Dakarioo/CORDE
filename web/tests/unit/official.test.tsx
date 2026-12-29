@@ -121,3 +121,39 @@ describe('pages sans rythme de course', () => {
     expect(screen.queryByRole('figure', { name: 'Rythme de course' })).toBeNull()
   })
 })
+
+describe('saison dont seul le calendrier est connu', () => {
+  /** Entre la publication d'un calendrier et la première course : aucun pilote, aucun classement, aucun autre fichier. */
+  beforeEach(() => {
+    const index = demo('seasons_index', 'seasons/index.json')
+    index.seasons.push({ ...index.seasons[0], season: 2044, events: 8, finished: 0, detailed: 0, is_complete: false, leading_driver_id: null, leading_constructor_id: null }) // prettier-ignore
+    const season = demo('season', 'seasons/2043/season.json') as SeasonKind
+    const events = season.events.map((event) => ({ ...event, sessions: [], event_id: event.event_id.replace('2043', '2044') })) // prettier-ignore
+    const bare = { ...season, season: 2044, events, drivers: [], constructors: [], driver_standings: [], constructor_standings: [] } // prettier-ignore
+    const results = { ...demo('season_results', 'seasons/2043/results.json'), season: 2044, sessions: [] }
+    const manifest = demo('manifest', 'manifest.json')
+    for (const name of ['season', 'results'])
+      manifest.files.push({ ...manifest.files.find(({ path }) => path === `seasons/2043/${name}.json`)!, path: `seasons/2044/${name}.json` }) // prettier-ignore
+    replies.set('manifest.json', () => Response.json(manifest))
+    replies.set('seasons/index.json', () => Response.json(index))
+    replies.set('seasons/2044/season.json', () => Response.json(bare))
+    replies.set('seasons/2044/results.json', () => Response.json(results))
+  })
+  it('se lit dans le calendrier, avec ses Grands Prix à venir', async () => {
+    await visit('/grands-prix?saison=2044')
+    expect(screen.getByRole('heading', { name: /Saison 2044/ })).toBeTruthy()
+    expect(screen.getAllByText('À venir')).toHaveLength(8)
+    document.body.replaceChildren()
+    await visit('/grands-prix/2044/evt_20440628')
+    expect(screen.getByRole('main').textContent).toContain('n’est pas publié')
+  })
+  it.each(['/paddock', '/pilotes', '/ecuries', '/pilotes/duel', '/strategies', '/telemetrie'])(
+    'laisse %s sur la dernière saison courue',
+    async (path) => {
+      await visit(`${path}?saison=2044`)
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByRole('option', { name: /2044/ })).toBeNull()
+      expect(screen.getAllByRole('option', { name: /2043/ }).length).toBeGreaterThan(0)
+    },
+  )
+})

@@ -44,9 +44,12 @@ export function usePair(first = 'a', second = 'b') {
   return [params.get(first), params.get(second), change] as const
 }
 
-/** Saison choisie, sinon la plus récente qui a au moins une course terminée. */
-export function useSeason() {
-  const seasons = useSeasons()
+/**
+ * Saison choisie, sinon la plus récente qui a au moins une course terminée. Une saison à venir n'a qu'un calendrier : seule
+ * une page qui s'en contente la propose, avec `withUpcoming`.
+ */
+export function useSeason({ withUpcoming = false } = {}) {
+  const seasons = useSeasons().filter((entry) => withUpcoming || entry.finished > 0)
   const [asked, change] = useParam('saison')
   const latest = [...seasons].sort((a, b) => b.season - a.season).find((entry) => entry.finished > 0)!
   const entry = seasons.find((candidate) => String(candidate.season) === asked) ?? latest
