@@ -87,6 +87,21 @@ Les essais ont trouvé cinq défauts, tous corrigés. Trois comptaient vraiment 
 | `d56a0eb` | Source des indicateurs |
 | `9fff522` | Nombre de tours inconnu |
 | `759e957` | Dates sans heure dans le contrat |
+| `9549500` | Rapports et README |
+
+## Vérification en ligne
+
+Faite le 29 décembre 2026, après l'envoi de `9549500` sur `main`.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Workflow « Vérifier le moteur » | Réussi, 465 tests |
+| Workflow « Publier le site » | Réussi : tests, navigateurs, déploiement, relecture |
+| Refus des exports étiquetés Jolpica et OpenF1, sur GitHub | Obtenus, source nommée |
+| Adresse publique | Démonstration, commit `9549500` |
+| `data/v1/manifest.json` et résultats 2026 | 404 : aucune donnée réelle en ligne |
+| Pages du site public, sur ordinateur | 24 essais sur 24 |
+| Variables et Releases du dépôt | Aucune |
 
 ## Verdict
 

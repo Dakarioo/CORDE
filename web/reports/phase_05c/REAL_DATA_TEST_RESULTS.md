@@ -14,7 +14,7 @@ Exécutés le 29 décembre 2026 sur le poste local (Windows 11), sauf mention co
 | Site, navigateurs, démonstration | 302 | 302 | Réussis : Chrome, Firefox, WebKit |
 | Site, navigateurs, données réelles F1DB | sans objet | 16 | Réussis : ordinateur et téléphone |
 
-Les deux essais réseau de Jolpica et d'OpenF1 n'ont pas été relancés : ils n'ont pas changé, et la phase ne devait pas les solliciter. Aucun test existant n'a été supprimé. Ceux qui affirmaient « rien n'est autorisé » vérifient désormais que seule F1DB l'est.
+Les deux essais réseau de Jolpica et d'OpenF1 n'ont pas été relancés : ils n'ont pas changé, et la phase ne devait pas les solliciter. Sur GitHub, 3 des 210 tests unitaires du site sont ignorés, comme avant : ils lisent les exports présents sur le poste. Aucun test existant n'a été supprimé. Ceux qui affirmaient « rien n'est autorisé » vérifient désormais que seule F1DB l'est.
 
 ## Moteur
 
@@ -51,7 +51,7 @@ Les deux essais réseau de Jolpica et d'OpenF1 n'ont pas été relancés : ils n
 | Glisser des exports étiquetés OpenF1 | Refus, fichier et source nommés |
 | Inspecter un site réel comme s'il s'agissait de la démonstration | Refus |
 
-Ces refus ont été obtenus avec les commandes exactes de l'intégration continue.
+Les trois premiers refus ont été obtenus deux fois : dans un clone local, puis dans l'intégration continue de GitHub.
 
 ## Défauts trouvés par les essais
 
